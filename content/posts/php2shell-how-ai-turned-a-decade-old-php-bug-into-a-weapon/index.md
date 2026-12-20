@@ -1,7 +1,7 @@
 +++
 title = "PHP2Shell: เมื่อ AI ปลุกบั๊กอายุกว่า 10 ปีให้กลายเป็นอาวุธ"
 date = 2026-10-22T08:42:06Z
-slug = "php2shell-ai-10"
+slug = "php2shell-how-ai-turned-a-decade-old-php-bug-into-a-weapon"
 
 [taxonomies]
 tags = ["cybersecurity", "php", "artificial-intelligence", "web-development", "vulnerability"]
@@ -9,9 +9,9 @@ tags = ["cybersecurity", "php", "artificial-intelligence", "web-development", "v
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/php2shell-%E0%B9%80%E0%B8%A1%E0%B8%B7%E0%B9%88%E0%B8%AD-ai-%E0%B8%9B%E0%B8%A5%E0%B8%B8%E0%B8%81%E0%B8%9A%E0%B8%B1%E0%B9%8A%E0%B8%81%E0%B8%AD%E0%B8%B2%E0%B8%A2%E0%B8%B8%E0%B8%81%E0%B8%A7%E0%B9%88%E0%B8%B2-10-%E0%B8%9B%E0%B8%B5%E0%B9%83%E0%B8%AB%E0%B9%89%E0%B8%81%E0%B8%A5%E0%B8%B2%E0%B8%A2%E0%B9%80%E0%B8%9B%E0%B9%87%E0%B8%99%E0%B8%AD%E0%B8%B2%E0%B8%A7%E0%B8%B8%E0%B8%98-4ca06c822043"
 post_id = "4ca06c822043"
-story_id = "4ca06c822043"
-twin_slug = ""
-twin_post_id = ""
+story_id = "9cde63adfa37"
+twin_slug = "php2shell-how-ai-turned-a-decade-old-php-bug-into-a-weapon"
+twin_post_id = "9cde63adfa37"
 reading_minutes = 17
 word_count = 4893
 cover = "img/1_sPSWwixZ8wWlElCLLximXw.png"

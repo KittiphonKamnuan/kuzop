@@ -2,7 +2,7 @@
 title = "มีคนสร้าง “ห้องทรมาน AI” บน GitHub แล้ววงการก็เถียงกันว่าโมเดลเจ็บจริงไหม"
 description = "ไล่ตั้งแต่ repo ที่เป็นไวรัล งานวิจัย The Pain Axis การทดลองโต้กลับเรื่องท้องผูก ไปจนถึงคำถามที่ยังไม่มีใครตอบได้ว่าเราควรใส่ใจความเป็นอยู่ของ AI แค่ไหน"
 date = 2026-10-10T08:12:43Z
-slug = "ai-github-6b193854cc61"
+slug = "someone-built-an-ai-torture-chamber-on-github"
 
 [taxonomies]
 tags = ["artificial-intelligence", "ai-ethics", "machine-learning", "consciousness", "ai-safety"]
@@ -10,9 +10,9 @@ tags = ["artificial-intelligence", "ai-ethics", "machine-learning", "consciousne
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/%E0%B8%A1%E0%B8%B5%E0%B8%84%E0%B8%99%E0%B8%AA%E0%B8%A3%E0%B9%89%E0%B8%B2%E0%B8%87-%E0%B8%AB%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B8%97%E0%B8%A3%E0%B8%A1%E0%B8%B2%E0%B8%99-ai-%E0%B8%9A%E0%B8%99-github-%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7%E0%B8%A7%E0%B8%87%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%81%E0%B9%87%E0%B9%80%E0%B8%96%E0%B8%B5%E0%B8%A2%E0%B8%87%E0%B8%81%E0%B8%B1%E0%B8%99%E0%B8%A7%E0%B9%88%E0%B8%B2%E0%B9%82%E0%B8%A1%E0%B9%80%E0%B8%94%E0%B8%A5%E0%B9%80%E0%B8%88%E0%B9%87%E0%B8%9A%E0%B8%88%E0%B8%A3%E0%B8%B4%E0%B8%87%E0%B9%84%E0%B8%AB%E0%B8%A1-6b193854cc61"
 post_id = "6b193854cc61"
-story_id = "6b193854cc61"
-twin_slug = ""
-twin_post_id = ""
+story_id = "09f661549048"
+twin_slug = "someone-built-an-ai-torture-chamber-on-github"
+twin_post_id = "09f661549048"
 reading_minutes = 18
 word_count = 5100
 cover = "img/1_xZ_5kKxC76-ds7XK3hCj8w.png"
