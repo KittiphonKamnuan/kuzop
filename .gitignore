@@ -1,3 +1,4 @@
 .claude/
 public/
 static/processed_images/
+source/medium-export-*/posts/draft_*
