@@ -1,0 +1,29 @@
+{#- Shared components. Components only see their params, so config values are passed in. -#}
+
+{%- component fdate(d, lang, months, offset=0) -%}
+{%- set ts = (d | date(format="%s") | int) + 25200 -%}
+{%- if lang == "th" -%}
+{{ ts | date(format="%-d") }} {{ months[(ts | date(format="%m") | int) - 1] }} {{ (ts | date(format="%Y") | int) + offset }}
+{%- else -%}
+{{ ts | date(format="%b %-d, %Y") }}
+{%- endif -%}
+{%- endcomponent fdate -%}
+
+{%- component readtime(n, a, b) -%}{{ a }}{{ n }}{{ b }}{%- endcomponent readtime -%}
+
+{%- component card(p, lang, months, offset, rta, rtb, heading="h2", plang="") -%}
+{%- set cover = p.extra.cover | default(value="") -%}
+<li class="card{% if not cover %} no-thumb{% endif %}" data-story="{{ p.extra.story_id | default(value="") }}"{% if plang %} lang="{{ plang }}"{% endif %}>
+<div>
+<{{ heading }}><a href="{{ p.path }}"{% if plang %} hreflang="{{ plang }}"{% endif %}>{{ p.title }}</a></{{ heading }}>
+{%- if p.description %}<p class="deck">{{ p.description }}</p>{% endif %}
+<p class="meta"{% if plang %} lang="{{ lang }}"{% endif %}><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={offset} />}}</time>{% if p.extra.reading_minutes %} · {{ rta }}{{ p.extra.reading_minutes }}{{ rtb }}{% endif %}<span class="stat" data-stat hidden></span></p>
+</div>
+{%- if cover -%}
+{%- set src = p.colocated_path ~ cover -%}
+{%- set t1 = resize_image(path=src, width=160, height=107, op="fill", format="webp", quality=80) -%}
+{%- set t2 = resize_image(path=src, width=320, height=214, op="fill", format="webp", quality=75) -%}
+<a class="thumb" href="{{ p.path }}" tabindex="-1" aria-hidden="true"><img src="{{ t1.url | replace(from="https://kuzop.com", to="") }}" srcset="{{ t1.url | replace(from="https://kuzop.com", to="") }} 160w, {{ t2.url | replace(from="https://kuzop.com", to="") }} 320w" sizes="(min-width: 1080px) 160px, (min-width: 552px) 112px, 80px" width="160" height="107" alt="" loading="lazy" decoding="async"></a>
+{%- endif -%}
+</li>
+{%- endcomponent card -%}

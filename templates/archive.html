@@ -1,0 +1,47 @@
+{%- set months = config.extra.th_months -%}
+{%- set off = config.extra.th_year_offset -%}
+{%- set doc_title | trim %}{{ trans(key="archive", lang=lang) }} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc | trim %}{{ trans(key="archive", lang=lang) }}: {{ section.pages | length }} {{ trans(key="stories", lang=lang) }} {{ config.extra.author }}{% endset -%}
+{% include "partials/head.html" %}
+
+<link rel="canonical" href="{{ section.permalink }}">
+<link rel="alternate" hreflang="th" href="{{ config.base_url }}/posts/">
+<link rel="alternate" hreflang="en" href="{{ config.base_url }}/en/posts/">
+<link rel="alternate" hreflang="x-default" href="{{ config.base_url }}/posts/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ trans(key="archive", lang=lang) }} | {{ config.extra.site_name }}">
+<meta property="og:url" content="{{ section.permalink }}">
+<meta property="og:image" content="{{ config.base_url }}/og-default.png">
+<meta name="twitter:card" content="summary_large_image">
+
+{% include "partials/top.html" %}
+
+<div class="wrap">
+<header class="page-head"><h1>{{ trans(key="archive", lang=lang) }}</h1><p>{{ section.pages | length }} {{ trans(key="stories", lang=lang) }}</p></header>
+{%- set_global cur = "" -%}
+{%- for p in section.pages -%}
+{%- set y = ((p.date | date(format="%s") | int) + 25200) | date(format="%Y") -%}
+{%- if y != cur -%}
+{%- if cur != "" %}</ul>{% endif %}
+<h2 class="year">{{ (y | int) + (off if lang == "th" else 0) }}</h2>
+<ul class="arch">
+{%- set_global cur = y -%}
+{%- endif %}
+<li><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={off} />}}</time><a href="{{ p.path }}">{{ p.title }}</a></li>
+{%- endfor %}
+{%- if cur != "" %}</ul>{% endif %}
+{%- if lang != config.default_language -%}
+{%- set th_sec = get_section(path="posts/_index.md", lang=config.default_language) -%}
+{%- set th_only = [p for p in th_sec.pages if p.translations | length < 2] -%}
+{%- if th_only | length > 0 %}
+<h2 class="year" id="more-in-thai">{{ trans(key="more_thai", lang=lang) }}</h2>
+<ul class="arch">
+{%- for p in th_only %}
+<li><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={off} />}}</time><a href="{{ p.path }}" hreflang="th" lang="th">{{ p.title }}</a></li>
+{%- endfor %}
+</ul>
+{%- endif %}
+{%- endif %}
+</div>
+
+{% include "partials/foot.html" %}

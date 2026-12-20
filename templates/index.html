@@ -1,0 +1,103 @@
+{%- set months = config.extra.th_months -%}
+{%- set off = config.extra.th_year_offset -%}
+{%- set rta = trans(key="readtime_a", lang=lang) -%}
+{%- set rtb = trans(key="readtime_b", lang=lang) -%}
+{%- set pg = paginator.current_index -%}
+{%- set bio = config.extra.bio_th if lang == "th" else config.extra.bio_en -%}
+
+
+
+{%- set doc_title | trim %}{{ config.extra.site_name }} | {{ trans(key="tagline", lang=lang) }}{% if pg > 1 %} | {{ trans(key="page", lang=lang) }} {{ pg }}{% endif %}{% endset -%}
+{%- set doc_desc | trim %}{{ bio }}{% if pg > 1 %} ({{ trans(key="page", lang=lang) }} {{ pg }}){% endif %}{% endset -%}
+{% include "partials/head.html" %}
+
+{%- set self_url = paginator.first if pg == 1 else paginator.first ~ "page/" ~ pg ~ "/" -%}
+<link rel="canonical" href="{{ self_url }}">
+{%- if pg == 1 %}
+<link rel="alternate" hreflang="th" href="{{ config.base_url }}/">
+<link rel="alternate" hreflang="en" href="{{ config.base_url }}/en/">
+<link rel="alternate" hreflang="x-default" href="{{ config.base_url }}/">
+{%- endif %}
+{%- if paginator.previous %}<link rel="prev" href="{{ paginator.previous }}">{% endif %}
+{%- if paginator.next %}<link rel="next" href="{{ paginator.next }}">{% endif %}
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ config.extra.site_name }} | {{ trans(key="tagline", lang=lang) }}">
+<meta property="og:description" content="{{ bio }}">
+<meta property="og:url" content="{{ self_url }}">
+<meta property="og:image" content="{{ config.base_url }}/og-default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="kuzop">
+<meta property="og:locale:alternate" content="{{ "en_US" if lang == "th" else "th_TH" }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ config.extra.site_name }} | {{ trans(key="tagline", lang=lang) }}">
+<meta name="twitter:description" content="{{ bio }}">
+<meta name="twitter:image" content="{{ config.base_url }}/og-default.png">
+{%- if pg == 1 %}
+{%- set ld_site = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": config.base_url ~ "/#website",
+  "name": config.extra.site_name,
+  "url": paginator.first,
+  "inLanguage": lang,
+  "description": bio,
+  "publisher": {"@id": config.base_url ~ "/#person"},
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": {"@type": "EntryPoint", "urlTemplate": paginator.first ~ "search/?q={search_term_string}"},
+    "query-input": "required name=search_term_string"
+  }
+} -%}
+{%- set ld_person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "@id": config.base_url ~ "/#person",
+  "name": config.extra.author,
+  "url": config.base_url ~ "/",
+  "sameAs": config.extra.same_as
+} %}
+<script type="application/ld+json">{{ ld_site | json_encode | safe }}</script>
+<script type="application/ld+json">{{ ld_person | json_encode | safe }}</script>
+{%- endif %}
+
+{% include "partials/top.html" %}
+
+<div class="wrap">
+{%- if pg == 1 %}
+<section class="intro">
+<h1>{{ config.extra.author }}</h1>
+<p>{{ bio }}</p>
+<p class="links"><a href="{{ config.extra.medium_profile }}" rel="noopener me">Medium</a><a href="{{ paginator.first | replace(from=config.base_url, to="") }}atom.xml">RSS</a><a href="{{ paginator.first | replace(from=config.base_url, to="") }}posts/">{{ trans(key="archive", lang=lang) }}</a>{% if lang == "th" %}<a href="/en/" hreflang="en" lang="en">English</a>{% else %}<a href="/" hreflang="th" lang="th">ภาษาไทย</a>{% endif %}</p>
+</section>
+{%- else %}
+<header class="page-head"><h1>{{ config.extra.author }}</h1><p>{{ trans(key="page", lang=lang) }} {{ pg }} / {{ paginator.number_pagers }}</p></header>
+{%- endif %}
+<ul class="cards">
+{%- for p in paginator.pages %}
+{{<card p={p} lang={lang} months={months} offset={off} rta={rta} rtb={rtb} />}}
+{%- endfor %}
+</ul>
+{%- if paginator.number_pagers > 1 %}
+<nav class="pager" aria-label="{{ trans(key="pagination", lang=lang) }}">
+{% if paginator.previous %}<a href="{{ paginator.previous | replace(from=config.base_url, to="") }}" rel="prev">&larr; {{ trans(key="newer", lang=lang) }}</a>{% else %}<span></span>{% endif %}
+<span class="cur">{{ pg }} / {{ paginator.number_pagers }}</span>
+{% if paginator.next %}<a href="{{ paginator.next | replace(from=config.base_url, to="") }}" rel="next">{{ trans(key="older", lang=lang) }} &rarr;</a>{% else %}<span></span>{% endif %}
+</nav>
+{%- endif %}
+{%- if lang != config.default_language and pg == 1 %}
+{%- set th_sec = get_section(path="posts/_index.md", lang=config.default_language) -%}
+{%- set th_only = [p for p in th_sec.pages if p.translations | length < 2] -%}
+{%- if th_only | length > 0 %}
+<h2 class="list-head" id="more-in-thai">{{ trans(key="more_thai", lang=lang) }}</h2>
+<ul class="cards">
+{%- for p in th_only[:6] %}
+{{<card p={p} lang="en" months={months} offset={off} rta={rta} rtb={rtb} heading="h3" plang="th" />}}
+{%- endfor %}
+</ul>
+<p class="more-link"><a href="/posts/" hreflang="th" lang="th">บทความภาษาไทยทั้งหมด</a></p>
+{%- endif %}
+{%- endif %}
+</div>
+
+{% include "partials/foot.html" %}

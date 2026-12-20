@@ -1,0 +1,217 @@
+base_url = "https://kuzop.com"
+title = "kuzop"
+description = "เขียนเรื่อง AI, ซอฟต์แวร์ และเทคโนโลยี โดย Kittiphon Kamnuan"
+default_language = "th"
+author = "Kittiphon Kamnuan"
+
+compile_sass = false
+minify_html = true
+build_search_index = false
+# Article bodies are HTML from the importer: never run them through the template engine.
+skip_content_templating = ["posts/**"]
+
+generate_feeds = true
+feed_filenames = ["atom.xml", "rss.xml", "stories.json"]
+generate_sitemap = true
+generate_robots_txt = true
+
+taxonomies = [{ name = "tags", feed = false, paginate_by = 12 }]
+
+[markdown]
+# Article bodies are sanitized HTML from the importer. Keep every markdown feature that
+# could rewrite text or links switched off so the HTML passes through byte for byte.
+smart_punctuation = false
+render_emoji = false
+external_links_target_blank = false
+external_links_no_follow = false
+external_links_no_referrer = false
+bottom_footnotes = false
+
+[link_checker]
+internal_level = "error"
+external_level = "warn"
+skip_prefixes = ["https://medium.com/"]
+
+[languages.en]
+title = "kuzop"
+description = "Writing about AI, software and technology."
+generate_feeds = true
+feed_filenames = ["atom.xml", "rss.xml", "stories.json"]
+taxonomies = [{ name = "tags", feed = false, paginate_by = 12 }]
+
+[languages.en.translations]
+skip = "Skip to content"
+home = "Home"
+home_label = "kuzop home"
+tagline = "Writing about AI, software and technology"
+twin_read = "Read in English"
+twin_card = "Also available in English"
+no_twin = "No English version yet"
+notice = "Originally published on"
+readtime_a = ""
+readtime_b = " min read"
+toc = "Contents"
+toc_open = "Contents"
+copy = "Copy"
+copied = "Copied"
+copylink = "Copy link"
+linkcopied = "Link copied"
+share = "Share"
+zoom = "Enlarge image"
+close = "Close"
+theme = "Switch theme"
+theme_auto = "Theme: system"
+theme_light = "Theme: light"
+theme_dark = "Theme: dark"
+anchor = "Link to this section"
+prev = "Previous"
+next = "Next"
+related = "More from kuzop"
+tags = "Tags"
+all_tags = "All tags"
+breadcrumb = "Breadcrumb"
+page = "Page"
+newer = "Newer"
+older = "Older"
+pagination = "Pagination"
+archive = "All stories"
+stories = "stories"
+more_thai = "More in Thai"
+older_medium = "Older stories on Medium"
+search = "Search"
+search_ph = "Search stories"
+search_none = "No results for"
+search_other = "Search the Thai edition"
+search_err = "Search is unavailable right now"
+search_found_a = ""
+search_found_b = " stories found"
+search_more = "Show more"
+search_nojs = "Search needs JavaScript"
+search_latest = "Latest stories"
+clap = "Clap"
+views = "views"
+claps = "claps"
+nl_title = "Get new stories by email"
+nl_desc = "Only when there is a new story. Unsubscribe any time."
+nl_email = "Email"
+nl_submit = "Subscribe"
+nl_ok = "If that address is valid, a confirmation link is on its way. Please check your inbox."
+nl_err = "Something went wrong. Please try again."
+comments = "Comments"
+comments_load = "Load comments"
+comments_note = "Comments use giscus (GitHub Discussions) and load only when you click."
+footer_rss = "RSS"
+
+[translations]
+skip = "ข้ามไปยังเนื้อหา"
+home = "หน้าแรก"
+home_label = "หน้าแรก kuzop"
+tagline = "บทความเรื่อง AI ซอฟต์แวร์ และเทคโนโลยี"
+twin_read = "อ่านฉบับภาษาไทย"
+twin_card = "มีฉบับภาษาไทยด้วย"
+no_twin = "ยังไม่มีฉบับภาษาไทย"
+notice = "เผยแพร่ครั้งแรกบน"
+readtime_a = "อ่าน "
+readtime_b = " นาที"
+toc = "สารบัญ"
+toc_open = "สารบัญ"
+copy = "คัดลอก"
+copied = "คัดลอกแล้ว"
+copylink = "คัดลอกลิงก์"
+linkcopied = "คัดลอกลิงก์แล้ว"
+share = "แชร์"
+zoom = "ขยายภาพ"
+close = "ปิด"
+theme = "สลับธีม"
+theme_auto = "ธีม: ตามระบบ"
+theme_light = "ธีม: สว่าง"
+theme_dark = "ธีม: มืด"
+anchor = "ลิงก์ไปยังหัวข้อนี้"
+prev = "ก่อนหน้า"
+next = "ถัดไป"
+related = "เรื่องอื่นจาก kuzop"
+tags = "แท็ก"
+all_tags = "แท็กทั้งหมด"
+breadcrumb = "เส้นทาง"
+page = "หน้า"
+newer = "ใหม่กว่า"
+older = "เก่ากว่า"
+pagination = "เลือกหน้า"
+archive = "บทความทั้งหมด"
+stories = "บทความ"
+more_thai = "More in Thai"
+older_medium = "บทความก่อนหน้านี้บน Medium"
+search = "ค้นหา"
+search_ph = "ค้นหาบทความ"
+search_none = "ไม่พบผลลัพธ์สำหรับ"
+search_other = "ค้นในฉบับภาษาอังกฤษ"
+search_err = "ค้นหาไม่ได้ในขณะนี้"
+search_found_a = "พบ "
+search_found_b = " บทความ"
+search_more = "แสดงเพิ่ม"
+search_nojs = "ต้องเปิด JavaScript เพื่อค้นหา"
+search_latest = "บทความล่าสุด"
+clap = "ปรบมือ"
+views = "ครั้งที่อ่าน"
+claps = "ปรบมือ"
+nl_title = "รับบทความใหม่ทางอีเมล"
+nl_desc = "ส่งเฉพาะตอนมีบทความใหม่ ยกเลิกได้ทุกเมื่อ"
+nl_email = "อีเมล"
+nl_submit = "สมัครรับ"
+nl_ok = "ถ้าอีเมลนี้ถูกต้อง เราได้ส่งลิงก์ยืนยันไปให้แล้ว กรุณาเช็กกล่องจดหมาย"
+nl_err = "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง"
+comments = "ความคิดเห็น"
+comments_load = "โหลดความคิดเห็น"
+comments_note = "ความคิดเห็นใช้ giscus (GitHub Discussions) จะโหลดเมื่อกดปุ่มเท่านั้น"
+footer_rss = "RSS"
+
+[extra]
+site_name = "kuzop"
+author = "Kittiphon Kamnuan"
+author_initials = "KK"
+# Set to a static path (e.g. "/img/author.jpg") to show a photo instead of the initials disc.
+author_photo = ""
+medium_profile = "https://medium.com/@Kittiphon_Kamnuan"
+# Extra profile URLs for Person.sameAs in JSON-LD.
+same_as = ["https://medium.com/@Kittiphon_Kamnuan", "https://github.com/KittiphonKamnuan"]
+
+# Home intro bio, per language (edit freely).
+bio_th = "เขียนเรื่อง AI, ซอฟต์แวร์ และเทคโนโลยี โดย Kittiphon Kamnuan"
+bio_en = "Writing about AI, software and technology."
+
+# Canonical mode: "self" -> https://kuzop.com/... ; "medium" -> the article's Medium URL.
+canonical_mode = "self"
+
+# UI dates. Thai uses Gregorian years with Thai month names. Timezone for both languages.
+timezone = "Asia/Bangkok"
+th_months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+# Add 543 here to show Buddhist-era years on Thai pages.
+th_year_offset = 0
+
+# Breadcrumb / tag display names: slug -> display text. Unlisted tags show the slug as-is.
+tag_names = {}
+
+# Home page: number of stories per page (also set paginate_by in content/_index*.md).
+# Responsive image widths (never upscaled past the source width).
+image_widths = [480, 720, 1024, 1360]
+image_quality = 85
+
+# Engagement API (same origin). Set api_enabled = false to ship no API calls at all.
+api_enabled = true
+api_base = "/api"
+claps_cap = 50
+
+# Cloudflare Web Analytics beacon token. Empty -> no script.
+# When set, CSP needs: script-src https://static.cloudflareinsights.com ; connect-src https://cloudflareinsights.com
+cf_beacon_token = ""
+
+# giscus comments. Any value empty -> comments are not rendered.
+# When set, CSP needs: script-src https://giscus.app ; frame-src https://giscus.app
+[extra.giscus]
+repo = ""
+repo_id = ""
+category = ""
+category_id = ""
+mapping = "pathname"
+reactions_enabled = "1"
+theme = "preferred_color_scheme"
