@@ -2,7 +2,7 @@
 title = "Tesla เข้าเวียดนามแล้ว แต่รอบนี้อาเซียนไม่ได้รอ Tesla อีกต่อไป"
 description = "เวียดนามมี VinFast ไทยมีค่ายจีนที่ตั้งโรงงานไปแล้ว ส่วน robotaxi ยังติดทั้งกฎหมายและมอเตอร์ไซค์ บันทึกจากคนกรุงเทพฯ ที่ตามตลาด EV อาเซียน"
 date = 2026-10-07T04:17:56Z
-slug = "tesla-tesla-6b5f0ce9975e"
+slug = "tesla-has-entered-vietnam-this-time-southeast-asia-isnt-waiting-for-tesla"
 
 [taxonomies]
 tags = ["tesla", "electric-vehicles", "southeast-asia", "autonomous-vehicles", "thailand"]
@@ -10,9 +10,9 @@ tags = ["tesla", "electric-vehicles", "southeast-asia", "autonomous-vehicles", "
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/tesla-%E0%B9%80%E0%B8%82%E0%B9%89%E0%B8%B2%E0%B9%80%E0%B8%A7%E0%B8%B5%E0%B8%A2%E0%B8%94%E0%B8%99%E0%B8%B2%E0%B8%A1%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7-%E0%B9%81%E0%B8%95%E0%B9%88%E0%B8%A3%E0%B8%AD%E0%B8%9A%E0%B8%99%E0%B8%B5%E0%B9%89%E0%B8%AD%E0%B8%B2%E0%B9%80%E0%B8%8B%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B9%84%E0%B8%94%E0%B9%89%E0%B8%A3%E0%B8%AD-tesla-%E0%B8%AD%E0%B8%B5%E0%B8%81%E0%B8%95%E0%B9%88%E0%B8%AD%E0%B9%84%E0%B8%9B-6b5f0ce9975e"
 post_id = "6b5f0ce9975e"
-story_id = "6b5f0ce9975e"
-twin_slug = ""
-twin_post_id = ""
+story_id = "b729188bf3a9"
+twin_slug = "tesla-has-entered-vietnam-this-time-southeast-asia-isnt-waiting-for-tesla"
+twin_post_id = "b729188bf3a9"
 reading_minutes = 17
 word_count = 4818
 cover = "img/1_Oib-7c7_Kc3SlkzZpTnBcg.jpeg"

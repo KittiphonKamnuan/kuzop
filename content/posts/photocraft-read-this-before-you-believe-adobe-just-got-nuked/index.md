@@ -2,7 +2,7 @@
 title = "PhotoCraft: อ่านให้จบก่อนเชื่อว่า Adobe โดนล้มแล้ว"
 description = "สรุปข้อเท็จจริงของ PhotoCraft โปรแกรมแต่งภาพ Rust โอเพนซอร์สจากทีม ArtCraft ทั้งส่วนที่ทำได้จริงและส่วนที่ข่าวพูดเกิน"
 date = 2026-10-16T07:53:48Z
-slug = "photocraft-adobe-f50ab06ab00c"
+slug = "photocraft-read-this-before-you-believe-adobe-just-got-nuked"
 
 [taxonomies]
 tags = ["rust", "open-source", "artificial-intelligence", "photoshop", "software-development"]
@@ -10,9 +10,9 @@ tags = ["rust", "open-source", "artificial-intelligence", "photoshop", "software
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/photocraft-%E0%B8%AD%E0%B9%88%E0%B8%B2%E0%B8%99%E0%B9%83%E0%B8%AB%E0%B9%89%E0%B8%88%E0%B8%9A%E0%B8%81%E0%B9%88%E0%B8%AD%E0%B8%99%E0%B9%80%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A7%E0%B9%88%E0%B8%B2-adobe-%E0%B9%82%E0%B8%94%E0%B8%99%E0%B8%A5%E0%B9%89%E0%B8%A1%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7-f50ab06ab00c"
 post_id = "f50ab06ab00c"
-story_id = "f50ab06ab00c"
-twin_slug = ""
-twin_post_id = ""
+story_id = "46df209b45d7"
+twin_slug = "photocraft-read-this-before-you-believe-adobe-just-got-nuked"
+twin_post_id = "46df209b45d7"
 reading_minutes = 14
 word_count = 4027
 cover = "img/1_fKI24A4i1DTjWd5i_OSLgw.png"

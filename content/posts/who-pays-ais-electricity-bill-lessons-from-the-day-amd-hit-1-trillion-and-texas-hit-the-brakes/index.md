@@ -1,7 +1,7 @@
 +++
 title = "ค่าไฟของ AI ใครจ่าย? บทเรียนจากวันที่ AMD แตะล้านล้านดอลลาร์ แต่เท็กซัสสั่งเบรกดาต้าเซ็นเตอร์"
 date = 2026-09-26T06:46:13Z
-slug = "ai-amd-520b0f9793b1"
+slug = "who-pays-ais-electricity-bill-lessons-from-the-day-amd-hit-1-trillion-and-texas-hit-the-brakes"
 
 [taxonomies]
 tags = ["artificial-intelligence", "data-center", "energy", "climatetech", "southeast-asia"]
@@ -9,9 +9,9 @@ tags = ["artificial-intelligence", "data-center", "energy", "climatetech", "sout
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/%E0%B8%84%E0%B9%88%E0%B8%B2%E0%B9%84%E0%B8%9F%E0%B8%82%E0%B8%AD%E0%B8%87-ai-%E0%B9%83%E0%B8%84%E0%B8%A3%E0%B8%88%E0%B9%88%E0%B8%B2%E0%B8%A2-%E0%B8%9A%E0%B8%97%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B8%88%E0%B8%B2%E0%B8%81%E0%B8%A7%E0%B8%B1%E0%B8%99%E0%B8%97%E0%B8%B5%E0%B9%88-amd-%E0%B9%81%E0%B8%95%E0%B8%B0%E0%B8%A5%E0%B9%89%E0%B8%B2%E0%B8%99%E0%B8%A5%E0%B9%89%E0%B8%B2%E0%B8%99%E0%B8%94%E0%B8%AD%E0%B8%A5%E0%B8%A5%E0%B8%B2%E0%B8%A3%E0%B9%8C-%E0%B9%81%E0%B8%95%E0%B9%88%E0%B9%80%E0%B8%97%E0%B9%87%E0%B8%81%E0%B8%8B%E0%B8%B1%E0%B8%AA%E0%B8%AA%E0%B8%B1%E0%B9%88%E0%B8%87%E0%B9%80%E0%B8%9A%E0%B8%A3%E0%B8%81%E0%B8%94%E0%B8%B2%E0%B8%95%E0%B9%89%E0%B8%B2%E0%B9%80%E0%B8%8B%E0%B9%87%E0%B8%99%E0%B9%80%E0%B8%95%E0%B8%AD%E0%B8%A3%E0%B9%8C-520b0f9793b1"
 post_id = "520b0f9793b1"
-story_id = "520b0f9793b1"
-twin_slug = ""
-twin_post_id = ""
+story_id = "41a23370c1d8"
+twin_slug = "who-pays-ais-electricity-bill-lessons-from-the-day-amd-hit-1-trillion-and-texas-hit-the-brakes"
+twin_post_id = "41a23370c1d8"
 reading_minutes = 19
 word_count = 5199
 cover = "img/1_Jjss-vMKDDtzxFfyP1k1xA.png"
