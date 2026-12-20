@@ -1,0 +1,776 @@
+//! Integration tests against a throwaway PostgreSQL.
+//!
+//! Requires `KUZOP_TEST_DATABASE_URL` pointing at a disposable server (admin database,
+//! e.g. `postgres://postgres:pw@kuzop-test-pg:5432/postgres`). Each test creates its
+//! own database. Never point this at a real database.
+
+use std::net::SocketAddr;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use axum::Router;
+use axum::body::Body;
+use axum::extract::ConnectInfo;
+use axum::http::{Request, StatusCode, header};
+use http_body_util::BodyExt;
+use kuzop_api::mailer::OutgoingEmail;
+use kuzop_api::{AppState, Config, Mailer, StoryStore, db, newsletter, routes};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
+use tower::ServiceExt;
+
+const BROWSER_UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+const OTHER_UA: &str =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
+const ORIGIN: &str = "https://kuzop.com";
+
+fn admin_url() -> String {
+    std::env::var("KUZOP_TEST_DATABASE_URL")
+        .expect("KUZOP_TEST_DATABASE_URL must point at a throwaway PostgreSQL server")
+}
+
+async fn fresh_db() -> (PgPool, String) {
+    let admin = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&admin_url())
+        .await
+        .expect("connect admin db");
+    let name = format!(
+        "kuzop_t_{}",
+        hex::encode(kuzop_api::crypto::random_bytes::<6>())
+    );
+    // `name` is a fixed prefix plus hex digits, so it is safe to interpolate.
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE DATABASE {name}")))
+        .execute(&admin)
+        .await
+        .expect("create db");
+    admin.close().await;
+    let base = admin_url();
+    let idx = base.rfind('/').expect("db url has a path");
+    let url = format!("{}/{}", &base[..idx], name);
+    let pool = db::connect(&url).await.expect("connect test db");
+    db::migrate(&pool).await.expect("migrate");
+    (pool, url)
+}
+
+fn config(url: &str, extra: &[(&str, &str)]) -> Config {
+    let mut vars: Vec<(String, String)> = vec![
+        ("DATABASE_URL".into(), url.into()),
+        (
+            "HASH_SALT_SECRET".into(),
+            "test-secret-test-secret-test-secret-0001".into(),
+        ),
+        ("STORIES_FILE".into(), "/nonexistent".into()),
+        ("SITE_URL".into(), "https://kuzop.com".into()),
+    ];
+    for (k, v) in extra {
+        vars.push((k.to_string(), v.to_string()));
+    }
+    Config::from_lookup(
+        move |k| vars.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone()),
+        |_| Err(std::io::Error::other("no files in tests")),
+    )
+    .expect("valid test config")
+}
+
+struct Ctx {
+    app: Router,
+    pool: PgPool,
+    state: AppState,
+    outbox: Option<Arc<Mutex<Vec<OutgoingEmail>>>>,
+}
+
+async fn setup_with(extra: &[(&str, &str)], capture_mail: bool) -> Ctx {
+    let (pool, url) = fresh_db().await;
+    let cfg = config(&url, extra);
+    let stories = StoryStore::from_ids(["story-a", "story-b"]);
+    let (mailer, outbox) = if capture_mail {
+        let ob = Arc::new(Mutex::new(Vec::new()));
+        (Mailer::Memory(ob.clone()), Some(ob))
+    } else {
+        (Mailer::Disabled, None)
+    };
+    let state = AppState::new(pool.clone(), cfg, stories, mailer);
+    Ctx {
+        app: routes::router(state.clone()),
+        pool,
+        state,
+        outbox,
+    }
+}
+
+async fn setup() -> Ctx {
+    setup_with(&[], false).await
+}
+
+struct Req {
+    method: &'static str,
+    uri: String,
+    peer: &'static str,
+    headers: Vec<(&'static str, String)>,
+    body: Option<String>,
+}
+
+impl Req {
+    fn new(method: &'static str, uri: impl Into<String>) -> Self {
+        Req {
+            method,
+            uri: uri.into(),
+            peer: "203.0.113.7:5555",
+            headers: vec![("user-agent", BROWSER_UA.into())],
+            body: None,
+        }
+    }
+    fn post(uri: impl Into<String>) -> Self {
+        Self::new("POST", uri).header("origin", ORIGIN)
+    }
+    fn header(mut self, k: &'static str, v: impl Into<String>) -> Self {
+        self.headers.retain(|(n, _)| *n != k);
+        self.headers.push((k, v.into()));
+        self
+    }
+    fn without(mut self, k: &'static str) -> Self {
+        self.headers.retain(|(n, _)| *n != k);
+        self
+    }
+    fn peer(mut self, p: &'static str) -> Self {
+        self.peer = p;
+        self
+    }
+    fn json(mut self, v: Value) -> Self {
+        self.body = Some(v.to_string());
+        self.header("content-type", "application/json")
+    }
+}
+
+struct Resp {
+    status: StatusCode,
+    headers: axum::http::HeaderMap,
+    body: Value,
+}
+
+async fn call(app: &Router, r: Req) -> Resp {
+    let mut b = Request::builder().method(r.method).uri(&r.uri);
+    for (k, v) in &r.headers {
+        b = b.header(*k, v);
+    }
+    let mut req = b
+        .body(r.body.map(Body::from).unwrap_or_else(Body::empty))
+        .expect("request");
+    let peer: SocketAddr = r.peer.parse().expect("peer addr");
+    req.extensions_mut().insert(ConnectInfo(peer));
+    let resp = app.clone().oneshot(req).await.expect("infallible");
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let bytes = resp.into_body().collect().await.expect("body").to_bytes();
+    let body = if bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&bytes)
+            .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&bytes).into()))
+    };
+    Resp {
+        status,
+        headers,
+        body,
+    }
+}
+
+fn location(r: &Resp) -> &str {
+    r.headers
+        .get(header::LOCATION)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+}
+
+#[tokio::test]
+async fn health_reports_db() {
+    let c = setup().await;
+    let r = call(&c.app, Req::new("GET", "/api/health")).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.body, json!({"ok": true, "db": true}));
+    assert!(r.headers.contains_key("x-request-id"));
+    assert_eq!(r.headers[header::CACHE_CONTROL], "no-store");
+}
+
+#[tokio::test]
+async fn views_are_deduplicated_per_visitor() {
+    let c = setup().await;
+    let r = call(&c.app, Req::post("/api/views/story-a")).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.body, json!({"views": 1}));
+    let r = call(&c.app, Req::post("/api/views/story-a")).await;
+    assert_eq!(
+        r.body,
+        json!({"views": 1}),
+        "same visitor same day counts once"
+    );
+    let r = call(
+        &c.app,
+        Req::post("/api/views/story-a").header("user-agent", OTHER_UA),
+    )
+    .await;
+    assert_eq!(
+        r.body,
+        json!({"views": 2}),
+        "different UA is a different visitor"
+    );
+    let r = call(
+        &c.app,
+        Req::post("/api/views/story-a").peer("198.51.100.9:1"),
+    )
+    .await;
+    assert_eq!(
+        r.body,
+        json!({"views": 3}),
+        "different IP is a different visitor"
+    );
+    let r = call(
+        &c.app,
+        Req::post("/api/views/story-a").header("user-agent", "curl/8.5.0"),
+    )
+    .await;
+    assert_eq!(r.body, json!({"views": 3}), "bots are not counted");
+    let r = call(&c.app, Req::post("/api/views/story-b")).await;
+    assert_eq!(r.body, json!({"views": 1}), "dedupe is per story");
+
+    // No raw IP is stored anywhere: dedupe rows hold 32-byte hashes only.
+    let rows: Vec<(String, Vec<u8>)> =
+        sqlx::query_as("SELECT story_id, visitor_hash FROM view_dedupe")
+            .fetch_all(&c.pool)
+            .await
+            .unwrap();
+    assert_eq!(rows.len(), 4);
+    assert!(rows.iter().all(|(_, h)| h.len() == 32));
+}
+
+#[tokio::test]
+async fn trusted_proxy_headers_only_from_trusted_peers() {
+    let c = setup_with(&[("TRUSTED_PROXY", "10.0.0.0/8")], false).await;
+    let via_proxy = |ip: &'static str| {
+        Req::post("/api/views/story-a")
+            .peer("10.0.0.5:4000")
+            .header("cf-connecting-ip", ip)
+    };
+    assert_eq!(
+        call(&c.app, via_proxy("1.1.1.1")).await.body,
+        json!({"views": 1})
+    );
+    assert_eq!(
+        call(&c.app, via_proxy("1.1.1.1")).await.body,
+        json!({"views": 1})
+    );
+    assert_eq!(
+        call(&c.app, via_proxy("2.2.2.2")).await.body,
+        json!({"views": 2})
+    );
+    // An untrusted peer cannot fake distinct visitors with forwarding headers.
+    let spoof = |ip: &'static str| {
+        Req::post("/api/views/story-a")
+            .peer("203.0.113.50:1")
+            .header("cf-connecting-ip", ip)
+            .header("x-forwarded-for", ip)
+    };
+    assert_eq!(
+        call(&c.app, spoof("3.3.3.3")).await.body,
+        json!({"views": 3})
+    );
+    assert_eq!(
+        call(&c.app, spoof("4.4.4.4")).await.body,
+        json!({"views": 3})
+    );
+}
+
+#[tokio::test]
+async fn unknown_story_is_404() {
+    let c = setup().await;
+    for uri in [
+        "/api/views/nope",
+        "/api/views/story-a.json",
+        "/api/views/%2e%2e",
+    ] {
+        let r = call(&c.app, Req::post(uri)).await;
+        assert_eq!(r.status, StatusCode::NOT_FOUND, "{uri}");
+        assert_eq!(r.body["error"], "unknown_story");
+    }
+    let r = call(
+        &c.app,
+        Req::post("/api/claps/nope").json(json!({"count": 1})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+    let r = call(&c.app, Req::new("GET", "/api/does-not-exist")).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM story_stats")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0, "unknown ids never reach the database");
+}
+
+#[tokio::test]
+async fn cross_origin_writes_are_rejected() {
+    let c = setup().await;
+    let cases = [
+        Req::post("/api/views/story-a").header("origin", "https://evil.example"),
+        Req::post("/api/views/story-a").without("origin"),
+        Req::post("/api/views/story-a")
+            .without("origin")
+            .header("sec-fetch-site", "cross-site"),
+        Req::post("/api/claps/story-a")
+            .header("origin", "null")
+            .json(json!({"count": 1})),
+        Req::post("/api/newsletter/subscribe")
+            .header("origin", "https://kuzop.com.evil.example")
+            .json(json!({"email": "a@example.com", "lang": "th"})),
+    ];
+    for req in cases {
+        let uri = req.uri.clone();
+        let r = call(&c.app, req).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{uri}");
+        assert_eq!(r.body["error"], "cross_origin_rejected");
+    }
+    // Allowed: exact site origin, loopback dev origin, or same-origin fetch metadata.
+    for req in [
+        Req::post("/api/views/story-a"),
+        Req::post("/api/views/story-a").header("origin", "http://127.0.0.1:1111"),
+        Req::post("/api/views/story-a")
+            .without("origin")
+            .header("sec-fetch-site", "same-origin"),
+    ] {
+        assert_eq!(call(&c.app, req).await.status, StatusCode::OK);
+    }
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM subscribers")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}
+
+#[tokio::test]
+async fn claps_are_capped_at_50_per_visitor() {
+    let c = setup().await;
+    let clap = |n: i64| Req::post("/api/claps/story-a").json(json!({"count": n}));
+    for i in 1..=5 {
+        let r = call(&c.app, clap(10)).await;
+        assert_eq!(r.status, StatusCode::OK);
+        assert_eq!(r.body["claps"], 10 * i);
+        assert_eq!(r.body["mine"], 10 * i);
+    }
+    let r = call(&c.app, clap(10)).await;
+    assert_eq!(
+        r.body,
+        json!({"claps": 50, "mine": 50, "added": 0, "max": 50})
+    );
+    let r = call(&c.app, clap(3).header("user-agent", OTHER_UA)).await;
+    assert_eq!(
+        r.body,
+        json!({"claps": 53, "mine": 3, "added": 3, "max": 50})
+    );
+
+    for bad in [
+        json!({"count": 0}),
+        json!({"count": 11}),
+        json!({"count": "5"}),
+        json!({}),
+    ] {
+        let r = call(&c.app, Req::post("/api/claps/story-a").json(bad.clone())).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}");
+    }
+    let r = call(
+        &c.app,
+        Req::post("/api/claps/story-a")
+            .header("content-type", "application/json")
+            .header("x-dummy", "1")
+            .json(json!(null)),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    let mut raw = Req::post("/api/claps/story-a").header("content-type", "application/json");
+    raw.body = Some("{not json".into());
+    assert_eq!(call(&c.app, raw).await.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn concurrent_claps_never_exceed_cap() {
+    let c = setup().await;
+    let mut set = tokio::task::JoinSet::new();
+    for _ in 0..20 {
+        let app = c.app.clone();
+        set.spawn(async move {
+            call(
+                &app,
+                Req::post("/api/claps/story-b").json(json!({"count": 10})),
+            )
+            .await
+        });
+    }
+    let mut added = 0;
+    while let Some(r) = set.join_next().await {
+        let r = r.unwrap();
+        assert_eq!(r.status, StatusCode::OK);
+        added += r.body["added"].as_i64().unwrap();
+    }
+    assert_eq!(added, 50);
+    let (views, claps) = db::story_totals(&c.pool, "story-b").await.unwrap();
+    assert_eq!((views, claps), (0, 50));
+}
+
+#[tokio::test]
+async fn stats_returns_known_ids_with_cache_header() {
+    let c = setup().await;
+    call(&c.app, Req::post("/api/views/story-a")).await;
+    call(
+        &c.app,
+        Req::post("/api/claps/story-a").json(json!({"count": 7})),
+    )
+    .await;
+    let r = call(
+        &c.app,
+        Req::new("GET", "/api/stats?ids=story-a,story-b,unknown,story-a"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(
+        r.body,
+        json!({"story-a": {"views": 1, "claps": 7}, "story-b": {"views": 0, "claps": 0}})
+    );
+    assert_eq!(r.headers[header::CACHE_CONTROL], "public, max-age=60");
+
+    let many: Vec<String> = (0..51).map(|i| format!("id{i}")).collect();
+    let r = call(
+        &c.app,
+        Req::new("GET", format!("/api/stats?ids={}", many.join(","))),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert_eq!(r.body["error"], "too_many_ids");
+    let r = call(&c.app, Req::new("GET", "/api/stats")).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn subscribe_with_email_disabled_is_generic_and_pending() {
+    let c = setup().await;
+    let sub = |email: &str, lang: &str| {
+        Req::post("/api/newsletter/subscribe").json(json!({"email": email, "lang": lang}))
+    };
+    let first = call(&c.app, sub("Reader@Example.com", "en")).await;
+    assert_eq!(first.status, StatusCode::ACCEPTED);
+    let again = call(
+        &c.app,
+        sub("reader@example.COM", "th").header("user-agent", OTHER_UA),
+    )
+    .await;
+    assert_eq!(again.status, StatusCode::ACCEPTED);
+    assert_eq!(first.body, again.body, "no account enumeration");
+
+    let rows: Vec<(String, String, String, Option<Vec<u8>>)> =
+        sqlx::query_as("SELECT email_norm, lang, status, confirm_token_hash FROM subscribers")
+            .fetch_all(&c.pool)
+            .await
+            .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].0, "reader@example.com");
+    assert_eq!(
+        rows[0].1, "en",
+        "re-subscribe within cooldown does not change anything"
+    );
+    assert_eq!(rows[0].2, "pending");
+    assert_eq!(
+        rows[0].3.as_ref().map(Vec::len),
+        Some(32),
+        "only a token hash is stored"
+    );
+
+    for bad in [
+        json!({"email": "nope"}),
+        json!({"email": "a@b.co", "lang": "fr"}),
+        json!({}),
+    ] {
+        let r = call(
+            &c.app,
+            Req::post("/api/newsletter/subscribe").json(bad.clone()),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}");
+    }
+}
+
+async fn wait_for_mail(outbox: &Arc<Mutex<Vec<OutgoingEmail>>>, n: usize) -> Vec<OutgoingEmail> {
+    for _ in 0..100 {
+        {
+            let v = outbox.lock().unwrap();
+            if v.len() >= n {
+                return v.clone();
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("expected {n} emails");
+}
+
+fn extract_path(text: &str, marker: &str) -> String {
+    let start = text.find(marker).expect("marker present");
+    let rest = &text[start..];
+    let end = rest
+        .find(|c: char| c.is_whitespace() || c == '>')
+        .unwrap_or(rest.len());
+    let url = &rest[..end];
+    url.strip_prefix("https://kuzop.com")
+        .unwrap_or(url)
+        .to_string()
+}
+
+#[tokio::test]
+async fn subscribe_confirm_newsletter_unsubscribe_flow() {
+    let c = setup_with(&[], true).await;
+    let outbox = c.outbox.clone().unwrap();
+
+    let r = call(
+        &c.app,
+        Req::post("/api/newsletter/subscribe")
+            .json(json!({"email": "en@example.com", "lang": "en"})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::ACCEPTED);
+    let r = call(
+        &c.app,
+        Req::post("/api/newsletter/subscribe")
+            .header("user-agent", OTHER_UA)
+            .json(json!({"email": "th@example.com"})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::ACCEPTED);
+    let mails = wait_for_mail(&outbox, 2).await;
+    let en_mail = mails.iter().find(|m| m.to == "en@example.com").unwrap();
+    let th_mail = mails.iter().find(|m| m.to == "th@example.com").unwrap();
+    assert!(en_mail.subject.starts_with("Confirm"));
+
+    // Bad token -> invalid page; nothing confirmed.
+    let r = call(
+        &c.app,
+        Req::new("GET", "/api/newsletter/confirm?token=bogus"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER);
+    assert_eq!(location(&r), "/newsletter/invalid/");
+
+    let en_confirm = extract_path(&en_mail.text, "https://kuzop.com/api/newsletter/confirm?");
+    let r = call(&c.app, Req::new("GET", en_confirm.clone())).await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER);
+    assert_eq!(location(&r), "/en/newsletter/confirmed/");
+    // A second click (or a mail scanner pre-fetch) still lands on the confirmed page.
+    let r = call(&c.app, Req::new("GET", en_confirm)).await;
+    assert_eq!(location(&r), "/en/newsletter/confirmed/");
+    let th_confirm = extract_path(&th_mail.text, "https://kuzop.com/api/newsletter/confirm?");
+    let r = call(&c.app, Req::new("GET", th_confirm)).await;
+    assert_eq!(location(&r), "/newsletter/confirmed/");
+
+    // Newsletter: dry run sends nothing.
+    let story = c.state.stories.get("story-a").unwrap();
+    let s = newsletter::send(
+        &c.pool,
+        &c.state.cfg,
+        &c.state.mailer,
+        &story,
+        true,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap();
+    assert_eq!((s.recipients, s.th, s.en, s.sent), (2, 1, 1, 0));
+    assert_eq!(outbox.lock().unwrap().len(), 2);
+
+    let s = newsletter::send(
+        &c.pool,
+        &c.state.cfg,
+        &c.state.mailer,
+        &story,
+        false,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap();
+    assert_eq!((s.sent, s.failed), (2, 0));
+    let mails = wait_for_mail(&outbox, 4).await;
+    let en_news = mails[2..]
+        .iter()
+        .find(|m| m.to == "en@example.com")
+        .unwrap()
+        .clone();
+    let th_news = mails[2..]
+        .iter()
+        .find(|m| m.to == "th@example.com")
+        .unwrap()
+        .clone();
+    assert!(en_news.text.contains("https://kuzop.com/en/posts/story-a/"));
+    assert!(th_news.text.contains("https://kuzop.com/posts/story-a/"));
+    let lu = en_news
+        .headers
+        .iter()
+        .find(|(k, _)| k == "List-Unsubscribe")
+        .map(|(_, v)| v.clone())
+        .unwrap();
+    assert!(
+        en_news
+            .headers
+            .iter()
+            .any(|(k, v)| k == "List-Unsubscribe-Post" && v == "List-Unsubscribe=One-Click")
+    );
+    assert_eq!(
+        en_news
+            .idempotency_key
+            .as_deref()
+            .map(|k| k.starts_with("newsletter-story-a-")),
+        Some(true)
+    );
+
+    // Re-running does not email anyone twice.
+    let s = newsletter::send(
+        &c.pool,
+        &c.state.cfg,
+        &c.state.mailer,
+        &story,
+        false,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap();
+    assert_eq!((s.recipients, s.sent), (0, 0));
+
+    // A forged unsubscribe token is rejected.
+    let forged = kuzop_api::crypto::make_unsubscribe_token(b"wrong-secret", 1, &[0u8; 16]);
+    let r = call(
+        &c.app,
+        Req::new("GET", format!("/api/newsletter/unsubscribe?token={forged}")),
+    )
+    .await;
+    assert_eq!(location(&r), "/newsletter/invalid/");
+
+    // GET unsubscribe from the List-Unsubscribe URL.
+    let en_unsub = extract_path(
+        lu.trim_start_matches('<').trim_end_matches('>'),
+        "https://kuzop.com/api/newsletter/unsubscribe?",
+    );
+    let r = call(&c.app, Req::new("GET", en_unsub)).await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER);
+    assert_eq!(location(&r), "/en/newsletter/unsubscribed/");
+
+    // RFC 8058 one-click POST from a mail provider (no Origin header) for the Thai subscriber.
+    let th_unsub = extract_path(
+        &th_news.text,
+        "https://kuzop.com/api/newsletter/unsubscribe?",
+    );
+    let mut post =
+        Req::new("POST", th_unsub).header("content-type", "application/x-www-form-urlencoded");
+    post.body = Some("List-Unsubscribe=One-Click".into());
+    let r = call(&c.app, post).await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER);
+    assert_eq!(location(&r), "/newsletter/unsubscribed/");
+
+    let statuses: Vec<String> = sqlx::query_scalar("SELECT status FROM subscribers ORDER BY id")
+        .fetch_all(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(statuses, vec!["unsubscribed", "unsubscribed"]);
+
+    // Nobody is left to receive the next story.
+    let story_b = c.state.stories.get("story-b").unwrap();
+    let s = newsletter::send(
+        &c.pool,
+        &c.state.cfg,
+        &c.state.mailer,
+        &story_b,
+        true,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap();
+    assert_eq!(s.recipients, 0);
+}
+
+#[tokio::test]
+async fn rate_limits_return_429() {
+    let c = setup().await;
+    for i in 0..60 {
+        let r = call(&c.app, Req::post("/api/views/story-a")).await;
+        assert_eq!(r.status, StatusCode::OK, "request {i}");
+    }
+    let r = call(&c.app, Req::post("/api/views/story-a")).await;
+    assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(r.body["error"], "rate_limited");
+    assert_eq!(r.headers[header::RETRY_AFTER], "60");
+    // Another visitor is unaffected.
+    let r = call(
+        &c.app,
+        Req::post("/api/views/story-a").header("user-agent", OTHER_UA),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+
+    for i in 0..5 {
+        let r = call(
+            &c.app,
+            Req::post("/api/newsletter/subscribe")
+                .json(json!({"email": format!("u{i}@example.com")})),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::ACCEPTED);
+    }
+    let r = call(
+        &c.app,
+        Req::post("/api/newsletter/subscribe").json(json!({"email": "u9@example.com"})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[tokio::test]
+async fn ip_bucket_limits_many_visitors_behind_one_ip() {
+    let c = setup().await;
+    // claps: 30/min per visitor, 120/min per IP. 5 UAs x 30 = 150 > 120.
+    let mut ok = 0;
+    let mut limited = 0;
+    for v in 0..5 {
+        for _ in 0..30 {
+            let r = call(
+                &c.app,
+                Req::post("/api/claps/story-a")
+                    .header("user-agent", format!("{BROWSER_UA} v{v}"))
+                    .json(json!({"count": 1})),
+            )
+            .await;
+            match r.status {
+                StatusCode::OK => ok += 1,
+                StatusCode::TOO_MANY_REQUESTS => limited += 1,
+                s => panic!("unexpected {s}"),
+            }
+        }
+    }
+    assert_eq!(ok, 120);
+    assert_eq!(limited, 30);
+}
+
+#[tokio::test]
+async fn body_size_is_limited() {
+    let c = setup().await;
+    let big = "x".repeat(10 * 1024);
+    let r = call(
+        &c.app,
+        Req::post("/api/newsletter/subscribe").json(json!({"email": big})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::PAYLOAD_TOO_LARGE);
+    let body = json!({"email": big}).to_string();
+    let r = call(
+        &c.app,
+        Req::post("/api/newsletter/subscribe")
+            .json(json!({}))
+            .header("content-length", body.len().to_string()),
+    )
+    .await;
+    // Rejected from the Content-Length header alone, before the body is read.
+    assert_eq!(r.status, StatusCode::PAYLOAD_TOO_LARGE);
+}

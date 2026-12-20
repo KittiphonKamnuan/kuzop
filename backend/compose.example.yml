@@ -1,0 +1,63 @@
+# Example only: integration reference for DevOps. Not used by any running stack.
+# Caddy should reverse_proxy /api/* to api:8080 on the same docker network.
+name: kuzop-api-example
+
+services:
+  api:
+    build: .
+    image: kuzop-api:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      HASH_SALT_SECRET_FILE: /run/secrets/hash_salt
+      RESEND_API_KEY_FILE: /run/secrets/resend_api_key
+      RESEND_FROM: "kuzop <newsletter@kuzop.com>"
+      SITE_URL: https://kuzop.com
+      STORIES_FILE: /site/stories.json
+      TRUSTED_PROXY: 172.16.0.0/12
+      LOG_FORMAT: json
+    secrets: [database_url, hash_salt, resend_api_key]
+    volumes:
+      # The built static site (must contain stories.json); read-only.
+      - ./public:/site:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    pids_limit: 128
+
+  db:
+    image: postgres:17.11-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kuzop
+      POSTGRES_DB: kuzop
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - kuzop-api-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kuzop -d kuzop"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # No published ports: reachable only from the compose network.
+
+volumes:
+  kuzop-api-pg:
+
+secrets:
+  # Files are created by DevOps on the host and never committed.
+  database_url:
+    file: ./secrets/database_url        # postgres://kuzop:<password>@db:5432/kuzop
+  hash_salt:
+    file: ./secrets/hash_salt
+  resend_api_key:
+    file: ./secrets/resend_api_key
+  db_password:
+    file: ./secrets/db_password
