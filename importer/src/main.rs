@@ -48,6 +48,12 @@ struct Args {
     /// Read the RSS feed from a local file instead of fetching it.
     #[arg(long)]
     feed: Option<PathBuf>,
+    /// Medium export folder with the posts' HTML files (e.g. source/medium-export-2026-12-21/posts).
+    #[arg(long)]
+    export: Option<PathBuf>,
+    /// Do not read any RSS feed (export only).
+    #[arg(long)]
+    no_rss: bool,
     /// Overwrite files whose content differs from the importer output, re-download images.
     #[arg(long)]
     force: bool,
@@ -100,6 +106,9 @@ struct Item {
     updated: Option<DateTime<Utc>>,
     tags: Vec<String>,
     html: String,
+    /// export only: the story subtitle (section data-field="subtitle")
+    subtitle: Option<String>,
+    source: &'static str,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -133,10 +142,9 @@ struct Extra {
     medium_url: String,
     post_id: String,
     story_id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    twin_slug: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    twin_post_id: Option<String>,
+    /// "" when the story has no twin (language toggle hidden)
+    twin_slug: String,
+    twin_post_id: String,
     reading_minutes: u32,
     word_count: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -147,6 +155,9 @@ struct Extra {
     cover_height: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cover_alt: Option<String>,
+    /// full headline when Medium's title field is a shortened form of it
+    #[serde(skip_serializing_if = "Option::is_none")]
+    headline: Option<String>,
     headings: Vec<Heading>,
     images: Vec<ImageMeta>,
 }
@@ -199,37 +210,116 @@ fn run() -> Res<ExitCode> {
     let root = args.root.clone();
     let mut report = Report::default();
 
-    let xml = match &args.feed {
-        Some(p) => {
-            println!("feed: {}", p.display());
-            fs::read_to_string(root.join(p)).or_else(|_| fs::read_to_string(p))?
-        }
-        None => {
-            let url = format!("https://medium.com/feed/@{}", args.author_handle);
-            println!("feed: {url}");
-            String::from_utf8(http_get(&url)?.0)?
-        }
-    };
-
-    let raw = parse_feed(&xml)?;
-    let total = raw.len();
     let prefix = format!("https://medium.com/@{}/", args.author_handle);
-    let mut items = Vec::new();
+
+    // ---- RSS source
+    let mut rss_items: Vec<Item> = Vec::new();
+    let mut rss_total = 0usize;
     let mut filtered = 0usize;
-    for r in raw {
-        if r.creator != args.author_name || !r.link.starts_with(&prefix) {
-            filtered += 1;
-            println!("skip (not by @{}): creator={:?} link={}", args.author_handle, r.creator, r.link);
-            continue;
+    if !args.no_rss {
+        let xml = match &args.feed {
+            Some(p) => {
+                println!("feed: {}", p.display());
+                fs::read_to_string(root.join(p)).or_else(|_| fs::read_to_string(p))?
+            }
+            None => {
+                let url = format!("https://medium.com/feed/@{}", args.author_handle);
+                println!("feed: {url}");
+                String::from_utf8(http_get(&url)?.0)?
+            }
+        };
+        let raw = parse_feed(&xml)?;
+        rss_total = raw.len();
+        for r in raw {
+            if r.creator != args.author_name || !r.link.starts_with(&prefix) {
+                filtered += 1;
+                println!("skip rss (not by @{}): creator={:?} link={}", args.author_handle, r.creator, r.link);
+                continue;
+            }
+            rss_items.push(to_item(r)?);
         }
-        items.push(to_item(r)?);
+        println!("rss: {rss_total} items, {} kept, {filtered} skipped by author filter", rss_items.len());
     }
+
+    // ---- export source
+    let mut export_items: Vec<Item> = Vec::new();
+    let mut export_stats = ExportStats::default();
+    if let Some(dir) = &args.export {
+        let dir = if root.join(dir).is_dir() { root.join(dir) } else { dir.clone() };
+        println!("export: {}", dir.display());
+        let mut files: Vec<PathBuf> = fs::read_dir(&dir)?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().is_some_and(|x| x == "html"))
+            .collect();
+        files.sort();
+        for f in files {
+            let name = f.file_name().unwrap().to_string_lossy().into_owned();
+            export_stats.files += 1;
+            if name.starts_with("draft_") {
+                export_stats.drafts += 1;
+                println!("skip export (draft, never imported): {name}");
+                continue;
+            }
+            match parse_export_file(&f, &args, &prefix) {
+                Ok(ExportOutcome::Item(it)) => export_items.push(*it),
+                Ok(ExportOutcome::Skip(why)) => {
+                    export_stats.skipped += 1;
+                    println!("skip export ({why}): {name}");
+                }
+                Err(e) => {
+                    export_stats.failed.push(format!("{name}: {e}"));
+                    eprintln!("FAILED to parse export file {name}: {e}");
+                }
+            }
+        }
+        println!(
+            "export: {} files, {} published posts parsed, {} drafts skipped, {} skipped by filter, {} failed",
+            export_stats.files,
+            export_items.len(),
+            export_stats.drafts,
+            export_stats.skipped,
+            export_stats.failed.len()
+        );
+    }
+
+    // ---- merge (one item per postId)
+    let mut merged: BTreeMap<String, Item> = BTreeMap::new();
+    for it in export_items {
+        merged.insert(it.post_id.clone(), it);
+    }
+    let mut merge_notes = Vec::new();
+    for r in rss_items {
+        match merged.remove(&r.post_id) {
+            None => {
+                merged.insert(r.post_id.clone(), r);
+            }
+            Some(mut e) => {
+                // export carries no "updated" time; its freshness is its publish time
+                let rss_newer = r.updated.is_some_and(|u| u > e.published);
+                if rss_newer {
+                    merge_notes.push(format!("{}: rss (atom:updated newer than export)", r.post_id));
+                    let mut r = r;
+                    r.subtitle = e.subtitle.take();
+                    merged.insert(r.post_id.clone(), r);
+                } else {
+                    merge_notes.push(format!("{}: export (rss not newer)", e.post_id));
+                    // metadata only the feed has
+                    e.updated = r.updated;
+                    e.tags = r.tags;
+                    e.source = "export+rss";
+                    merged.insert(e.post_id.clone(), e);
+                }
+            }
+        }
+    }
+    let mut items: Vec<Item> = merged.into_values().collect();
+    items.sort_by(|a, b| a.published.cmp(&b.published).then_with(|| a.post_id.cmp(&b.post_id)));
+    let total = rss_total + export_stats.files;
     let n_en = items.iter().filter(|i| i.lang == Lang::En).count();
-    println!(
-        "items: {total} in feed, {} kept by author filter, {filtered} skipped (en {n_en}, th {})",
-        items.len(),
-        items.len() - n_en
-    );
+    println!("items after merge: {} (en {n_en}, th {})", items.len(), items.len() - n_en);
+    for n in &merge_notes {
+        println!("  merged {n}");
+    }
 
     let pairs = resolve_pairs(&root, &items, args.force, &mut report)?;
     let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.post_id.as_str(), i)).collect();
@@ -255,22 +345,22 @@ fn run() -> Res<ExitCode> {
             }
         }
     }
+    let story_date = |s: &(String, Option<&Item>, Option<&Item>)| s.1.or(s.2).map(|i| i.published).unwrap();
+    stories.sort_by(|a, b| story_date(a).cmp(&story_date(b)).then_with(|| a.0.cmp(&b.0)));
 
-    println!("\npair check (nearest pubDate of opposite language; verify topics match):");
+    let slugs = resolve_slugs(&root, &stories, args.force, &mut report)?;
+
+    println!("\npairs (source/pairs.json; verify topics match):");
     for (sid, en, th) in &stories {
-        match (en, th) {
-            (Some(e), Some(t)) => {
-                let dt = (e.published - t.published).num_seconds().abs();
-                println!("  {sid}  dt={dt}s");
-                println!("    en {}  {}", e.post_id, e.title);
-                println!("    th {}  {}", t.post_id, t.title);
-            }
-            _ => {
-                let only = en.or(*th).unwrap();
-                println!("  {sid}  single ({}) {}", only.lang.code(), only.title);
-            }
+        if let (Some(e), Some(t)) = (en, th) {
+            let dt = (e.published - t.published).num_seconds().abs();
+            println!("  {sid}  dt={dt}s");
+            println!("    en {}  {}", e.post_id, e.title);
+            println!("    th {}  {}", t.post_id, t.title);
         }
     }
+    let singles: Vec<&Item> = stories.iter().filter(|s| s.1.is_none() || s.2.is_none()).map(|s| s.1.or(s.2).unwrap()).collect();
+    print_pair_candidates(&singles);
 
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(60)))
@@ -278,21 +368,17 @@ fn run() -> Res<ExitCode> {
         .into();
     let segmenter = WordSegmenter::new_dictionary(WordBreakInvariantOptions::default());
     let mut failures: Vec<String> = Vec::new();
-    let mut summary: Vec<(String, &'static str, String, usize, u32, u32)> = Vec::new();
+    let mut summary: Vec<(String, &'static str, String, usize, u32, u32, &'static str)> = Vec::new();
 
     for (sid, en, th) in &stories {
-        let slug = match (en, th) {
-            (Some(e), _) => e.url_slug.clone(),
-            (None, Some(t)) => t.url_slug.clone(),
-            _ => unreachable!(),
-        };
+        let slug = slugs[sid].clone();
         let page_dir = root.join("content").join("posts").join(&slug);
         let langs: Vec<&Item> = [*th, *en].into_iter().flatten().collect();
 
         let mut processed: Vec<(&Item, Processed)> = Vec::new();
         for it in &langs {
             report.pixels += it.html.matches("medium.com/_/stat").count();
-            processed.push((it, process_html(&it.html)));
+            processed.push((it, process_html(&it.html, &it.title)));
         }
 
         // union of images across both languages; twins share one folder
@@ -360,9 +446,18 @@ fn run() -> Res<ExitCode> {
             let wpm = if it.lang == Lang::Th { WPM_TH } else { WPM_EN };
             let minutes = ((words as f64 / wpm).round() as u32).max(1);
 
+            // export subtitle: used only when it is a real subtitle. Medium auto-fills it from the
+            // first paragraph (often cut with an ellipsis); then it repeats the body and is dropped.
+            let description = pr.deck.clone().or_else(|| {
+                it.subtitle.clone().filter(|st| {
+                    let squash = |x: &str| x.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+                    let core = st.trim_end_matches(['\u{2026}', '.', ' ']);
+                    !core.is_empty() && !squash(&text).contains(&squash(core))
+                })
+            });
             let fm = FrontMatter {
                 title: it.title.clone(),
-                description: pr.deck.clone(),
+                description,
                 date: toml_dt(&it.published)?,
                 updated: it.updated.as_ref().map(toml_dt).transpose()?,
                 slug: slug.clone(),
@@ -371,14 +466,15 @@ fn run() -> Res<ExitCode> {
                     medium_url: it.medium_url.clone(),
                     post_id: it.post_id.clone(),
                     story_id: sid.clone(),
-                    twin_slug: twin.map(|_| slug.clone()),
-                    twin_post_id: twin.map(|t| t.post_id.clone()),
+                    twin_slug: twin.map(|_| slug.clone()).unwrap_or_default(),
+                    twin_post_id: twin.map(|t| t.post_id.clone()).unwrap_or_default(),
                     reading_minutes: minutes,
                     word_count: words,
                     cover: cover.as_ref().map(|c| c.0.clone()),
                     cover_width: cover.as_ref().map(|c| c.1),
                     cover_height: cover.as_ref().map(|c| c.2),
                     cover_alt: cover.as_ref().map(|c| c.3.clone()),
+                    headline: pr.headline.clone(),
                     headings: pr.headings.clone(),
                     images: images.clone(),
                 },
@@ -389,20 +485,30 @@ fn run() -> Res<ExitCode> {
                 Lang::En => "index.en.md",
             };
             write_tracked(&root, &page_dir.join(file), &page, args.force, &mut report)?;
-            summary.push((sid.clone(), it.lang.code(), it.title.clone(), images.len(), words, minutes));
+            summary.push((sid.clone(), it.lang.code(), it.title.clone(), images.len(), words, minutes, it.source));
         }
     }
 
     // ---------------- summary ----------------
     println!("\nsummary:");
-    println!("  {:<12}  {:<4}  {:>4}  {:>5}  {:>3}  title", "story", "lang", "imgs", "words", "min");
-    for (sid, lang, title, imgs, words, min) in &summary {
-        println!("  {sid:<12}  {lang:<4}  {imgs:>4}  {words:>5}  {min:>3}  {title}");
+    println!("  {:<12}  {:<4}  {:<10}  {:>4}  {:>5}  {:>3}  title", "story", "lang", "source", "imgs", "words", "min");
+    for (sid, lang, title, imgs, words, min, src) in &summary {
+        println!("  {sid:<12}  {lang:<4}  {src:<10}  {imgs:>4}  {words:>5}  {min:>3}  {title}");
     }
+    let th_pages = summary.iter().filter(|r| r.1 == "th").count();
     println!(
-        "\nauthor filter: {total} items in feed, {} kept, {filtered} skipped (creator != {:?} or link not under {prefix})",
-        items.len(),
-        args.author_name
+        "\nstories: {} ({} pages: th {th_pages}, en {}; {} with TH/EN twin)",
+        stories.len(),
+        summary.len(),
+        summary.len() - th_pages,
+        stories.iter().filter(|s| s.1.is_some() && s.2.is_some()).count()
+    );
+    println!(
+        "author filter: {total} inputs (rss {rss_total}, export files {}), {filtered} rss + {} export skipped (creator != {:?} or link not under {prefix}); {} drafts never imported",
+        export_stats.files,
+        export_stats.skipped,
+        args.author_name,
+        export_stats.drafts
     );
     println!(
         "images: {} content <img> refs, {} downloaded, {} already on disk, {} tracking pixels removed",
@@ -420,7 +526,16 @@ fn run() -> Res<ExitCode> {
     for f in &report.skipped {
         println!("  SKIPPED  {f} (differs from importer output; re-run with --force to overwrite)");
     }
-    if !failures.is_empty() {
+    if !export_stats.failed.is_empty() {
+        eprintln!("\nFAILED to parse {} export file(s):", export_stats.failed.len());
+        for f in &export_stats.failed {
+            eprintln!("  {f}");
+        }
+    }
+    if !failures.is_empty() || !export_stats.failed.is_empty() {
+        if failures.is_empty() {
+            return Ok(ExitCode::FAILURE);
+        }
         eprintln!("\nFAILED: {} image(s) could not be downloaded; pages for those stories were not written:", failures.len());
         for f in &failures {
             eprintln!("  {f}");
@@ -532,7 +647,7 @@ fn to_item(r: RawItem) -> Res<Item> {
         Some(DateTime::parse_from_rfc3339(&r.updated)?.with_timezone(&Utc))
     };
     Ok(Item {
-        lang: detect_lang(&r.title),
+        lang: detect_item_lang(&r.title, &r.html),
         post_id,
         title: r.title,
         medium_url,
@@ -541,6 +656,8 @@ fn to_item(r: RawItem) -> Res<Item> {
         updated,
         tags: r.categories,
         html: r.html,
+        subtitle: None,
+        source: "rss",
     })
 }
 
@@ -548,6 +665,46 @@ fn is_thai(c: char) -> bool {
     ('\u{0E00}'..='\u{0E7F}').contains(&c)
 }
 
+/// th when the title is Thai, or when the prose (body without code blocks) is Thai.
+/// Some Thai posts have all-Latin titles ("Claude Opus 4.7"); code blocks are English
+/// in every language, so they are left out.
+fn detect_item_lang(title: &str, html: &str) -> Lang {
+    if detect_lang(title) == Lang::Th {
+        return Lang::Th;
+    }
+    let mut prose = String::new();
+    let mut rest = html;
+    while let Some(i) = rest.find("<pre") {
+        prose.push_str(&rest[..i]);
+        rest = match rest[i..].find("</pre>") {
+            Some(j) => &rest[i + j + 6..],
+            None => "",
+        };
+    }
+    prose.push_str(rest);
+    detect_lang(&strip_tags(&prose))
+}
+
+/// Rough tag stripper, only used for language detection.
+fn strip_tags(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut in_tag = false;
+    for c in html.chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' => {
+                in_tag = false;
+                out.push(' ');
+            }
+            _ if !in_tag => out.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Language from the share of Thai characters among letters in title + body text:
+/// >= 30% Thai -> th (Thai articles mix in many English technical terms).
 fn detect_lang(title: &str) -> Lang {
     let letters = title.chars().filter(|c| c.is_alphabetic() || is_thai(*c)).count();
     let thai = title.chars().filter(|c| is_thai(*c)).count();
@@ -582,11 +739,16 @@ fn toml_dt(d: &DateTime<Utc>) -> Res<toml::value::Datetime> {
 
 // ---------------- pairing ----------------
 
+/// Bootstrap pairing (only used when source/pairs.json does not exist yet):
+/// nearest pubDate of the opposite language, at most 24h apart.
 fn auto_pair(items: &[&Item]) -> BTreeMap<String, Pair> {
     let mut cands = Vec::new();
     for e in items.iter().filter(|i| i.lang == Lang::En) {
         for t in items.iter().filter(|i| i.lang == Lang::Th) {
-            cands.push(((e.published - t.published).num_seconds().abs(), *e, *t));
+            let d = (e.published - t.published).num_seconds().abs();
+            if d <= 24 * 3600 {
+                cands.push((d, *e, *t));
+            }
         }
     }
     cands.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.post_id.cmp(&b.1.post_id)));
@@ -603,30 +765,276 @@ fn auto_pair(items: &[&Item]) -> BTreeMap<String, Pair> {
     pairs
 }
 
+/// source/pairs.json is authoritative once it exists: nothing is added automatically,
+/// possible new pairs are only listed (see print_pair_candidates).
 fn resolve_pairs(root: &Path, items: &[Item], force: bool, report: &mut Report) -> Res<BTreeMap<String, Pair>> {
     let file = root.join("source").join("pairs.json");
-    let existing = file.exists();
-    let mut pairs: BTreeMap<String, Pair> = if existing {
-        serde_json::from_str(&fs::read_to_string(&file)?)?
-    } else {
-        BTreeMap::new()
-    };
-    let paired: HashSet<String> = pairs.values().flat_map(|p| [p.en.clone(), p.th.clone()]).collect();
-    let rest: Vec<&Item> = items.iter().filter(|i| !paired.contains(&i.post_id)).collect();
-    let added = auto_pair(&rest);
-    let n_added = added.len();
-    pairs.extend(added);
-    if !existing || n_added > 0 {
-        let s = serde_json::to_string_pretty(&pairs)? + "\n";
+    if file.exists() {
+        let pairs: BTreeMap<String, Pair> = serde_json::from_str(&fs::read_to_string(&file)?)?;
+        println!("pairs.json: existing file is authoritative ({} pairs)", pairs.len());
+        return Ok(pairs);
+    }
+    let all: Vec<&Item> = items.iter().collect();
+    let pairs = auto_pair(&all);
+    let s = serde_json::to_string_pretty(&pairs)? + "\n";
+    write_tracked(root, &file, &s, force, report)?;
+    println!("pairs.json: created with {} auto pairs (nearest pubDate, <= 24h)", pairs.len());
+    Ok(pairs)
+}
+
+/// List possible EN/TH twins among stories that have no pair (opposite language, <= 7 days apart).
+fn print_pair_candidates(singles: &[&Item]) {
+    let mut c = Vec::new();
+    for e in singles.iter().filter(|i| i.lang == Lang::En) {
+        for t in singles.iter().filter(|i| i.lang == Lang::Th) {
+            let d = (e.published - t.published).num_seconds().abs();
+            if d <= 7 * 24 * 3600 {
+                c.push((d, *e, *t));
+            }
+        }
+    }
+    c.sort_by(|a, b| a.0.cmp(&b.0));
+    if c.is_empty() {
+        println!("pair candidates among unpaired stories (opposite language, <= 7 days): none");
+        return;
+    }
+    println!("pair candidates among unpaired stories (NOT applied; add to source/pairs.json to pair):");
+    for (d, e, t) in c {
+        println!("  dt={:.1}h  en {} {}  |  th {} {}", d as f64 / 3600.0, e.post_id, e.title, t.post_id, t.title);
+    }
+}
+
+// ---------------- slugs ----------------
+
+/// ASCII slug from the Latin words of a (Thai) title: runs of [a-z0-9], lowercased,
+/// joined with "-", cut at 60 characters on a word boundary.
+fn ascii_slug(title: &str) -> String {
+    let mut out = String::new();
+    for tok in title
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|t| !t.is_empty())
+        .map(|t| t.to_ascii_lowercase())
+    {
+        if out.len() + tok.len() + 1 > 60 && !out.is_empty() {
+            break;
+        }
+        if !out.is_empty() {
+            out.push('-');
+        }
+        out.push_str(&tok);
+    }
+    out
+}
+
+/// source/slugs.json { "<storyId>": "<slug>" } is authoritative: existing entries never change,
+/// new stories get a slug and are appended, so URLs stay stable across re-imports.
+/// Rule for new stories:
+///   1. story has an English version -> English Medium URL slug minus the post id
+///   2. Thai only -> ascii_slug(title); if it has fewer than 3 words or 8 characters
+///      (too vague to be unique, e.g. "ai-agent"), append "-<postId>"
+///   3. on collision with an existing slug, append "-<postId>"
+fn resolve_slugs(
+    root: &Path,
+    stories: &[(String, Option<&Item>, Option<&Item>)],
+    force: bool,
+    report: &mut Report,
+) -> Res<BTreeMap<String, String>> {
+    let file = root.join("source").join("slugs.json");
+    let mut map: BTreeMap<String, String> =
+        if file.exists() { serde_json::from_str(&fs::read_to_string(&file)?)? } else { BTreeMap::new() };
+    let mut used: HashSet<String> = map.values().cloned().collect();
+    let mut added = 0;
+    for (sid, en, th) in stories {
+        if map.contains_key(sid) {
+            continue;
+        }
+        let mut slug = match (en, th) {
+            (Some(e), _) if e.url_slug.is_ascii() && !e.url_slug.is_empty() => e.url_slug.clone(),
+            (Some(e), _) => ascii_slug(&e.title),
+            (None, Some(t)) => ascii_slug(&t.title),
+            _ => unreachable!(),
+        };
+        if slug.split('-').filter(|w| !w.is_empty()).count() < 3 || slug.len() < 8 {
+            slug = if slug.is_empty() { sid.clone() } else { format!("{slug}-{sid}") };
+        }
+        if used.contains(&slug) {
+            slug = format!("{slug}-{sid}");
+        }
+        used.insert(slug.clone());
+        map.insert(sid.clone(), slug);
+        added += 1;
+    }
+    if added > 0 || !file.exists() {
+        let s = serde_json::to_string_pretty(&map)? + "\n";
         write_tracked(root, &file, &s, force, report)?;
     }
-    if existing {
-        println!(
-            "pairs.json: existing file is authoritative{}",
-            if n_added > 0 { format!(", {n_added} new pair(s) added") } else { String::new() }
-        );
+    println!("slugs.json: {} slugs ({added} new)", map.len());
+    Ok(map)
+}
+
+// ---------------- export source ----------------
+
+#[derive(Default)]
+struct ExportStats {
+    files: usize,
+    drafts: usize,
+    skipped: usize,
+    failed: Vec<String>,
+}
+
+enum ExportOutcome {
+    Item(Box<Item>),
+    Skip(String),
+}
+
+fn has_class(h: &Handle, class: &str) -> bool {
+    attr(h, "class").is_some_and(|c| c.split_whitespace().any(|x| x == class))
+}
+
+fn find_first(h: &Handle, pred: &dyn Fn(&Handle) -> bool) -> Option<Handle> {
+    for c in h.children.borrow().iter() {
+        if pred(c) {
+            return Some(c.clone());
+        }
+        if let Some(x) = find_first(c, pred) {
+            return Some(x);
+        }
     }
-    Ok(pairs)
+    None
+}
+
+fn find_all(h: &Handle, pred: &dyn Fn(&Handle) -> bool, out: &mut Vec<Handle>) {
+    for c in h.children.borrow().iter() {
+        if pred(c) {
+            out.push(c.clone());
+        }
+        find_all(c, pred, out);
+    }
+}
+
+fn norm_ws(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn parse_export_file(path: &Path, args: &Args, prefix: &str) -> Res<ExportOutcome> {
+    let html = fs::read_to_string(path)?;
+    let dom = html5ever::parse_document(RcDom::default(), ParseOpts::default()).one(html);
+    let doc = dom.document.clone();
+
+    let title = find_first(&doc, &|n| el_name(n) == Some("h1") && has_class(n, "p-name"))
+        .or_else(|| find_first(&doc, &|n| el_name(n) == Some("title")))
+        .map(|n| norm_ws(&text_of(&n)))
+        .filter(|t| !t.is_empty())
+        .ok_or("no title")?;
+    let subtitle = find_first(&doc, &|n| el_name(n) == Some("section") && attr(n, "data-field").as_deref() == Some("subtitle"))
+        .map(|n| norm_ws(&text_of(&n)))
+        .filter(|t| !t.is_empty());
+
+    let author = find_first(&doc, &|n| el_name(n) == Some("a") && has_class(n, "p-author"));
+    let (author_name, author_href) = match &author {
+        Some(a) => (norm_ws(&text_of(a)), attr(a, "href").unwrap_or_default()),
+        None => (String::new(), String::new()),
+    };
+    let expected_href = format!("https://medium.com/@{}", args.author_handle);
+    if author_name != args.author_name || author_href.trim_end_matches('/') != expected_href {
+        return Ok(ExportOutcome::Skip(format!("author {author_name:?} {author_href}")));
+    }
+
+    let Some(published) = find_first(&doc, &|n| el_name(n) == Some("time") && has_class(n, "dt-published"))
+        .and_then(|n| attr(&n, "datetime"))
+    else {
+        return Ok(ExportOutcome::Skip("no dt-published, not a published post".into()));
+    };
+    let published = DateTime::parse_from_rfc3339(&published)?.with_timezone(&Utc);
+
+    let canonical = find_first(&doc, &|n| el_name(n) == Some("a") && has_class(n, "p-canonical"))
+        .and_then(|n| attr(&n, "href"))
+        .ok_or("no canonical link")?;
+    let medium_url = canonical.split('?').next().unwrap_or("").to_string();
+    if !medium_url.starts_with(prefix) {
+        return Ok(ExportOutcome::Skip(format!("canonical not under {prefix}: {medium_url}")));
+    }
+    let hex_suffix = |s: &str| -> Option<String> {
+        let id = s.rsplit('-').next()?;
+        (id.len() >= 10 && id.chars().all(|c| c.is_ascii_hexdigit())).then(|| id.to_string())
+    };
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    let post_id = hex_suffix(&medium_url).or_else(|| hex_suffix(&stem)).ok_or("no post id")?;
+    let last = medium_url.rsplit('/').next().unwrap_or("");
+    let last = percent_encoding::percent_decode_str(last).decode_utf8()?.into_owned();
+    let url_slug = last.strip_suffix(&format!("-{post_id}")).map(str::to_string).unwrap_or_default();
+
+    let mut tags = Vec::new();
+    let mut tag_nodes = Vec::new();
+    find_all(&doc, &|n| el_name(n) == Some("a") && has_class(n, "p-tag"), &mut tag_nodes);
+    for t in &tag_nodes {
+        if let Some(h) = attr(t, "href") {
+            if let Some(slug) = h.split("/tag/").nth(1) {
+                tags.push(slug.trim_end_matches('/').to_string());
+            }
+        }
+    }
+
+    let body = find_first(&doc, &|n| el_name(n) == Some("section") && attr(n, "data-field").as_deref() == Some("body"))
+        .ok_or("no body section")?;
+
+    // the title paragraph: dropped when it repeats the title (as the RSS feed does)
+    if let Some(t) = find_first(&body, &|n| has_class(n, "graf--title")) {
+        if norm_ws(&text_of(&t)) == title {
+            detach(&t);
+        }
+    }
+    // the divider of the first section is decoration; later dividers are section breaks (<hr>)
+    if let Some(first) = find_first(&body, &|n| el_name(n) == Some("section") && has_class(n, "section--first")) {
+        if let Some(d) = find_first(&first, &|n| el_name(n) == Some("div") && has_class(n, "section-divider")) {
+            detach(&d);
+        }
+    }
+    // images: same Medium CDN rendition as the RSS feed (max/1024 -> fit:1024)
+    let mut imgs = Vec::new();
+    find_all(&body, &|n| el_name(n) == Some("img"), &mut imgs);
+    for i in &imgs {
+        let src = attr(i, "src").unwrap_or_default();
+        let id = attr(i, "data-image-id").unwrap_or_else(|| src.rsplit('/').next().unwrap_or("").to_string());
+        let alt = attr(i, "alt").unwrap_or_default();
+        set_attrs(i, vec![mk_attr("src", &format!("https://cdn-images-1.medium.com/max/1024/{id}")), mk_attr("alt", &alt)]);
+    }
+    // code block language -> data-lang, only when the author set it explicitly
+    // (data-code-block-mode="2"; mode "1" is Medium's auto-detection and often wrong)
+    let mut pres = Vec::new();
+    find_all(&body, &|n| el_name(n) == Some("pre"), &mut pres);
+    for p in &pres {
+        let explicit = attr(p, "data-code-block-mode").as_deref() == Some("2");
+        let lang = attr(p, "data-code-block-lang").filter(|_| explicit);
+        set_attrs(p, lang.map(|l| vec![mk_attr("data-lang", &l)]).unwrap_or_default());
+    }
+
+    let mut out = Vec::new();
+    let opts = SerializeOpts { traversal_scope: TraversalScope::ChildrenOnly(None), ..Default::default() };
+    serialize(&mut out, &SerializableHandle::from(body.clone()), opts)?;
+    let body_html = String::from_utf8(out)?;
+    drop(dom);
+
+    Ok(ExportOutcome::Item(Box::new(Item {
+        post_id,
+        lang: detect_item_lang(&title, &body_html),
+        title,
+        medium_url,
+        url_slug,
+        published,
+        updated: None,
+        tags,
+        html: body_html,
+        subtitle,
+        source: "export",
+    })))
+}
+
+fn detach(node: &Handle) {
+    let parent = node.parent.take().and_then(|w| w.upgrade());
+    if let Some(p) = parent {
+        remove_child(&p, node);
+    }
 }
 
 // ---------------- HTML ----------------
@@ -641,6 +1049,7 @@ struct ImgRef {
 }
 
 struct Processed {
+    headline: Option<String>,
     // keep the RcDom alive: dropping it empties every descendant node
     _dom: RcDom,
     root: Handle,
@@ -654,12 +1063,12 @@ struct Processed {
 fn sanitize(html: &str) -> String {
     let tags: HashSet<&str> = [
         "p", "h1", "h2", "h3", "h4", "figure", "figcaption", "img", "pre", "br", "blockquote", "ul", "ol",
-        "li", "a", "strong", "em", "b", "i", "u", "s", "code", "sup", "sub", "hr",
+        "li", "a", "strong", "em", "b", "i", "u", "s", "code", "sup", "sub", "hr", "iframe",
     ]
     .into_iter()
     .collect();
     let clean_content: HashSet<&str> =
-        ["script", "style", "iframe", "object", "noscript", "template", "svg", "math", "textarea", "select"]
+        ["script", "style", "object", "noscript", "template", "svg", "math", "textarea", "select"]
             .into_iter()
             .collect();
     let schemes: HashSet<&str> = ["http", "https", "mailto"].into_iter().collect();
@@ -668,6 +1077,16 @@ fn sanitize(html: &str) -> String {
         .clean_content_tags(clean_content)
         .add_tag_attributes("a", &["href"])
         .add_tag_attributes("img", &["src", "alt", "width", "height"])
+        .add_tag_attributes("iframe", &["src", "width", "height"])
+        .add_tag_attributes("pre", &["data-lang"])
+        .attribute_filter(|el, at, v| {
+            // only YouTube embeds survive (Medium exports video embeds as YouTube iframes)
+            if el == "iframe" && at == "src" && !v.starts_with("https://www.youtube.com/embed/") {
+                None
+            } else {
+                Some(v.into())
+            }
+        })
         .url_schemes(schemes)
         .url_relative(ammonia::UrlRelative::PassThrough)
         .link_rel(None)
@@ -746,7 +1165,7 @@ fn img_ref(src: &str, alt: &str) -> ImgRef {
     ImgRef { id, seg, ext, alt: alt.to_string(), original_url: src.to_string() }
 }
 
-fn process_html(html: &str) -> Processed {
+fn process_html(html: &str, title: &str) -> Processed {
     let clean = sanitize(html);
     let dom = parse_fragment(
         RcDom::default(),
@@ -765,10 +1184,42 @@ fn process_html(html: &str) -> Processed {
     for (p, c) in doomed {
         remove_child(&p, &c);
     }
+    let mut empties: Vec<Handle> = Vec::new();
+    find_all(&root, &|n| el_name(n) == Some("iframe") && attr(n, "src").is_none(), &mut empties);
+    for n in &empties {
+        detach(n);
+    }
+    let mut figs: Vec<Handle> = Vec::new();
+    find_all(&root, &|n| el_name(n) == Some("figure"), &mut figs);
+    for f in &figs {
+        let has_media = find_first(f, &|n| matches!(el_name(n), Some("img") | Some("iframe"))).is_some();
+        if !has_media && text_of(f).trim().is_empty() {
+            detach(f);
+        }
+    }
+    root.children
+        .borrow_mut()
+        .retain(|c| !matches!(&c.data, NodeData::Text { contents } if contents.borrow().trim().is_empty()));
 
     let elements = |r: &Handle| -> Vec<Handle> {
         r.children.borrow().iter().filter(|c| el_name(c).is_some()).cloned().collect()
     };
+
+    // headline: Medium's title field is often a shortened form of the headline paragraph.
+    // A leading heading whose text starts with the title and is longer is the full headline:
+    // kept verbatim in extra.headline and removed from the body (it is not a deck).
+    let mut headline = None;
+    if let Some(first) = elements(&root).first() {
+        if matches!(el_name(first), Some("h1") | Some("h2") | Some("h3") | Some("h4")) {
+            let t = norm_ws(&text_of(first));
+            let short = norm_ws(title);
+            let short = short.trim_end_matches([':', '.', '!', '?', '\u{2026}', ' ']);
+            if !short.is_empty() && t.len() > norm_ws(title).len() && t.starts_with(short) {
+                headline = Some(t);
+                remove_child(&root, first);
+            }
+        }
+    }
 
     // deck: first block before the first <figure>, if it is a short p or h3
     let mut deck = None;
@@ -833,7 +1284,7 @@ fn process_html(html: &str) -> Processed {
         }
     }
 
-    Processed { _dom: dom, root, deck, headings, image_nodes, images, cover_index }
+    Processed { headline, _dom: dom, root, deck, headings, image_nodes, images, cover_index }
 }
 
 fn collect_pixels(h: &Handle, out: &mut Vec<(Handle, Handle)>) {
@@ -849,7 +1300,7 @@ fn collect_pixels(h: &Handle, out: &mut Vec<(Handle, Handle)>) {
     }
 }
 
-const BLOCK_START: &[&str] = &["p", "h1", "h2", "h3", "h4", "figure", "ul", "ol", "blockquote", "pre", "hr"];
+const BLOCK_START: &[&str] = &["p", "h1", "h2", "h3", "h4", "figure", "ul", "ol", "blockquote", "pre", "hr", "iframe"];
 
 /// Serialize the body as one line of raw HTML that Zola passes through untouched:
 /// - one CommonMark HTML block (starts with a block tag, contains no blank line),
