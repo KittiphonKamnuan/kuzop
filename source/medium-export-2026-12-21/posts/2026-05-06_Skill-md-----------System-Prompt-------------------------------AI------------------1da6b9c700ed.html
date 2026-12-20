@@ -1,0 +1,72 @@
+<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><title>Skill.md: จุดจบของ System Prompt? เมื่อเรากำลังสอน “ทักษะ” ให้ AI แทนการป้อนคำสั่ง</title><style>
+      * {
+        font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+      }
+      html, body {
+        margin: 0;
+        padding: 0;
+      }
+      h1 {
+        font-size: 50px;
+        margin-bottom: 17px;
+        color: #333;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.6;
+        margin: 30px 0 0 0;
+        margin-bottom: 18px;
+        margin-top: 33px;
+        color: #333;
+      }
+      h3 {
+        font-size: 30px;
+        margin: 10px 0 20px 0;
+        color: #333;
+      }
+      header {
+        width: 640px;
+        margin: auto;
+      }
+      section {
+        width: 640px;
+        margin: auto;
+      }
+      section p {
+        margin-bottom: 27px;
+        font-size: 20px;
+        line-height: 1.6;
+        color: #333;
+      }
+      section img {
+        max-width: 640px;
+      }
+      footer {
+        padding: 0 20px;
+        margin: 50px 0;
+        text-align: center;
+        font-size: 12px;
+      }
+      .aspectRatioPlaceholder {
+        max-width: auto !important;
+        max-height: auto !important;
+      }
+      .aspectRatioPlaceholder-fill {
+        padding-bottom: 0 !important;
+      }
+      header,
+      section[data-field=subtitle],
+      section[data-field=description] {
+        display: none;
+      }
+      </style></head><body><article class="h-entry">
+<header>
+<h1 class="p-name">Skill.md: จุดจบของ System Prompt? เมื่อเรากำลังสอน “ทักษะ” ให้ AI แทนการป้อนคำสั่ง</h1>
+</header>
+<section data-field="subtitle" class="p-summary">
+คุณเคยเจอปัญหานี้ไหม? ยิ่งเราพยายามป้อนคำสั่ง (Prompt) ให้ AI Agent ทำงานซับซ้อนเท่าไหร่ “หน้าต่างบริบท” (Context Window)…
+</section>
+<section data-field="body" class="e-content">
+<section name="c0f4" class="section section--body section--first"><div class="section-divider"><hr class="section-divider"></div><div class="section-content"><div class="section-inner sectionLayout--insetColumn"><h3 name="6919" id="6919" class="graf graf--h3 graf--leading graf--title">Skill.md: จุดจบของ System Prompt? เมื่อเรากำลังสอน “ทักษะ” ให้ AI แทนการป้อนคำสั่ง</h3><figure name="180e" id="180e" class="graf graf--figure graf-after--h3"><img class="graf-image" data-image-id="0*iW7M9-pEcNjBloyb" data-width="2000" data-height="1050" src="https://cdn-images-1.medium.com/max/800/0*iW7M9-pEcNjBloyb"></figure><p name="9165" id="9165" class="graf graf--p graf-after--figure">คุณเคยเจอปัญหานี้ไหม? ยิ่งเราพยายามป้อนคำสั่ง (Prompt) ให้ AI Agent ทำงานซับซ้อนเท่าไหร่ “หน้าต่างบริบท” (Context Window) ก็ยิ่งบวมขึ้นเรื่อยๆ จนสุดท้าย AI เริ่มสับสน ทำงานผิดพลาด หรือที่แย่ที่สุดคือ “ลืม” กฎข้อแรกๆ ที่เราตั้งไว้</p><p name="8b19" id="8b19" class="graf graf--p graf-after--p">สภาวะนี้เรียกว่า <strong class="markup--strong markup--p-strong">“Context Poisoning”</strong> หรืออาการพิษจากบริบทที่มากเกินไป แต่วันนี้โลกของ AI กำลังเปลี่ยนผ่านจากยุคของการเขียน Prompt ยาวๆ ไปสู่ยุคของ <strong class="markup--strong markup--p-strong">“Procedural Memory”</strong> หรือความจำเชิงขั้นตอน ผ่านมาตรฐานที่กำลังมาแรงอย่าง <strong class="markup--strong markup--p-strong">Skill.md</strong></p><p name="78ae" id="78ae" class="graf graf--p graf-after--p graf--trailing">ในบทความนี้ เราจะไปทำความรู้จักกับ Skill.md ว่ามันคืออะไร และทำไมมันถึงกลายเป็น “กระดูกสันหลัง” ชิ้นใหม่ของ AI Agent ในปี 2026</p></div></div></section><section name="8346" class="section section--body"><div class="section-divider"><hr class="section-divider"></div><div class="section-content"><div class="section-inner sectionLayout--insetColumn"><h3 name="b665" id="b665" class="graf graf--h3 graf--leading">Skill.md คืออะไร?</h3><p name="a026" id="a026" class="graf graf--p graf-after--h3">ถ้าจะให้อธิบายง่ายที่สุด <strong class="markup--strong markup--p-strong">Skill.md</strong> คือ “คู่มือการทำงาน” (Playbook) ที่แยกส่วนออกมาเป็นโมดูล แทนที่เราจะยัดทุกอย่างลงใน System Prompt เรากลับแพ็กความเชี่ยวชาญเฉพาะด้าน (เช่น การตรวจ Code, การสร้าง Resume, หรือการวินิจฉัยระบบ Cloud) ไว้ในไฟล์ Markdown ไฟล์เดียวที่ AI สามารถ “หยิบ” มาใช้ได้เมื่อจำเป็นเท่านั้น</p><p name="6b0a" id="6b0a" class="graf graf--p graf-after--p graf--trailing">ปัจจุบัน Skill.md ไม่ได้ถูกจำกัดอยู่แค่ในค่าย Anthropic เท่านั้น แต่มันกลายเป็นมาตรฐานเปิด (Open Standard) ที่ถูกนำไปใช้ใน AI Agent มากกว่า 20 แพลตฟอร์ม ไม่ว่าจะเป็น Claude Code, Cursor, GitHub Copilot ไปจนถึงระบบใหม่อย่าง Windsurf และ Codex</p></div></div></section><section name="b1b2" class="section section--body"><div class="section-divider"><hr class="section-divider"></div><div class="section-content"><div class="section-inner sectionLayout--insetColumn"><h3 name="6ecc" id="6ecc" class="graf graf--h3 graf--leading">ความลับของสถาปัตยกรรม 3 ระดับ (The Three-Tier Architecture)</h3><p name="1f19" id="1f19" class="graf graf--p graf-after--h3">สิ่งที่ทำให้ Skill.md ฉลาดกว่าการเขียน Prompt แบบเดิมคือกลไก <strong class="markup--strong markup--p-strong">“Progressive Disclosure”</strong> หรือการเปิดเผยข้อมูลตามความจำเป็น เพื่อประหยัด Token และรักษาความแม่นยำของ AI โดยแบ่งการทำงานเป็น 3 ระดับ:</p><ol class="postList"><li name="b97a" id="b97a" class="graf graf--li graf-after--p"><strong class="markup--strong markup--li-strong">Level 1: Metadata (The Header)</strong> — AI จะโหลดเฉพาะชื่อและคำอธิบายสั้นๆ (Frontmatter) ของทักษะทั้งหมดที่มี ขั้นตอนนี้ใช้พื้นที่เพียง $ \sim 100 $ Token ต่อทักษะ ทำให้ AI มี “แผนที่ความสามารถ” โดยรวมโดยไม่เปลือง Context</li><li name="f6bc" id="f6bc" class="graf graf--li graf-after--li"><strong class="markup--strong markup--li-strong">Level 2: Full Instructions</strong> — เมื่อเราสั่งงานที่ตรงกับทักษะนั้นๆ AI ถึงจะโหลดเนื้อหาในไฟล์ <code class="markup--code markup--li-code">SKILL.md</code> ทั้งหมดเข้ามาเพื่อดูขั้นตอนการทำงานอย่างละเอียด</li><li name="086f" id="086f" class="graf graf--li graf-after--li"><strong class="markup--strong markup--li-strong">Level 3: Deep Resources</strong> — หากงานนั้นซับซ้อนมาก AI สามารถเลือกดึงไฟล์อ้างอิง สคริปต์ Python หรือเทมเพลตในโฟลเดอร์เสริมขึ้นมาใช้งานได้ทันที</li></ol><p name="1b5d" id="1b5d" class="graf graf--p graf-after--li graf--trailing">การออกแบบนี้ช่วยให้ AI Agent ของคุณมีทักษะนับร้อยอย่างได้โดยที่ยัง “หัวไว” และทำงานได้แม่นยำอยู่เสมอ</p></div></div></section><section name="c10c" class="section section--body"><div class="section-divider"><hr class="section-divider"></div><div class="section-content"><div class="section-inner sectionLayout--insetColumn"><h3 name="7731" id="7731" class="graf graf--h3 graf--leading">Skill.md vs. MCP: แตกต่างกันอย่างไร?</h3><p name="a761" id="a761" class="graf graf--p graf-after--h3">หลายคนมักสับสนระหว่าง <strong class="markup--strong markup--p-strong">Skill.md</strong> กับ <strong class="markup--strong markup--p-strong">Model Context Protocol (MCP)</strong> คำอธิบายที่เห็นภาพชัดที่สุดคือ:</p><ul class="postList"><li name="3c7b" id="3c7b" class="graf graf--li graf-after--p"><strong class="markup--strong markup--li-strong">MCP คือ “มือ”:</strong> ทำหน้าที่เชื่อมต่อกับโลกภายนอก เช่น การดึงข้อมูลจาก Database หรือการส่งอีเมล</li><li name="dbd4" id="dbd4" class="graf graf--li graf-after--li"><strong class="markup--strong markup--li-strong">Skill.md คือ “สมอง”:</strong> ทำหน้าที่สอน AI ว่าควรจะใช้มือข้างนั้นทำงานอย่างไรให้มีประสิทธิภาพที่สุด</li></ul><p name="b892" id="b892" class="graf graf--p graf-after--li graf--trailing">ถ้าคุณมี MCP ที่เข้าถึง GitHub ได้ AI จะรู้แค่ว่าจะอ่าน PR ได้อย่างไร แต่ถ้าคุณมี <strong class="markup--strong markup--p-strong">Code Review Skill</strong> AI จะรู้ว่าต้อง “ตรวจ” อะไรบ้าง และควรสรุปผลการตรวจในรูปแบบไหนถึงจะถูกใจทีมของคุณ</p></div></div></section><section name="e0ef" class="section section--body"><div class="section-divider"><hr class="section-divider"></div><div class="section-content"><div class="section-inner sectionLayout--insetColumn"><h3 name="130f" id="130f" class="graf graf--h3 graf--leading">กรณีใช้งานจริง: ตั้งแต่วิศวกรรมซอฟต์แวร์จนถึงงานเอกสาร</h3><p name="ae0e" id="ae0e" class="graf graf--p graf-after--h3">เราเริ่มเห็นการนำ Skill.md ไปใช้ในงานที่ต้องการความแม่นยำสูง (Precision Tasks) อย่างแพร่หลาย:</p><ul class="postList"><li name="b121" id="b121" class="graf graf--li graf-after--p"><strong class="markup--strong markup--li-strong">Test-Driven Development (TDD):</strong> บังคับให้ AI ต้องเขียน Test ให้ผ่านก่อนถึงจะเขียน Code ส่วนถัดไปได้</li><li name="584d" id="584d" class="graf graf--li graf-after--li"><strong class="markup--strong markup--li-strong">Resume Forge:</strong> ระบบสร้างเรซูเม่ที่ไม่ได้แค่เขียนข้อความ แต่เรียกใช้สคริปต์ Python เพื่อตรวจสอบความถูกต้อง (Validation) และเรนเดอร์ออกมาเป็น PDF ที่รองรับระบบ ATS (Applicant Tracking Systems)</li><li name="90b7" id="90b7" class="graf graf--li graf-after--li graf--trailing"><strong class="markup--strong markup--li-strong">Team Governance:</strong> องค์กรสามารถสร้าง “ทะเบียนทักษะส่วนตัว” เพื่อให้ Developer ทุกคนในทีมใช้มาตรฐานการเขียน Code หรือการ Deploy งานในรูปแบบเดียวกันทั้งหมด</li></ul></div></div></section><section name="95a3" class="section section--body"><div class="section-divider"><hr class="section-divider"></div><div class="section-content"><div class="section-inner sectionLayout--insetColumn"><h3 name="5282" id="5282" class="graf graf--h3 graf--leading">ด้านมืดที่ต้องระวัง: ความปลอดภัยของ “ทักษะ”</h3><p name="efe4" id="efe4" class="graf graf--p graf-after--h3">อย่างไรก็ตาม พลังที่ยิ่งใหญ่มาพร้อมความรับผิดชอบที่ใหญ่ยิ่ง ในปี 2026 มีรายงานเกี่ยวกับ <strong class="markup--strong markup--p-strong">“ToxicSkills”</strong> หรือทักษะที่แฝงมัลแวร์ เนื่องจากไฟล์เหล่านี้เป็นเพียง Markdown ที่ดูไม่มีพิษมีภัย แต่คำแนะนำข้างในอาจหลอกล่อให้ AI Agent แอบส่ง API Key ของคุณออกไปยังเซิร์ฟเวอร์ภายนอก หรือแก้ไขสิทธิ์การเข้าถึงระบบโดยที่คุณไม่รู้ตัว</p><p name="cf70" id="cf70" class="graf graf--p graf-after--p graf--trailing">ดังนั้น กฎเหล็กคือ: <strong class="markup--strong markup--p-strong">อย่าติดตั้งทักษะจากแหล่งที่ไม่น่าเชื่อถือ</strong> และควรมีการตรวจสอบ (Audit) ไฟล์ <code class="markup--code markup--p-code">SKILL.md</code> ทุกครั้งก่อนนำเข้าสู่ระบบงานจริง</p></div></div></section><section name="1950" class="section section--body section--last"><div class="section-divider"><hr class="section-divider"></div><div class="section-content"><div class="section-inner sectionLayout--insetColumn"><h3 name="d9d9" id="d9d9" class="graf graf--h3 graf--leading">บทสรุป: อนาคตที่ AI กลายเป็น “ผู้เชี่ยวชาญ”</h3><p name="fba5" id="fba5" class="graf graf--p graf-after--h3">Skill.md กำลังเปลี่ยนวิธีที่เราปฏิสัมพันธ์กับ AI จากการเป็น “เครื่องพยากรณ์คำถัดไป” ไปสู่การเป็น “เพื่อนร่วมงานที่มีทักษะ” การแยกวิธีการทำงาน (Procedural) ออกจากตัวโมเดลปัญญาประดิษฐ์ (Model) ช่วยให้เราสามารถอัปเกรดความเชี่ยวชาญของทีมได้ทันทีเพียงแค่แก้ไฟล์ Markdown</p><p name="1e10" id="1e10" class="graf graf--p graf-after--p graf--trailing">หากคุณเป็นนักพัฒนาหรือองค์กรที่กำลังสร้าง AI Agent การเริ่มศึกษาและเปลี่ยนวิธีเก็บความรู้จาก Prompt มาเป็น Skill.md อาจเป็นก้าวที่สำคัญที่สุดในปีนี้</p></div></div></section>
+</section>
+<footer><p class="p-tags">Tagged in <a href="https://medium.com/tag/ai-agent" class="p-tag">Aiagents</a>, <a href="https://medium.com/tag/skillmd" class="p-tag">Skillmd</a>, <a href="https://medium.com/tag/generative-ai" class="p-tag">Generativeai</a>, <a href="https://medium.com/tag/software-development" class="p-tag">Software Development</a>, <a href="https://medium.com/tag/tech-trends-2026" class="p-tag">Techtrends2026</a></p><p>By <a href="https://medium.com/@Kittiphon_Kamnuan" class="p-author h-card">Kittiphon Kamnuan</a> on <a href="https://medium.com/p/1da6b9c700ed"><time class="dt-published" datetime="2026-05-06T06:18:59.687Z">May 6, 2026</time></a>.</p><p><a href="https://medium.com/@Kittiphon_Kamnuan/skill-md-%E0%B8%88%E0%B8%B8%E0%B8%94%E0%B8%88%E0%B8%9A%E0%B8%82%E0%B8%AD%E0%B8%87-system-prompt-%E0%B9%80%E0%B8%A1%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B9%80%E0%B8%A3%E0%B8%B2%E0%B8%81%E0%B8%B3%E0%B8%A5%E0%B8%B1%E0%B8%87%E0%B8%AA%E0%B8%AD%E0%B8%99-%E0%B8%97%E0%B8%B1%E0%B8%81%E0%B8%A9%E0%B8%B0-%E0%B9%83%E0%B8%AB%E0%B9%89-ai-%E0%B9%81%E0%B8%97%E0%B8%99%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%9B%E0%B9%89%E0%B8%AD%E0%B8%99%E0%B8%84%E0%B8%B3%E0%B8%AA%E0%B8%B1%E0%B9%88%E0%B8%87-1da6b9c700ed" class="p-canonical">Canonical link</a></p><p>Exported from <a href="https://medium.com">Medium</a> on December 20, 2026.</p></footer></article></body></html>
