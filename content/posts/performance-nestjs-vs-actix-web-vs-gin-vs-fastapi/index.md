@@ -1,0 +1,93 @@
++++
+title = "🚀 เปรียบเทียบ Performance: NestJS vs Actix-web vs Gin vs FastAPI"
+description = "เปรียบเทียบ Performance: NestJS vs Actix-web vs Gin vs FastAPI"
+date = 2026-01-31T06:22:06Z
+slug = "performance-nestjs-vs-actix-web-vs-gin-vs-fastapi"
+
+[taxonomies]
+tags = ["framework", "golang", "nodejs", "rust", "python"]
+
+[extra]
+medium_url = "https://medium.com/@Kittiphon_Kamnuan/%E0%B9%80%E0%B8%9B%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%9A%E0%B9%80%E0%B8%97%E0%B8%B5%E0%B8%A2%E0%B8%9A-performance-nestjs-vs-actix-web-vs-gin-vs-fastapi-69e82d4d5fbf"
+post_id = "69e82d4d5fbf"
+story_id = "69e82d4d5fbf"
+twin_slug = ""
+twin_post_id = ""
+reading_minutes = 1
+word_count = 388
+cover = "img/1_KEW3R-o0ubb5MOi4CnCHWQ.jpeg"
+cover_width = 1024
+cover_height = 559
+cover_alt = "Rust programming language logo Go Golang programming language logo Node.js JavaScript runtime logo Python programming language logo"
+
+[[extra.headings]]
+id = "ทดสอบจริง-framework-ไหนเร็วที่สุดสำหรับ-backend-api"
+level = 3
+text = "ทดสอบจริง ! Framework ไหนเร็วที่สุดสำหรับ Backend API?"
+
+[[extra.headings]]
+id = "วิธีการทดสอบ"
+level = 3
+text = "วิธีการทดสอบ"
+
+[[extra.headings]]
+id = "bonus-llm-api-call-benchmark"
+level = 3
+text = "Bonus: LLM API Call Benchmark"
+
+[[extra.images]]
+id = "1*KEW3R-o0ubb5MOi4CnCHWQ"
+file = "1_KEW3R-o0ubb5MOi4CnCHWQ.jpeg"
+src = "img/1_KEW3R-o0ubb5MOi4CnCHWQ.jpeg"
+width = 1024
+height = 559
+alt = "Rust programming language logo Go Golang programming language logo Node.js JavaScript runtime logo Python programming language logo"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*KEW3R-o0ubb5MOi4CnCHWQ.jpeg"
+
+[[extra.images]]
+id = "1*0eUT8q6P1ynZ7pbF4FZ6lw"
+file = "1_0eUT8q6P1ynZ7pbF4FZ6lw.png"
+src = "img/1_0eUT8q6P1ynZ7pbF4FZ6lw.png"
+width = 968
+height = 306
+alt = "API framework benchmark results showing Rust Actix-web performing 11x faster than Node.js NestJS"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*0eUT8q6P1ynZ7pbF4FZ6lw.png"
+
+[[extra.images]]
+id = "1*8AAz5rktGkWce-1Mj9J6wQ"
+file = "1_8AAz5rktGkWce-1Mj9J6wQ.png"
+src = "img/1_8AAz5rktGkWce-1Mj9J6wQ.png"
+width = 958
+height = 300
+alt = "API framework benchmark results showing Rust Actix-web performing 11x faster than Node.js NestJS"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*8AAz5rktGkWce-1Mj9J6wQ.png"
+
+[[extra.images]]
+id = "1*-luXsRwGEW_HCg7S0RXFyQ"
+file = "1_-luXsRwGEW_HCg7S0RXFyQ.png"
+src = "img/1_-luXsRwGEW_HCg7S0RXFyQ.png"
+width = 1008
+height = 210
+alt = "API framework benchmark results showing Rust Actix-web performing 11x faster than Node.js NestJS"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*-luXsRwGEW_HCg7S0RXFyQ.png"
+
+[[extra.images]]
+id = "1*eM-dpUUyxHRbvna6W5sTTg"
+file = "1_eM-dpUUyxHRbvna6W5sTTg.png"
+src = "img/1_eM-dpUUyxHRbvna6W5sTTg.png"
+width = 770
+height = 304
+alt = "OpenAI API latency comparison across Rust Go Python Node.js showing similar response times around 1000–1700ms"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*eM-dpUUyxHRbvna6W5sTTg.png"
+
+[[extra.images]]
+id = "1*loJFqc6rkQ_tEG9ZCYQr9g"
+file = "1_loJFqc6rkQ_tEG9ZCYQr9g.png"
+src = "img/1_loJFqc6rkQ_tEG9ZCYQr9g.png"
+width = 1024
+height = 204
+alt = "OpenAI API latency comparison across Rust Go Python Node.js showing similar response times around 1000–1700ms"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*loJFqc6rkQ_tEG9ZCYQr9g.png"
++++
+
+<figure><img src="img/1_KEW3R-o0ubb5MOi4CnCHWQ.jpeg" alt="Rust programming language logo Go Golang programming language logo Node.js JavaScript runtime logo Python programming language logo" width="1024" height="559"></figure><h3 id="ทดสอบจริง-framework-ไหนเร็วที่สุดสำหรับ-backend-api"><strong>ทดสอบจริง&nbsp;! Framework ไหนเร็วที่สุดสำหรับ Backend&nbsp;API?</strong></h3><p>วันนี้ผมจะพาทุกคนมาทดสอบ Performance ของ<br>&nbsp;Framework ยอดนิยมกัน:&nbsp;<br>&nbsp;<br> — NestJS (Node.js/TypeScript)&nbsp;<br> — Actix-web (Rust)&nbsp;<br> — Gin (Go)&nbsp;<br> — FastAPI (Python)&nbsp;<br>&nbsp;<br>&nbsp;พร้อมกับ Bonus: ทดสอบความเร็วในการเรียก OpenAI API จากแต่ละภาษา!</p><h3 id="วิธีการทดสอบ"><strong>วิธีการทดสอบ</strong></h3><p><strong>Environment&nbsp;<br></strong>&nbsp;<br> — Machine: MacBook Pro M-series&nbsp;<br> — Tool: wrk (HTTP benchmarking tool)&nbsp;<br> — Config: 4 threads, 100 connections, 10 seconds duration&nbsp;<br>&nbsp;<br><strong> Test Cases&nbsp;<br></strong>&nbsp;<br>&nbsp;1. GET / — Simple JSON response {“message”: “Hello, World!”}&nbsp;<br>&nbsp;2. GET /json — Complex JSON with nested array (10 items)</p><p><strong>ผลลัพธ์: API Performance Benchmark&nbsp;<br></strong>&nbsp;<br>&nbsp;GET / (Simple JSON Response)</p><figure><img src="img/1_0eUT8q6P1ynZ7pbF4FZ6lw.png" alt="API framework benchmark results showing Rust Actix-web performing 11x faster than Node.js NestJS" width="968" height="306"></figure><p>GET /json (Complex JSON with Array)</p><figure><img src="img/1_8AAz5rktGkWce-1Mj9J6wQ.png" alt="API framework benchmark results showing Rust Actix-web performing 11x faster than Node.js NestJS" width="958" height="300"></figure><p><strong>Visual Comparison</strong></p><figure><img src="img/1_-luXsRwGEW_HCg7S0RXFyQ.png" alt="API framework benchmark results showing Rust Actix-web performing 11x faster than Node.js NestJS" width="1008" height="210"></figure><p><strong>อันดับ (เรียงจากเร็วไปช้า)</strong><br>&nbsp;1. Actix-web (Rust) — 220,000+ req/s&nbsp;<br>&nbsp;2. Gin (Go) — 112,000+ req/s&nbsp;<br>&nbsp;3. NestJS (Node.js) — 19,000+ req/s&nbsp;<br>&nbsp;4. FastAPI (Python) — 7,000–8,500 req/s</p><h3 id="bonus-llm-api-call-benchmark"><strong>Bonus: LLM API Call Benchmark</strong></h3><p>เนื่องจากปัจจุบัน AI Application เป็นที่นิยม ผมจึงทดสอบเพิ่มว่า ภาษาไหนเรียก OpenAI API ได้เร็วที่สุด?&nbsp;<br>&nbsp;<br><strong> Test Setup&nbsp;<br></strong>&nbsp;<br> — เรียก gpt-4o-mini model&nbsp;<br> — ส่ง prompt ภาษาไทย&nbsp;<br> — วัด 10 iterations&nbsp;<br>&nbsp;<br>&nbsp;<strong>ผลลัพธ์</strong></p><figure><img src="img/1_eM-dpUUyxHRbvna6W5sTTg.png" alt="OpenAI API latency comparison across Rust Go Python Node.js showing similar response times around 1000–1700ms" width="770" height="304"></figure><p><strong>Visual (Average Response Time)</strong></p><figure><img src="img/1_loJFqc6rkQ_tEG9ZCYQr9g.png" alt="OpenAI API latency comparison across Rust Go Python Node.js showing similar response times around 1000–1700ms" width="1024" height="204"></figure><p><strong>วิเคราะห์ผลลัพธ์&nbsp;<br></strong>&nbsp;<br>&nbsp;1. Pure API Performance&nbsp;<br>&nbsp;<br> — Rust (Actix-web) เร็วที่สุดอย่างชัดเจน — เหมาะสำหรับ high-throughput systems&nbsp;<br> — Go (Gin) เป็นจุดสมดุลที่ดี — เร็วมากและเขียนง่ายกว่า Rust&nbsp;<br> — Node.js (NestJS) performance ดีพอสำหรับ production ทั่วไป + มี ecosystem และ DX ที่ดี&nbsp;<br> — Python (FastAPI) ช้าที่สุด แต่ยังเหมาะสำหรับ prototyping และ ML/AI integration&nbsp;<br>&nbsp;<br>&nbsp;2. LLM API Calls&nbsp;<br>&nbsp;<br> — ความเร็วใกล้เคียงกันมาก (Rust, Go, Python อยู่ที่ ~1,100ms)&nbsp;<br> — Bottleneck อยู่ที่ OpenAI API ไม่ใช่ภาษา&nbsp;<br> — Node.js ช้ากว่าเล็กน้อย อาจเป็นเพราะ overhead ของ SDK&nbsp;<br>&nbsp;<br><strong> Key Takeaways&nbsp;<br></strong>&nbsp;<br>&nbsp;1. Rust เร็วกว่า Node.js ประมาณ 11 เท่า สำหรับ pure API responses&nbsp;<br>&nbsp;2. Go เป็นตัวเลือกที่สมดุล — เร็วมากและ learning curve ไม่สูง&nbsp;<br>&nbsp;3. สำหรับ LLM/AI apps — ภาษาไม่ค่อยมีผล เพราะ bottleneck อยู่ที่ external API&nbsp;<br>&nbsp;4. เลือกตาม Use Case — ไม่มี “ดีที่สุด” มีแต่ “เหมาะสมที่สุด”&nbsp;<br>&nbsp;<br><strong> ปิดท้าย&nbsp;<br></strong>&nbsp;<br>&nbsp;หวังว่าบทความนี้จะช่วยให้ทุกคนตัดสินใจเลือก Framework ได้ง่ายขึ้น!&nbsp;<br>&nbsp;<br>&nbsp;ถ้าชอบบทความนี้ อย่าลืม Clap 👏 และ Follow เพื่อติดตามบทความ Tech อื่นๆ นะครับ&nbsp;<br>&nbsp;<br>_________________________________________________________________<br>&nbsp;Tags: #Backend #Rust #Go #NodeJS #Python #Performance #Benchmark #API #OpenAI #LLM</p>
