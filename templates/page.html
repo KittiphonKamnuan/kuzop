@@ -16,7 +16,13 @@
 {%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
 {%- set home_abs = config.base_url ~ home -%}
 {%- set cover = ex.cover | default(value="") -%}
-{%- if cover -%}
+{#- Generated OG image (tools/og, static/og/manifest.json): when present, partials/head.html emits
+    og:image/twitter:image and this template only uses it for JSON-LD. -#}
+{%- set ogm = load_data(path="static/og/manifest.json", format="json", required=false) -%}
+{%- set og_gen = ogm and ogm[lang] and ogm[lang][page.slug] -%}
+{%- if og_gen -%}
+{%- set og_url = config.base_url ~ ogm[lang][page.slug] -%}
+{%- elif cover -%}
 {%- set og = resize_image(path=page.colocated_path ~ cover, width=1200, height=630, op="fill", format="jpg", quality=82) -%}
 {%- set og_url = og.url -%}
 {%- else -%}
@@ -33,6 +39,7 @@
 {%- set doc_desc | trim %}{{ desc }}{% endset -%}
 {%- set preloads = ["ibm-plex-sans-thai-thai-600-normal", "ibm-plex-sans-thai-thai-400-normal"] if lang == "th" else ["ibm-plex-sans-thai-latin-600-normal", "ibm-plex-sans-thai-latin-400-normal"] -%}
 {%- set show_progress = true -%}
+{%- set article_tools = true -%}
 {%- if lang == "th" -%}
 {%- set lt_th = page.path -%}
 {%- if twin %}{% set lt_en = twin.permalink | replace(from=config.base_url, to="") %}{% else %}{% set lt_en = "/en/" %}{% set lt_en_title = trans(key="no_twin", lang="en") %}{% endif -%}
@@ -55,10 +62,12 @@
 <meta property="og:title" content="{{ ptitle }}">
 <meta property="og:description" content="{{ desc }}">
 <meta property="og:url" content="{{ page.permalink }}">
+{%- if not og_gen %}
 <meta property="og:image" content="{{ og_url }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{{ ptitle }}">
+{%- endif %}
 {%- if twin %}
 <meta property="og:locale:alternate" content="{{ "en_US" if lang == "th" else "th_TH" }}">
 {%- endif %}
@@ -71,7 +80,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ ptitle }}">
 <meta name="twitter:description" content="{{ desc }}">
+{%- if not og_gen %}
 <meta name="twitter:image" content="{{ og_url }}">
+{%- endif %}
 {%- set person = {"@type": "Person", "@id": config.base_url ~ "/#person", "name": config.extra.author, "url": config.base_url ~ "/", "sameAs": config.extra.same_as} -%}
 {%- set ld_post = {
   "@context": "https://schema.org",
@@ -130,7 +141,7 @@
 {%- set_global body = body | regex_replace(pattern=`<iframe src="https://www[.]youtube[.]com/embed/([A-Za-z0-9_-]+)[^"]*"[^>]*></iframe>`, rep=`<a class="yt" data-yt="$1" href="https://www.youtube.com/watch?v=$1" rel="noopener"><span class="yt-play" aria-hidden="true"></span><span class="yt-label">` ~ trans(key="video", lang=lang) ~ `</span></a>`) -%}
 
 <article class="art" data-pagefind-body data-story="{{ page.slug }}">
-<header class="art-head wrap">
+<header class="art-head wrap" data-canonical="{{ page.permalink }}">
 <nav class="breadcrumb" aria-label="{{ trans(key="breadcrumb", lang=lang) }}" data-pagefind-ignore>
 <ol>
 <li><a href="{{ home }}">{{ trans(key="home", lang=lang) }}</a></li>
@@ -160,7 +171,7 @@
 {%- if twin %}
 <a class="twin" href="{{ twin.permalink | replace(from=config.base_url, to="") }}" hreflang="{{ twin.lang }}" lang="{{ twin.lang }}">{{ trans(key="twin_read", lang=twin.lang) }}</a>
 {%- endif %}
-<button class="icon-btn" type="button" data-share hidden aria-label="{{ trans(key="copylink", lang=lang) }}" data-done="{{ trans(key="linkcopied", lang=lang) }}" data-url="{{ page.permalink }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></button>
+{% set at = "actions" %}{% include "partials/article-tools.html" %}
 </div>
 </div>
 {%- if ex.medium_url %}
@@ -210,6 +221,7 @@
 <a class="twin-card" href="{{ twin.permalink | replace(from=config.base_url, to="") }}" hreflang="{{ twin.lang }}" lang="{{ twin.lang }}"><small>{{ trans(key="twin_card", lang=twin.lang) }}</small><span>{{ twin_title }}</span></a>
 {%- endif %}
 
+{% set at = "end" %}{% include "partials/article-tools.html" %}
 {% include "partials/newsletter.html" %}
 
 {#- Related: shared tags, ties by recency, fallback newest; same language. -#}

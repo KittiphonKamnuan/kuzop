@@ -6,6 +6,7 @@ pub mod db;
 pub mod mailer;
 pub mod newsletter;
 pub mod origin;
+pub mod popular;
 pub mod ratelimit;
 pub mod routes;
 pub mod stories;
@@ -28,6 +29,7 @@ pub struct AppState {
     pub stories: StoryStore,
     pub limits: Arc<Limits>,
     pub mailer: Mailer,
+    pub popular: Arc<popular::PopularCache>,
 }
 
 impl AppState {
@@ -38,6 +40,7 @@ impl AppState {
             stories,
             limits: Arc::new(Limits::default()),
             mailer,
+            popular: Arc::new(popular::PopularCache::default()),
         }
     }
 }
@@ -50,6 +53,20 @@ pub fn spawn_maintenance(state: &AppState) {
         loop {
             t.tick().await;
             limits.sweep();
+        }
+    });
+    let pool = state.db.clone();
+    let stories = state.stories.clone();
+    tokio::spawn(async move {
+        // Picks up stories added by the reloader (it re-reads STORIES_FILE every 5 minutes).
+        let mut t = tokio::time::interval(Duration::from_secs(300));
+        loop {
+            t.tick().await;
+            match db::sync_catalog(&pool, &stories.ids()).await {
+                Ok(0) => {}
+                Ok(n) => tracing::info!(new_stories = n, "story catalog updated"),
+                Err(e) => tracing::error!(error = %e, "story catalog sync failed"),
+            }
         }
     });
     let pool = state.db.clone();

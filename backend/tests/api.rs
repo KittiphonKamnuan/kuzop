@@ -84,7 +84,7 @@ struct Ctx {
 async fn setup_with(extra: &[(&str, &str)], capture_mail: bool) -> Ctx {
     let (pool, url) = fresh_db().await;
     let cfg = config(&url, extra);
-    let stories = StoryStore::from_ids(["story-a", "story-b"]);
+    let stories = StoryStore::from_ids(["story-a", "story-b", "story-c", "story-d"]);
     let (mailer, outbox) = if capture_mail {
         let ob = Arc::new(Mutex::new(Vec::new()));
         (Mailer::Memory(ob.clone()), Some(ob))
@@ -199,11 +199,11 @@ async fn views_are_deduplicated_per_visitor() {
     let c = setup().await;
     let r = call(&c.app, Req::post("/api/views/story-a")).await;
     assert_eq!(r.status, StatusCode::OK);
-    assert_eq!(r.body, json!({"views": 1}));
+    assert_eq!(r.body, json!({"views": 1, "claps": 0}));
     let r = call(&c.app, Req::post("/api/views/story-a")).await;
     assert_eq!(
         r.body,
-        json!({"views": 1}),
+        json!({"views": 1, "claps": 0}),
         "same visitor same day counts once"
     );
     let r = call(
@@ -213,7 +213,7 @@ async fn views_are_deduplicated_per_visitor() {
     .await;
     assert_eq!(
         r.body,
-        json!({"views": 2}),
+        json!({"views": 2, "claps": 0}),
         "different UA is a different visitor"
     );
     let r = call(
@@ -223,7 +223,7 @@ async fn views_are_deduplicated_per_visitor() {
     .await;
     assert_eq!(
         r.body,
-        json!({"views": 3}),
+        json!({"views": 3, "claps": 0}),
         "different IP is a different visitor"
     );
     let r = call(
@@ -231,9 +231,17 @@ async fn views_are_deduplicated_per_visitor() {
         Req::post("/api/views/story-a").header("user-agent", "curl/8.5.0"),
     )
     .await;
-    assert_eq!(r.body, json!({"views": 3}), "bots are not counted");
+    assert_eq!(
+        r.body,
+        json!({"views": 3, "claps": 0}),
+        "bots are not counted"
+    );
     let r = call(&c.app, Req::post("/api/views/story-b")).await;
-    assert_eq!(r.body, json!({"views": 1}), "dedupe is per story");
+    assert_eq!(
+        r.body,
+        json!({"views": 1, "claps": 0}),
+        "dedupe is per story"
+    );
 
     // No raw IP is stored anywhere: dedupe rows hold 32-byte hashes only.
     let rows: Vec<(String, Vec<u8>)> =
@@ -255,15 +263,15 @@ async fn trusted_proxy_headers_only_from_trusted_peers() {
     };
     assert_eq!(
         call(&c.app, via_proxy("1.1.1.1")).await.body,
-        json!({"views": 1})
+        json!({"views": 1, "claps": 0})
     );
     assert_eq!(
         call(&c.app, via_proxy("1.1.1.1")).await.body,
-        json!({"views": 1})
+        json!({"views": 1, "claps": 0})
     );
     assert_eq!(
         call(&c.app, via_proxy("2.2.2.2")).await.body,
-        json!({"views": 2})
+        json!({"views": 2, "claps": 0})
     );
     // An untrusted peer cannot fake distinct visitors with forwarding headers.
     let spoof = |ip: &'static str| {
@@ -274,11 +282,11 @@ async fn trusted_proxy_headers_only_from_trusted_peers() {
     };
     assert_eq!(
         call(&c.app, spoof("3.3.3.3")).await.body,
-        json!({"views": 3})
+        json!({"views": 3, "claps": 0})
     );
     assert_eq!(
         call(&c.app, spoof("4.4.4.4")).await.body,
-        json!({"views": 3})
+        json!({"views": 3, "claps": 0})
     );
 }
 
@@ -361,12 +369,12 @@ async fn claps_are_capped_at_50_per_visitor() {
     let r = call(&c.app, clap(10)).await;
     assert_eq!(
         r.body,
-        json!({"claps": 50, "mine": 50, "added": 0, "max": 50})
+        json!({"views": 0, "claps": 50, "mine": 50, "added": 0, "max": 50})
     );
     let r = call(&c.app, clap(3).header("user-agent", OTHER_UA)).await;
     assert_eq!(
         r.body,
-        json!({"claps": 53, "mine": 3, "added": 3, "max": 50})
+        json!({"views": 0, "claps": 53, "mine": 3, "added": 3, "max": 50})
     );
 
     for bad in [
@@ -436,7 +444,10 @@ async fn stats_returns_known_ids_with_cache_header() {
         r.body,
         json!({"story-a": {"views": 1, "claps": 7}, "story-b": {"views": 0, "claps": 0}})
     );
-    assert_eq!(r.headers[header::CACHE_CONTROL], "public, max-age=60");
+    assert_eq!(
+        r.headers[header::CACHE_CONTROL],
+        "public, max-age=10, stale-while-revalidate=60"
+    );
 
     let many: Vec<String> = (0..51).map(|i| format!("id{i}")).collect();
     let r = call(
@@ -525,7 +536,7 @@ fn extract_path(text: &str, marker: &str) -> String {
 
 #[tokio::test]
 async fn subscribe_confirm_newsletter_unsubscribe_flow() {
-    let c = setup_with(&[], true).await;
+    let c = setup_with(&[("NEWSLETTER_AUTOSEND", "true")], true).await;
     let outbox = c.outbox.clone().unwrap();
 
     let r = call(
@@ -773,4 +784,349 @@ async fn body_size_is_limited() {
     .await;
     // Rejected from the Content-Length header alone, before the body is read.
     assert_eq!(r.status, StatusCode::PAYLOAD_TOO_LARGE);
+}
+
+#[tokio::test]
+async fn posts_return_both_totals() {
+    let c = setup().await;
+    let r = call(
+        &c.app,
+        Req::post("/api/claps/story-a").json(json!({"count": 4})),
+    )
+    .await;
+    assert_eq!(
+        r.body,
+        json!({"views": 0, "claps": 4, "mine": 4, "added": 4, "max": 50})
+    );
+    let r = call(&c.app, Req::post("/api/views/story-a")).await;
+    assert_eq!(r.body, json!({"views": 1, "claps": 4}));
+    let r = call(
+        &c.app,
+        Req::post("/api/claps/story-a").json(json!({"count": 1})),
+    )
+    .await;
+    assert_eq!(r.body["views"], 1);
+    assert_eq!(r.body["claps"], 5);
+    // Daily aggregate row for today mirrors the lifetime totals.
+    let row: (i64, i64, i64) = sqlx::query_as(
+        "SELECT views, claps, clappers FROM story_daily
+          WHERE story_id = 'story-a' AND day = (now() AT TIME ZONE 'UTC')::date",
+    )
+    .fetch_one(&c.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        row,
+        (1, 5, 1),
+        "a visitor's second clap is not a new clapper"
+    );
+}
+
+fn ua(n: usize) -> String {
+    format!("{BROWSER_UA} reader-{n}")
+}
+
+#[tokio::test]
+async fn popular_ranks_and_falls_back_to_empty() {
+    let c = setup().await;
+    let get = |q: &str| Req::new("GET", format!("/api/stats/popular{q}"));
+
+    // Sparse: only two stories with activity -> [] (client shows latest).
+    call(&c.app, Req::post("/api/views/story-a")).await;
+    call(&c.app, Req::post("/api/views/story-b")).await;
+    let r = call(&c.app, get("?lang=th&window=7d&limit=5")).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.body, json!([]));
+    assert_eq!(r.headers[header::CACHE_CONTROL], "public, max-age=60");
+
+    // story-c: 3 views. story-b: 1 view + 1 clapper (score 6). story-a: 1 view.
+    for n in 0..3 {
+        call(
+            &c.app,
+            Req::post("/api/views/story-c").header("user-agent", ua(n)),
+        )
+        .await;
+    }
+    call(
+        &c.app,
+        Req::post("/api/claps/story-b")
+            .header("user-agent", ua(9))
+            .json(json!({"count": 10})),
+    )
+    .await;
+    // Different parameters are a separate cache entry, so this is fresh.
+    let r = call(&c.app, get("?lang=en&window=30d&limit=10")).await;
+    assert_eq!(
+        r.body,
+        json!([
+            {"storyId": "story-b", "views": 1, "claps": 10, "score": 6},
+            {"storyId": "story-c", "views": 3, "claps": 0, "score": 3},
+            {"storyId": "story-a", "views": 1, "claps": 0, "score": 1}
+        ])
+    );
+    let r = call(&c.app, get("?window=all&limit=2")).await;
+    assert_eq!(r.body.as_array().unwrap().len(), 2);
+    assert_eq!(r.body[0]["storyId"], "story-b");
+
+    // The first query is still served from the 60 s cache.
+    let r = call(&c.app, get("?lang=th&window=7d&limit=5")).await;
+    assert_eq!(r.body, json!([]));
+
+    for bad in [
+        "?lang=fr",
+        "?window=1y",
+        "?limit=0",
+        "?limit=51",
+        "?limit=x",
+    ] {
+        let r = call(&c.app, get(bad)).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}");
+    }
+}
+
+#[tokio::test]
+async fn migration_0002_backfills_existing_counts() {
+    let admin = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&admin_url())
+        .await
+        .unwrap();
+    let name = format!(
+        "kuzop_t_{}",
+        hex::encode(kuzop_api::crypto::random_bytes::<6>())
+    );
+    // `name` is a fixed prefix plus hex digits, so it is safe to interpolate.
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE DATABASE {name}")))
+        .execute(&admin)
+        .await
+        .unwrap();
+    let base = admin_url();
+    let url = format!("{}/{}", &base[..base.rfind('/').unwrap()], name);
+    let pool = PgPoolOptions::new().connect(&url).await.unwrap();
+    sqlx::raw_sql(include_str!("../migrations/0001_init.sql"))
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::raw_sql(
+        "INSERT INTO story_stats (story_id, views, claps) VALUES ('story-a', 7, 12);
+         INSERT INTO clap_visitors (story_id, visitor_hash, claps)
+           VALUES ('story-a', decode(repeat('01', 32), 'hex'), 10),
+                  ('story-a', decode(repeat('02', 32), 'hex'), 2),
+                  ('story-a', decode(repeat('03', 32), 'hex'), 0);",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::raw_sql(include_str!("../migrations/0002_popular_and_digest.sql"))
+        .execute(&pool)
+        .await
+        .unwrap();
+    let clappers: i64 = sqlx::query_scalar("SELECT clappers FROM story_stats")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(clappers, 2);
+    let daily: (i64, i64, i64) =
+        sqlx::query_as("SELECT views, claps, clappers FROM story_daily WHERE story_id = 'story-a'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(daily, (7, 12, 2));
+}
+
+#[tokio::test]
+async fn send_newsletter_requires_autosend() {
+    let c = setup().await;
+    let story = c.state.stories.get("story-a").unwrap();
+    let mailer = Mailer::Memory(Arc::new(Mutex::new(Vec::new())));
+    let err = newsletter::send(
+        &c.pool,
+        &c.state.cfg,
+        &mailer,
+        &story,
+        false,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap_err();
+    assert!(err.contains("NEWSLETTER_AUTOSEND"), "{err}");
+}
+
+type MockSeen = Arc<Mutex<Vec<Value>>>;
+
+async fn resend_mock() -> (String, MockSeen) {
+    use axum::routing::post;
+    let seen: MockSeen = Arc::new(Mutex::new(Vec::new()));
+    let s2 = seen.clone();
+    let app = Router::new().route(
+        "/emails",
+        post(move |body: String| {
+            let seen = s2.clone();
+            async move {
+                seen.lock()
+                    .unwrap()
+                    .push(serde_json::from_str(&body).unwrap_or(Value::Null));
+                "{\"id\":\"mock\"}"
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    (format!("http://{addr}"), seen)
+}
+
+async fn confirmed_subscriber(pool: &PgPool, email: &str, lang: &str) {
+    sqlx::query(
+        "INSERT INTO subscribers (email, email_norm, lang, status, unsubscribe_nonce, confirmed_at)
+         VALUES ($1, $1, $2, 'confirmed', $3, now())",
+    )
+    .bind(email)
+    .bind(lang)
+    .bind(&kuzop_api::crypto::random_bytes::<16>()[..])
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn digest_drafts_only_new_stories_and_sends_only_when_enabled() {
+    let (pool, url) = fresh_db().await;
+    let dir = std::env::temp_dir().join(format!(
+        "kuzop-digest-{}",
+        hex::encode(kuzop_api::crypto::random_bytes::<6>())
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("stories.json");
+    std::fs::write(&file, r#"["old-1","old-2"]"#).unwrap();
+    let store = StoryStore::load(&file).unwrap();
+    let cfg_off = config(&url, &[]);
+
+    // First sync makes the existing stories the baseline: nothing new.
+    assert_eq!(
+        newsletter::create_digest_draft(&pool, &cfg_off, &store, &[])
+            .await
+            .unwrap(),
+        None
+    );
+
+    std::fs::write(
+        &file,
+        r#"{"stories":[
+          {"id":"old-1"},{"id":"old-2"},
+          {"id":"new-both","title":{"th":"เรื่องใหม่","en":"New story"},
+           "url":{"th":"/posts/new-both/","en":"/en/posts/new-both/"}},
+          {"id":"new-en","title":{"en":"English only"},"url":{"en":"/en/posts/new-en/"}}
+        ]}"#,
+    )
+    .unwrap();
+    store.reload().unwrap();
+    let d = newsletter::create_digest_draft(&pool, &cfg_off, &store, &[])
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(d.story_ids, ["new-both", "new-en"]);
+    assert_eq!((d.th_stories, d.en_stories), (1, 2));
+    let draft = db::get_draft(&pool, d.id).await.unwrap().unwrap();
+    assert_eq!(draft.th.as_ref().unwrap().subject, "เรื่องใหม่");
+    assert_eq!(
+        draft.en.as_ref().unwrap().subject,
+        "2 new articles on kuzop.com"
+    );
+    let preview = newsletter::preview_html(&cfg_off, &draft, "en").unwrap();
+    assert!(preview.contains("token=PREVIEW"));
+    assert!(preview.contains("https://kuzop.com/en/posts/new-en/"));
+    assert!(!preview.contains("%%UNSUBSCRIBE_URL%%"));
+
+    // A newer draft supersedes the unsent one; --include adds a baseline story.
+    let d2 = newsletter::create_digest_draft(&pool, &cfg_off, &store, &["old-1".to_string()])
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(d2.story_ids, ["new-both", "new-en", "old-1"]);
+    assert_eq!(
+        db::get_draft(&pool, d.id).await.unwrap().unwrap().status,
+        "superseded"
+    );
+    assert!(
+        newsletter::create_digest_draft(&pool, &cfg_off, &store, &["nope".to_string()])
+            .await
+            .is_err()
+    );
+
+    confirmed_subscriber(&pool, "th@example.com", "th").await;
+    confirmed_subscriber(&pool, "en@example.com", "en").await;
+    let (base, seen) = resend_mock().await;
+    let mailer = Mailer::resend(
+        "re_test_dummy".into(),
+        "kuzop <newsletter@kuzop.com>".into(),
+        base,
+    )
+    .unwrap();
+
+    // Dry run (default) and NEWSLETTER_AUTOSEND=false never reach the provider.
+    let s = newsletter::send_draft(&pool, &cfg_off, &mailer, d2.id, true, Duration::ZERO)
+        .await
+        .unwrap();
+    assert_eq!((s.recipients, s.th, s.en, s.sent), (2, 1, 1, 0));
+    let err = newsletter::send_draft(&pool, &cfg_off, &mailer, d2.id, false, Duration::ZERO)
+        .await
+        .unwrap_err();
+    assert!(err.contains("NEWSLETTER_AUTOSEND"));
+    assert!(
+        newsletter::send_draft(&pool, &cfg_off, &mailer, d.id, true, Duration::ZERO)
+            .await
+            .is_err(),
+        "superseded drafts cannot be sent"
+    );
+    assert!(seen.lock().unwrap().is_empty());
+
+    let cfg_on = config(&url, &[("NEWSLETTER_AUTOSEND", "true")]);
+    let s = newsletter::send_draft(&pool, &cfg_on, &mailer, d2.id, false, Duration::ZERO)
+        .await
+        .unwrap();
+    assert_eq!((s.sent, s.failed), (2, 0));
+    let sent = seen.lock().unwrap().clone();
+    assert_eq!(sent.len(), 2);
+    for m in &sent {
+        let lu = m["headers"]["List-Unsubscribe"].as_str().unwrap();
+        assert!(lu.starts_with("<https://kuzop.com/api/newsletter/unsubscribe?token="));
+        assert_eq!(
+            m["headers"]["List-Unsubscribe-Post"],
+            "List-Unsubscribe=One-Click"
+        );
+        let html = m["html"].as_str().unwrap();
+        assert!(!html.contains("%%UNSUBSCRIBE_URL%%") && !html.contains("PREVIEW"));
+    }
+    let th = sent
+        .iter()
+        .find(|m| m["to"][0] == "th@example.com")
+        .unwrap();
+    assert!(
+        th["text"]
+            .as_str()
+            .unwrap()
+            .contains("https://kuzop.com/posts/new-both/")
+    );
+    assert!(!th["text"].as_str().unwrap().contains("new-en"));
+
+    assert_eq!(
+        db::get_draft(&pool, d2.id).await.unwrap().unwrap().status,
+        "sent"
+    );
+    // Sent stories are no longer new; re-sending the same draft is refused.
+    assert_eq!(
+        newsletter::create_digest_draft(&pool, &cfg_off, &store, &[])
+            .await
+            .unwrap(),
+        None
+    );
+    assert!(
+        newsletter::send_draft(&pool, &cfg_on, &mailer, d2.id, false, Duration::ZERO)
+            .await
+            .is_err()
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }

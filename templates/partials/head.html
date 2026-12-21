@@ -17,6 +17,7 @@
 <style>{{ load_data(path="assets/site.css", format="plain") | safe }}</style>
 <script src="{{ get_url(path="js/theme.js", cachebust=true) | replace(from=config.base_url, to="") }}"></script>
 <script defer src="{{ get_url(path="js/site.js", cachebust=true) | replace(from=config.base_url, to="") }}"></script>
+{%- if article_tools %}<style>{{ load_data(path="assets/article.css", format="plain") | safe }}</style><script defer src="{{ get_url(path="js/article.js", cachebust=true) | replace(from=config.base_url, to="") }}"></script>{% endif %}
 {%- if extra_script %}<script defer src="{{ get_url(path=extra_script, cachebust=true) | replace(from=config.base_url, to="") }}"></script>{% endif %}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -25,3 +26,17 @@
 <link rel="alternate" type="application/rss+xml" title="kuzop RSS ({{ lang }})" href="{{ get_url(path="rss.xml", lang=lang, trailing_slash=false) }}">
 <meta property="og:site_name" content="{{ config.extra.site_name }}">
 <meta property="og:locale" content="{{ "th_TH" if lang == "th" else "en_US" }}">
+{#- Per-article OG image rendered by tools/og at build time (static/og/manifest.json, not in git).
+    Without the manifest nothing is emitted here and the page template's own og:image applies. #}
+{%- if page is defined and page.slug -%}
+{%- set ogm = load_data(path="static/og/manifest.json", format="json", required=false) -%}
+{%- if ogm and ogm[lang] and ogm[lang][page.slug] -%}
+{%- set og_png = config.base_url ~ ogm[lang][page.slug] %}
+<meta property="og:image" content="{{ og_png }}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ page.extra.headline or page.title }}">
+<meta name="twitter:image" content="{{ og_png }}">
+{%- endif %}
+{%- endif %}

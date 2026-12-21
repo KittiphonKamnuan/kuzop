@@ -55,8 +55,18 @@ Backend (Rust: axum + sqlx + PostgreSQL) สำหรับฟีเจอร์
 docker run --rm --network kuzop-dev -v /tmp/kuzop-site:/site:ro -e DATABASE_URL=... \
   -e HASH_SALT_SECRET=... -e STORIES_FILE=/site/stories.json \
   kuzop-api:dev send-newsletter --story story-a          # dry run (ค่าเริ่มต้น) แสดงจำนวนผู้รับ
-# เพิ่ม --send เพื่อส่งจริง (ต้องมี RESEND_API_KEY หรือ RESEND_API_KEY_FILE)
+# เพิ่ม --send เพื่อส่งจริง (ต้องมี RESEND_API_KEY และตั้ง NEWSLETTER_AUTOSEND=true เฉพาะคำสั่งนั้น)
 ```
+
+สรุปบทความใหม่ (digest) แบบร่างเท่านั้น ไม่ส่งอีเมล:
+
+```sh
+docker run --rm ... -v "$PWD/out":/out kuzop-api:dev newsletter-draft --out-dir /out
+# ได้ไฟล์ตัวอย่าง out/draft-<id>-th.html และ out/draft-<id>-en.html
+docker run --rm ... kuzop-api:dev newsletter-send-draft --id <id>   # dry run แสดงจำนวนผู้รับ
+```
+
+การส่งจริงทุกแบบถูกปิดไว้จนกว่าจะตั้ง `NEWSLETTER_AUTOSEND=true` (ค่าเริ่มต้น `false`) รายละเอียดใน [API.md](API.md)
 
 ## ทดสอบ / lint
 

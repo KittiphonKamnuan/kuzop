@@ -37,25 +37,57 @@ pub async fn ping(pool: &PgPool) -> bool {
     )
 }
 
+/// Applies counter deltas to the lifetime totals and to today's (UTC) aggregate.
+/// Returns the new lifetime (views, claps).
 async fn bump_stats(
     tx: &mut Transaction<'_, Postgres>,
     story_id: &str,
     views: i64,
     claps: i64,
+    clappers: i64,
 ) -> Result<(i64, i64), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO story_daily (day, story_id, views, claps, clappers)
+         VALUES ((now() AT TIME ZONE 'UTC')::date, $1, $2, $3, $4)
+         ON CONFLICT (day, story_id) DO UPDATE
+           SET views = story_daily.views + EXCLUDED.views,
+               claps = story_daily.claps + EXCLUDED.claps,
+               clappers = story_daily.clappers + EXCLUDED.clappers",
+    )
+    .bind(story_id)
+    .bind(views)
+    .bind(claps)
+    .bind(clappers)
+    .execute(&mut **tx)
+    .await?;
     sqlx::query_as::<_, (i64, i64)>(
-        "INSERT INTO story_stats (story_id, views, claps) VALUES ($1, $2, $3)
+        "INSERT INTO story_stats (story_id, views, claps, clappers) VALUES ($1, $2, $3, $4)
          ON CONFLICT (story_id) DO UPDATE
            SET views = story_stats.views + EXCLUDED.views,
                claps = story_stats.claps + EXCLUDED.claps,
+               clappers = story_stats.clappers + EXCLUDED.clappers,
                updated_at = now()
          RETURNING views, claps",
     )
     .bind(story_id)
     .bind(views)
     .bind(claps)
+    .bind(clappers)
     .fetch_one(&mut **tx)
     .await
+}
+
+async fn totals_in(
+    tx: &mut Transaction<'_, Postgres>,
+    story_id: &str,
+) -> Result<(i64, i64), sqlx::Error> {
+    Ok(
+        sqlx::query_as::<_, (i64, i64)>("SELECT views, claps FROM story_stats WHERE story_id = $1")
+            .bind(story_id)
+            .fetch_optional(&mut **tx)
+            .await?
+            .unwrap_or((0, 0)),
+    )
 }
 
 pub async fn story_totals(pool: &PgPool, story_id: &str) -> Result<(i64, i64), sqlx::Error> {
@@ -68,12 +100,13 @@ pub async fn story_totals(pool: &PgPool, story_id: &str) -> Result<(i64, i64), s
     )
 }
 
-/// Counts a view unless this daily visitor hash already viewed the story. Returns total views.
+/// Counts a view unless this daily visitor hash already viewed the story.
+/// Returns the story's lifetime (views, claps) after the update.
 pub async fn record_view(
     pool: &PgPool,
     story_id: &str,
     visitor_hash: &[u8; 32],
-) -> Result<i64, sqlx::Error> {
+) -> Result<(i64, i64), sqlx::Error> {
     let mut tx = pool.begin().await?;
     let inserted = sqlx::query(
         "INSERT INTO view_dedupe (story_id, visitor_hash) VALUES ($1, $2)
@@ -84,21 +117,18 @@ pub async fn record_view(
     .execute(&mut *tx)
     .await?
     .rows_affected();
-    let views = if inserted == 1 {
-        bump_stats(&mut tx, story_id, 1, 0).await?.0
+    let totals = if inserted == 1 {
+        bump_stats(&mut tx, story_id, 1, 0, 0).await?
     } else {
-        sqlx::query_scalar::<_, i64>("SELECT views FROM story_stats WHERE story_id = $1")
-            .bind(story_id)
-            .fetch_optional(&mut *tx)
-            .await?
-            .unwrap_or(0)
+        totals_in(&mut tx, story_id).await?
     };
     tx.commit().await?;
-    Ok(views)
+    Ok(totals)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ClapResult {
+    pub views: i64,
     pub total: i64,
     pub mine: i32,
     pub added: i32,
@@ -128,7 +158,7 @@ pub async fn add_claps(
     .fetch_one(&mut *tx)
     .await?;
     let added = count.clamp(0, (MAX_CLAPS_PER_VISITOR - current).max(0));
-    let total = if added > 0 {
+    let (views, total) = if added > 0 {
         sqlx::query(
             "UPDATE clap_visitors SET claps = claps + $3, updated_at = now()
              WHERE story_id = $1 AND visitor_hash = $2",
@@ -138,20 +168,64 @@ pub async fn add_claps(
         .bind(added)
         .execute(&mut *tx)
         .await?;
-        bump_stats(&mut tx, story_id, 0, i64::from(added)).await?.1
+        let new_clapper = i64::from(current == 0);
+        bump_stats(&mut tx, story_id, 0, i64::from(added), new_clapper).await?
     } else {
-        sqlx::query_scalar::<_, i64>("SELECT claps FROM story_stats WHERE story_id = $1")
-            .bind(story_id)
-            .fetch_optional(&mut *tx)
-            .await?
-            .unwrap_or(0)
+        totals_in(&mut tx, story_id).await?
     };
     tx.commit().await?;
     Ok(ClapResult {
+        views,
         total,
         mine: current + added,
         added,
     })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Window {
+    Days7,
+    Days30,
+    All,
+}
+
+/// (story_id, views, claps, clappers) aggregated over a window, highest activity first.
+/// Bounded by `cap` rows; language filtering happens in the caller.
+pub async fn popular(
+    pool: &PgPool,
+    window: Window,
+    cap: i64,
+) -> Result<Vec<(String, i64, i64, i64)>, sqlx::Error> {
+    match window {
+        Window::All => {
+            sqlx::query_as(
+                "SELECT story_id, views, claps, clappers FROM story_stats
+                  WHERE views > 0 OR clappers > 0
+                  ORDER BY (views + 5 * clappers) DESC, views DESC, story_id LIMIT $1",
+            )
+            .bind(cap)
+            .fetch_all(pool)
+            .await
+        }
+        Window::Days7 | Window::Days30 => {
+            let days: i32 = if window == Window::Days7 { 7 } else { 30 };
+            sqlx::query_as(
+                "SELECT story_id, views, claps, clappers FROM (
+                   SELECT story_id, sum(views)::bigint AS views, sum(claps)::bigint AS claps,
+                          sum(clappers)::bigint AS clappers
+                     FROM story_daily
+                    WHERE day > (now() AT TIME ZONE 'UTC')::date - $2
+                    GROUP BY story_id
+                 ) w
+                 WHERE views > 0 OR clappers > 0
+                 ORDER BY (views + 5 * clappers) DESC, views DESC, story_id LIMIT $1",
+            )
+            .bind(cap)
+            .bind(days)
+            .fetch_all(pool)
+            .await
+        }
+    }
 }
 
 pub async fn stats(
@@ -359,4 +433,193 @@ pub async fn cleanup(pool: &PgPool) -> Result<(u64, u64), sqlx::Error> {
     .await?
     .rows_affected();
     Ok((views, subs))
+}
+
+/// Records story ids from STORIES_FILE. The very first sync marks every id as
+/// baseline (published before digests existed); later new ids are candidates.
+/// Returns the number of newly seen ids.
+pub async fn sync_catalog(pool: &PgPool, ids: &[String]) -> Result<u64, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    // Serialize concurrent syncs (server reloader and CLI) so the baseline decision is atomic.
+    sqlx::query("LOCK TABLE story_catalog IN SHARE ROW EXCLUSIVE MODE")
+        .execute(&mut *tx)
+        .await?;
+    let empty: bool = sqlx::query_scalar("SELECT NOT EXISTS (SELECT 1 FROM story_catalog)")
+        .fetch_one(&mut *tx)
+        .await?;
+    let n = sqlx::query(
+        "INSERT INTO story_catalog (story_id, baseline)
+         SELECT unnest($1::text[]), $2
+         ON CONFLICT (story_id) DO NOTHING",
+    )
+    .bind(ids)
+    .bind(empty)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    tx.commit().await?;
+    Ok(n)
+}
+
+/// Non-baseline catalog ids not included in any sent digest, oldest first.
+pub async fn unsent_new_stories(pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT c.story_id FROM story_catalog c
+          WHERE NOT c.baseline
+            AND NOT EXISTS (SELECT 1 FROM newsletter_drafts d
+                             WHERE d.status IN ('sending', 'sent')
+                               AND c.story_id = ANY(d.story_ids))
+          ORDER BY c.first_seen_at, c.story_id",
+    )
+    .fetch_all(pool)
+    .await
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DraftBody {
+    pub subject: String,
+    pub html: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Draft {
+    pub id: i64,
+    pub status: String,
+    pub story_ids: Vec<String>,
+    pub th: Option<DraftBody>,
+    pub en: Option<DraftBody>,
+}
+
+impl Draft {
+    pub fn body(&self, lang: &str) -> Option<&DraftBody> {
+        if lang == "en" {
+            self.en.as_ref()
+        } else {
+            self.th.as_ref()
+        }
+    }
+}
+
+/// Stores a new draft and marks older unsent drafts as superseded. Returns its id.
+pub async fn create_draft(
+    pool: &PgPool,
+    story_ids: &[String],
+    th: Option<&DraftBody>,
+    en: Option<&DraftBody>,
+) -> Result<i64, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("UPDATE newsletter_drafts SET status = 'superseded' WHERE status = 'draft'")
+        .execute(&mut *tx)
+        .await?;
+    let id: i64 = sqlx::query_scalar(
+        "INSERT INTO newsletter_drafts
+           (story_ids, subject_th, html_th, text_th, subject_en, html_en, text_en)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+    )
+    .bind(story_ids)
+    .bind(th.map(|b| b.subject.as_str()))
+    .bind(th.map(|b| b.html.as_str()))
+    .bind(th.map(|b| b.text.as_str()))
+    .bind(en.map(|b| b.subject.as_str()))
+    .bind(en.map(|b| b.html.as_str()))
+    .bind(en.map(|b| b.text.as_str()))
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
+type DraftRow = (
+    i64,
+    String,
+    Vec<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
+
+pub async fn get_draft(pool: &PgPool, id: i64) -> Result<Option<Draft>, sqlx::Error> {
+    let row: Option<DraftRow> = sqlx::query_as(
+        "SELECT id, status, story_ids, subject_th, html_th, text_th, subject_en, html_en, text_en
+           FROM newsletter_drafts WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await?;
+    fn body(s: Option<String>, h: Option<String>, t: Option<String>) -> Option<DraftBody> {
+        match (s, h, t) {
+            (Some(subject), Some(html), Some(text)) => Some(DraftBody {
+                subject,
+                html,
+                text,
+            }),
+            _ => None,
+        }
+    }
+    Ok(
+        row.map(|(id, status, story_ids, st, ht, tt, se, he, te)| Draft {
+            id,
+            status,
+            story_ids,
+            th: body(st, ht, tt),
+            en: body(se, he, te),
+        }),
+    )
+}
+
+pub async fn set_draft_status(pool: &PgPool, id: i64, status: &str) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE newsletter_drafts
+            SET status = $2, sent_at = CASE WHEN $2 = 'sent' THEN now() ELSE sent_at END
+          WHERE id = $1",
+    )
+    .bind(id)
+    .bind(status)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Confirmed subscribers that have not yet received the given draft.
+pub async fn draft_recipients(pool: &PgPool, draft_id: i64) -> Result<Vec<Recipient>, sqlx::Error> {
+    let rows = sqlx::query_as::<_, (i64, String, String, Vec<u8>)>(
+        "SELECT s.id, s.email, s.lang, s.unsubscribe_nonce
+           FROM subscribers s
+          WHERE s.status = 'confirmed'
+            AND NOT EXISTS (SELECT 1 FROM newsletter_draft_sends n
+                             WHERE n.draft_id = $1 AND n.subscriber_id = s.id)
+          ORDER BY s.id",
+    )
+    .bind(draft_id)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, email, lang, unsubscribe_nonce)| Recipient {
+            id,
+            email,
+            lang,
+            unsubscribe_nonce,
+        })
+        .collect())
+}
+
+pub async fn mark_draft_sent(
+    pool: &PgPool,
+    draft_id: i64,
+    subscriber_id: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO newsletter_draft_sends (draft_id, subscriber_id) VALUES ($1, $2)
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(draft_id)
+    .bind(subscriber_id)
+    .execute(pool)
+    .await?;
+    Ok(())
 }

@@ -1079,3 +1079,248 @@ Not verified:
 - Rendering with the real web fonts (wireframe uses locally installed Noto Serif Thai / system fonts, no Source Serif 4 or Plex).
 - iOS Safari, Windows, Firefox rendering; screen-reader behavior; scroll-driven animation support matrix at build time.
 - JS byte budgets are estimates for hand-written vanilla code, not measured.
+
+---
+
+## R3 (2026-12-21): OG image, feed look, article tools, print
+
+Scope: extends sections 1-14; nothing here restyles existing components. Home is out of scope (Dev-B).
+All values use existing tokens from `assets/site.css`; no new color tokens are introduced.
+
+Tokens used in R3: `--c-bg`, `--c-surface`, `--c-text`, `--c-text-muted`, `--c-border`, `--c-control`,
+`--c-accent`, `--c-focus`, `--c-link-line`, `--c-selection`, `--c-backdrop`, `--shadow-pop`, `--ease`,
+`--font-serif`, `--font-sans`, `--font-mono`, `--fs-body`, `--lh-body`, `--lh-ui`, `--lh-meta`, `--measure`, `--gutter`.
+New (layout only, not color): `--fs-body-step` (R3.3.3).
+Existing classes reused: `.actions`, `.icon-btn`, `.toast`, `.btn`, `.btn-ghost`, `.kbd`, `.code`, `.code-bar`,
+`.nl`, `.comments`, `.clap`, `.box`, `.prevnext`, `.lightbox`/`.sdlg` (dialog pattern).
+
+### R3.1 Open Graph image (supersedes section 11 layout details)
+
+Files: `design/og-template.svg` (template), `design/og-examples/og-th-longest.{svg,png}`,
+`design/og-examples/og-en-longest.{svg,png}` (worst cases; PNGs rendered by Chromium 149 from the SVGs).
+
+Default variant: typographic only (no cover). Reasons, from the content: 4 posts have no cover; most covers
+are screenshots or diagrams whose text is illegible at feed-card size (shown at about 500x260 in X/LINE/Facebook);
+a cover behind or beside the title cuts the title width from 1040px to about 640px, which forces truncation
+on most Thai titles; one fixed palette guarantees AA contrast without per-image checks. Cover variant
+(not default, per-article opt-in `extra.og_cover = true`): cover `fill`-cropped to 400x630 on the right
+(x 800-1200), title width 680px, same type scale.
+
+Canvas 1200x630, light only. Safe area x 80-1120, y 64-566.
+
+| Element | Spec | Contrast |
+|---|---|---|
+| Background | `#FFFFFF` | |
+| Accent band | rect x 0, w 12, full height, `#B4441C` (decorative) | n/a |
+| Wordmark | "kuzop", Plex Sans Thai 600, 40px, letter-spacing -1.2px, `#222120`, x 80, baseline 104; square 9x9 rx 1 `#B4441C` at x 190, y 95 | 16.07:1 |
+| Title | Plex Sans Thai 600, `#222120`, x 80, max width 1040, max 3 lines, top-aligned: baseline(i) = 160 + size + i * lh | 16.07:1 |
+| Title sizes (step-down) | TH: 60, 54, 48px, lh = 1.4 x size. EN: 64, 56, 50px, lh = 1.18 x size. Use the largest size that fits in 3 lines | |
+| Truncation | only at the smallest size: drop whole words from line 3 until `line3 + "…"` (U+2026) fits; strip trailing space/punctuation before the ellipsis | |
+| Rule | line y 478.5, x 80-1120, 1px `#E7E5E1` (decorative) | n/a |
+| Avatar | circle cx 108, cy 538, r 28, fill `#F6F5F2`, 1px `#E7E5E1`; initials "KK" 600 22px centered, baseline 546 (or the author photo clipped to the circle once `author_photo` is set) | 14.7:1 |
+| Author | 600 28px `#222120`, x 152, baseline 530 | 16.07:1 |
+| Meta | 400 24px `#6B6863`, x 152, baseline 566: `{date} · {reading time}` in page language, same strings as the site (`4 มิ.ย. 2026 · อ่าน 8 นาที`, `Dec 9, 2026 · 19 min read`), date in Asia/Bangkok | 5.55:1 |
+| Site | "kuzop.com" 400 24px `#6B6863`, right-aligned at x 1120, baseline 566 | 5.55:1 |
+
+Line breaking (mandatory, word-based):
+1. Segment with a word segmenter (`Intl.Segmenter(lang, {granularity: "word"})`, or Rust `icu_segmenter`
+   WordSegmenter with the Thai dictionary). Never break by characters.
+2. Merge non-word segments into the previous token (closing punctuation `: , . ! ?` and `”`), and opening
+   quotes/brackets `“ ‘ ( [` into the next token. Spaces are break opportunities and are trimmed at line ends.
+3. Protect a small no-break lexicon where the dictionary splits loanwords. Found tonight: `เอเจนต์`
+   (Chromium ICU splits it as `เอ|เจนต์`). Keep the list in config (`extra.og_nobreak`) and extend it when a bad
+   break is seen.
+4. Greedy fill with real advance widths of the self-hosted fonts (measure with the same font files used to
+   render). Fonts: only `static/fonts/ibm-plex-sans-thai-{latin,thai}-{400,600}-normal.woff2`. resvg/usvg do not
+   read woff2: decompress to TTF at build time (fontTools `woff2.decompress`, inside an official python image) or
+   render with headless Chromium, which reads woff2 directly.
+
+Worst cases from `content/` (computed with Chromium 149 + the self-hosted woff2, results in the example files):
+
+| Case | Chars | Result |
+|---|---|---|
+| TH longest: `grafana-tempo-3-0` "ผ่าสถาปัตยกรรม Grafana Tempo 3.0: ..." | 136 | 48px, 3 lines, truncated after "ลง" (dropped "3 เท่า!"); widths 924/957/1021 px |
+| EN longest: crypto `headline` "AI Found Weaknesses ... Should Do Now" | 127 | 50px, 3 lines, truncated after "Do" (dropped "Now"); widths 981/1007/1017 px |
+| Lexicon check: `ai-f86037e55545` (IBM Bob) | 129 | 48px, 3 lines, no truncation, "เอเจนต์" kept whole |
+
+Output `/og/{lang}/{slug}.png` (examples are about 62-64 KB). `og:image:alt` = the full, untruncated title.
+
+### R3.2 Feed look in a browser (atom.xml, rss.xml)
+
+Finding (tested tonight in the Playwright image): Chrome for Testing 149 no longer runs XSLT; a feed with only
+`<?xml-stylesheet type="text/xsl"?>` shows "This document cannot be formatted as intended" plus raw XML.
+Firefox (Playwright build) still applies XSLT. With two processing instructions, XSL first and CSS second,
+Chromium applied the CSS and Firefox applied the XSL. So ship both, in this order, in `templates/atom.xml` and
+`templates/rss.xml`:
+
+```xml
+<?xml-stylesheet href="/feed.xsl" type="text/xsl"?>
+<?xml-stylesheet href="/feed.css" type="text/css"?>
+```
+WebKit/Safari not tested.
+
+A) XSL path (`/feed.xsl`, one stylesheet matching both `atom:feed` and `rss/channel`; output `method="html"`,
+`<html lang>` from the feed's `xml:lang` / `<language>`; inline a copy of the token block, not a link to
+site.css, so the stylesheet is self-contained). Layout, single column `max-width: calc(var(--measure) + 2 * var(--gutter))`:
+
+| Block | Spec |
+|---|---|
+| Top bar | wordmark (same `.wordmark` rules) linking to the site home of the feed's language; 56px, 1px `--c-border` bottom |
+| Explainer box | margin 32px 0; padding 20px 24px; `--c-surface` bg; radius 8px; sans 15px / `--lh-ui`. Heading 600 18px. Both languages always shown, feed language first: TH "นี่คือฟีด (RSS/Atom)" + "คัดลอก URL ด้านล่างไปวางในแอปอ่านฟีด เช่น Feedly, Inoreader หรือ NetNewsWire เพื่อรับบทความใหม่อัตโนมัติ"; EN "This is a feed (RSS/Atom)" + "Copy the URL below into your feed reader (Feedly, Inoreader, NetNewsWire...) to get new stories automatically." The EN copy uses `lang="en"`, the TH copy `lang="th"` |
+| URL copy box | row: read-only input (`--font-mono` 14px, height 44px, 1px `--c-control`, radius 4px, `--c-bg`, `flex:1`, value = feed self URL) + `.btn` "คัดลอก / Copy" 44px. JS (`/js/feed.js`, under 0.5 KB, referenced from the XSL output) copies and sets the label to "คัดลอกแล้ว / Copied" for 2s. Without JS: input is selectable, button hidden |
+| Entries | `<ol>` no bullets; each item padding 20px 0, 1px `--c-border` bottom; title sans 600 18px / 1.45 (TH) / 1.3 (EN) linking to the article; meta 13px `--c-text-muted` (date formatted from `updated`/`pubDate`, first 10 chars ISO is acceptable in XSL 1.0); summary serif 16px / `--lh-body`, `--c-text-muted`, 3-line clamp |
+| Footer | link back "กลับไปที่ kuzop.com / Back to kuzop.com", 14px sans, 44px tap height |
+| Mobile | gutters `--gutter`; copy row wraps (input full width, button below, full width) under 420px |
+| Dark | `prefers-color-scheme: dark` uses the existing dark token values |
+
+B) CSS path (`/feed.css`, plain CSS on the XML elements, no links clickable, no JS):
+- `feed, channel { display:block; max-width: 680px; margin: 0 auto; padding: 24px var(--gutter); font: 16px/1.6 var(--font-sans); }`
+- Explainer via `feed::before` / `channel::before` with `content:` (EN + TH strings above in one block, `white-space: pre-line`), styled like the explainer box.
+- Show `feed > title`, `entry > title`, `entry > updated`, `entry > summary` (and RSS `item > title`, `pubDate`, `description`); hide `id, link, author, category, content, generator, icon, logo, rights` (`display:none`). Show the feed URL with `feed > link[rel="self"]::after { content: attr(href); }` as selectable mono text.
+- Note for Dev: `content:encoded` / Atom `content` hold full HTML; always hide them in CSS mode.
+
+### R3.3 Article tools
+
+General: all controls are `button` elements (or links for X/Facebook/LINE), min target 40x40 (44 on mobile),
+focus `outline: 2px solid var(--c-focus); outline-offset: 2px` on `:focus-visible`. Popovers and dialogs use
+`--c-bg`, 1px `--c-border`, radius 8px, `--shadow-pop`. Motion: 120ms opacity/transform with `--ease`; none under
+`prefers-reduced-motion: reduce` (the global rule already clamps durations). Dark mode: inherits tokens; no
+per-component colors. Strings are proposals (section 6 rules apply).
+
+#### R3.3.1 Share bar
+Placement: in the existing `.actions` right group (replace the single copy-link button) and repeated at the
+article end above `.nl` as a labelled row "แชร์บทความนี้ / Share this story" (13px muted label, 8px gap).
+- Desktop (>= 728px): icon buttons 40x40, 4px gaps, order: Web Share (only if `navigator.share` exists; hidden
+  otherwise), Copy link, X, Facebook, LINE.
+- Mobile (< 728px): in `.actions` show only Web Share (if supported) else Copy link, plus a "..." overflow
+  button that opens a small popover listing Copy link, X, Facebook, LINE as 44px rows (icon 20px + label
+  14px sans). At the article end the full row is shown, wrapping.
+- Links (plain `<a target="_blank" rel="noopener noreferrer">`, no SDKs, no third-party scripts or pixels):
+  X `https://x.com/intent/post?text={title}&url={url}`; Facebook `https://www.facebook.com/sharer/sharer.php?u={url}`;
+  LINE `https://social-plugins.line.me/lineit/share?url={url}`. `{url}` = canonical kuzop URL, URL-encoded.
+- Icons: 20px stroke icons in `currentColor`, `--c-text-muted`, hover `--c-text`; brand marks drawn as simple
+  monochrome glyphs (no brand colors). Each has `aria-label`: "แชร์ไปที่ X / Share on X" etc.
+- Copy link success: existing `.toast` "คัดลอกลิงก์แล้ว / Link copied".
+
+#### R3.3.2 Highlight-to-share popover
+- Trigger: selection of 3-300 characters fully inside `.prose` (mouseup / keyup / selectionchange debounced 150ms).
+  Not shown for `pointer: coarse` (native selection menu covers it) and not inside `pre`.
+- Position: `position: absolute`, centered above the selection rect, 8px gap; flips below when closer than
+  56px to the viewport top. Arrow 8px (rotated square, same bg).
+- Look: pill, `--c-text` bg, `--c-bg` text (16.07:1 light / 14.90:1 dark), height 36px, radius 999px, padding
+  0 4px, buttons 13px sans 600, 32px tall, 12px horizontal padding, 1px separator `--c-text-muted` between.
+- Buttons: "คัดลอกพร้อมลิงก์ / Copy quote" copies `“{quote}”\n{canonical}#:~:text={encoded}` (text-fragment
+  rules as F10); "แชร์ / Share" uses `navigator.share({ text: quote, url })` when available, else opens the
+  share popover (R3.3.1).
+- Dismiss: Esc, click outside, selection cleared, scroll > 40px. `role="toolbar"`, `aria-label` "แชร์ข้อความที่เลือก / Share selection";
+  focus stays in the text (do not steal focus); keyboard users reach it with Tab right after the selection
+  (insert it after the selection's block in DOM order).
+
+#### R3.3.3 Font size control
+- "Aa" icon button in `.actions` (before share). Opens a popover (anchored below, right-aligned, width 200px,
+  padding 8px) with a 3-option segmented control: "เล็ก / S", "ปกติ / M", "ใหญ่ / L" (each 40px tall, sans 14px
+  600; active segment `--c-text` bg / `--c-bg` text, like the TH|EN toggle), `role="radiogroup"`.
+- Effect: `html[data-size]` sets `--fs-body-step`; `.prose { font-size: calc(var(--fs-body) + var(--fs-body-step, 0px)) }`.
+  S = -2px, M = 0, L = +2px (mobile 16/18/20, desktop 18/20/22). Line-heights are unitless, Thai stays 1.8.
+- Persist `localStorage["kz-size"]` (try/catch); applied by the existing inline theme script before paint
+  (add 1 line) so there is no layout shift on load.
+
+#### R3.3.4 Continue-reading chip
+- Saved state per article as F8 (`localStorage["kz-progress"]`, keyed by `data-story`).
+- Shown once on load when saved progress is 5-95% and the page was opened without a hash.
+- Fixed chip, bottom center (toast position: `bottom: calc(16px + env(safe-area-inset-bottom))`), height 44px,
+  radius 999px, `--c-text` bg, `--c-bg` text, sans 14px: "อ่านต่อจาก: {heading} / Continue: {heading}"
+  (heading truncated to 32 characters at a word boundary) + close button 32px "x" icon, `aria-label` "ปิด / Dismiss".
+- Click scrolls to the saved heading (instant if reduced motion), then hides. Auto-hides after 8s or on first
+  user scroll of 200px. `role="status"` for the announcement; it never moves layout (fixed).
+- Does not appear together with a toast: toast waits until the chip is gone.
+
+#### R3.3.5 Keyboard shortcut help ("?")
+- `?` (Shift+/) when not typing opens a native `<dialog class="kbd-help">` (pattern of `.sdlg`: width
+  min(480px, 100vw - 32px), margin 12vh auto, radius 8px, `--c-backdrop` backdrop; full screen under 728px).
+- Content: title "คีย์ลัด / Keyboard shortcuts" 600 18px; a two-column list (`<dl>`), keys rendered with the
+  existing `.kbd` style (forced `display:inline-block` here), descriptions 14px sans:
+  `/` or `Ctrl K` search; `j` / `k` next / previous section; `t` contents; `a` font size; `s` share; `l` other
+  language; `d` theme; `?` this help; `Esc` close.
+- Footer: checkbox "ปิดคีย์ลัดตัวอักษร / Turn off single-key shortcuts" (`localStorage["kz-keys"]="off"`,
+  WCAG 2.1.4); `Ctrl K` and `Esc` always work.
+- Focus goes to the dialog title on open, returns to the previously focused element on close.
+
+### R3.4 Print stylesheet (replaces the current `@media print` block)
+
+```css
+@page { margin: 18mm 16mm 20mm; }
+@media print {
+  .site-header, .skip, .progress, .actions, .share, .hl-pop, .fs-pop, .resume-chip, .kbd-help, .toc, .toc-rail,
+  .breadcrumb, .notice, .clap, .end-claps, .views, .nl, .comments, .box, .prevnext, .twin-card, .tags,
+  .code-bar, .anchor, .toast, .lightbox, .sdlg, .yt-play, .site-footer { display: none !important; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .art-head .title { font: 600 22pt/1.25 var(--font-sans); margin: 0; }
+  .art-head .title:lang(th) { line-height: 1.4; }
+  .art-head .deck-lg { font: 13pt/1.4 var(--font-sans); color: #333; }
+  .art-head::after { content: "kuzop.com  " attr(data-canonical); display: block; margin-top: 6pt;
+    font: 9pt/1.4 var(--font-mono); color: #333; }            /* Dev: add data-canonical="{{ page.permalink }}" on .art-head */
+  .wrap, .prose { max-width: none; padding: 0; margin: 0; }
+  .prose { font: 11pt/1.55 var(--font-serif); }
+  .prose:lang(th) { line-height: 1.75; }
+  .prose a[href^="http"]:not([href*="kuzop.com"])::after { content: " (" attr(href) ")"; font: 8.5pt var(--font-mono);
+    color: #333; overflow-wrap: anywhere; }
+  .prose a[href^="#"]::after, .prose a:has(img)::after { content: none; }
+  h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+  figure, pre, .code, blockquote, img, table { break-inside: avoid; page-break-inside: avoid; }
+  pre { white-space: pre-wrap; overflow: visible; border: 0.5pt solid #999; background: #fff !important; font-size: 8.5pt; }
+  img { max-width: 100% !important; margin: 0 !important; }
+  .yt { width: 100%; margin: 0; background: none; color: #000; border: 0.5pt solid #999; }
+  .yt::after { content: attr(href); font: 8.5pt var(--font-mono); }
+  p, li { orphans: 3; widows: 3; }
+}
+```
+Notes: `pre-wrap` in print only (screen stays `pre`), so long YAML lines are not cut off on paper. Class names
+`.share, .hl-pop, .fs-pop, .resume-chip, .kbd-help` are the names Dev should use for the R3.3 components.
+
+### R3.5 R3 verification
+
+Verified: OG worst-case layouts computed and rendered in `mcr.microsoft.com/playwright:v1.61.1-noble`
+(Chromium 149) with the repo's woff2 files (PNGs committed next to the SVGs); XSL vs CSS feed behavior in that
+image's Chromium 149 and Firefox build (test files in the session scratchpad, not committed).
+Not verified: resvg output (template not run through resvg); Safari/WebKit feed rendering; share URLs on
+the real X/Facebook/LINE apps; the article tools (specs only, no code); print output on paper or PDF.
+
+## 15. Home feed v2 (2026-12-21, PO request: "varied, Reddit-like, not a uniform list")
+
+Applies to `/` and `/en/` (and their `/page/N/`). Article pages are unchanged.
+
+Layout:
+- Mobile (< 1080px): one column. Intro (name + bio, bio reserves 2 lines below 728px so the font swap cannot shift it),
+  sort tabs, feed, then the sidebar boxes stacked below the feed.
+- Desktop (>= 1080px): CSS grid `minmax(0,1fr) 300px`, 56px gap, max 1192px. The feed itself is a 2-column grid
+  from 728px (`grid-auto-flow: row dense`); no JS layout.
+
+Card types (`templates/components.html` `feedcard`), chosen deterministically by position, so builds are stable:
+
+| Position (page 1) | Position (page 2+) | Type | Content |
+|---|---|---|---|
+| 0 | - | lead (full width) | 16:9 cover (720/1080 webp, the only `fetchpriority="high"` image), tag chip, title (26/28-34px), deck clamp 3 lines, meta |
+| 1-4 | 0-3 | medium (half width from 728px) | 16:9 cover (400/720 webp, lazy), chip, title, deck clamp 2, meta |
+| after 4 | - | tag clusters (full width, `--c-surface` box) | top `home_clusters` tags by count, 3 newest stories each not already shown above |
+| every 4th from 5 | every 4th from 4 | wide (full width) | text left, 3:2 thumbnail right (same as the old card) |
+| others | others | compact (half width from 728px) | chip, title, meta; no image |
+
+A story without a cover always renders as compact. Meta row: date, reading time, "TH/EN" when a twin exists,
+then views/claps from `/api/stats` (hidden until the API answers).
+
+Typography: card titles are never clamped (Thai tone marks of a hidden line paint into the last visible line,
+QA D2). Decks are clamped with `-webkit-line-clamp` plus `max-height: lines x line-height`, and no padding.
+
+Sort tabs: "ล่าสุด / ยอดนิยม" ("Latest / Popular"), `role="tablist"`. Latest is the server-rendered feed and works
+without JS. Popular stays hidden until `/api/stats` answers; on click, site.js loads `/stories.json`, fetches stats
+for every story in the page language (chunks of 50), ranks by `views + 5 x claps`, and renders the top 20 as a
+numbered list. Any failure returns to Latest and hides the tab. Pagination ("Newer / Older") is plain links.
+
+Sidebar: About kuzop (text + Medium, RSS, all stories, other language), Popular tags (top 12 by count, fixed
+2-column grid cells so a font swap cannot reflow them), Quick reads (reading time <= `home_quick_max` minutes, up
+to 6; hidden when none, e.g. EN today), newsletter (hidden until the API answers). EN page 1 keeps "More in Thai"
+(compact cards, `lang="th"`) below the feed.
+
+Config (`config.toml [extra]`): `home_quick_max`, `home_clusters`; stories per page: `paginate_by` in
+`content/_index*.md` (18).
