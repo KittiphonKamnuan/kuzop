@@ -1,0 +1,27 @@
+<!doctype html>
+{%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
+{%- set other = "en" if lang == "th" else "th" -%}
+<html lang="{{ lang }}" data-theme-mode="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ doc_title }}</title>
+<meta name="description" content="{{ doc_desc }}">
+<meta name="robots" content="{{ doc_robots or "index, follow, max-image-preview:large" }}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+{%- set preloads = preloads or (["ibm-plex-sans-thai-thai-600-normal"] if lang == "th" else ["ibm-plex-sans-thai-latin-600-normal"]) -%}
+{%- for f in preloads %}<link rel="preload" href="/fonts/{{ f }}.woff2" as="font" type="font/woff2" crossorigin>
+{% endfor -%}
+<style>{{ load_data(path="assets/site.css", format="plain") | safe }}</style>
+<script src="{{ get_url(path="js/theme.js", cachebust=true) | replace(from=config.base_url, to="") }}"></script>
+<script defer src="{{ get_url(path="js/site.js", cachebust=true) | replace(from=config.base_url, to="") }}"></script>
+{%- if extra_script %}<script defer src="{{ get_url(path=extra_script, cachebust=true) | replace(from=config.base_url, to="") }}"></script>{% endif %}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/atom+xml" title="kuzop ({{ lang }})" href="{{ get_url(path="atom.xml", lang=lang, trailing_slash=false) }}">
+<link rel="alternate" type="application/rss+xml" title="kuzop RSS ({{ lang }})" href="{{ get_url(path="rss.xml", lang=lang, trailing_slash=false) }}">
+<meta property="og:site_name" content="{{ config.extra.site_name }}">
+<meta property="og:locale" content="{{ "th_TH" if lang == "th" else "en_US" }}">

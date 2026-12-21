@@ -1,0 +1,21 @@
+{%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
+
+</main>
+<footer class="site-footer">
+<div class="in">
+<div>
+<a class="wordmark" href="{{ home }}" aria-label="{{ trans(key="home_label", lang=lang) }}">kuzop<span class="wordmark-dot" aria-hidden="true"></span></a>
+<p>&copy; {{ now() | date(format="%Y") }} {{ config.extra.author }}</p>
+</div>
+<nav aria-label="Footer">
+<a href="{{ home }}">{{ trans(key="home", lang=lang) }}</a>
+<a href="{{ home }}posts/">{{ trans(key="archive", lang=lang) }}</a>
+<a href="{{ home }}tags/">{{ trans(key="tags", lang=lang) }}</a>
+<a href="{{ home }}atom.xml">{{ trans(key="footer_rss", lang=lang) }}</a>
+<a href="{{ config.extra.medium_profile }}" rel="noopener me">Medium</a>
+{% if lang == "th" %}<a href="/en/" hreflang="en" lang="en">English</a>{% else %}<a href="/" hreflang="th" lang="th">ไทย</a>{% endif %}
+</nav>
+</div>
+</footer>
+</body>
+</html>

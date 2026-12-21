@@ -1,0 +1,47 @@
+{%- set months = config.extra.th_months -%}
+{%- set off = config.extra.th_year_offset -%}
+{%- set rta = trans(key="readtime_a", lang=lang) -%}
+{%- set rtb = trans(key="readtime_b", lang=lang) -%}
+{%- set tname = config.extra.tag_names?[term.name] or term.name -%}
+{%- set pg = paginator.current_index -%}
+{%- set doc_title | trim %}{{ trans(key="tag_prefix", lang=lang) }} {{ tname }}{% if pg > 1 %} | {{ trans(key="page", lang=lang) }} {{ pg }}{% endif %} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc | trim %}{{ tname }}: {{ term.page_count }} {{ trans(key="stories", lang=lang) }} | {{ config.extra.site_name }}{% endset -%}
+{% include "partials/head.html" %}
+
+<link rel="canonical" href="{{ current_url }}">
+{%- set other_lang = "en" if lang == "th" else "th" -%}
+{%- set other_term = get_taxonomy_term(kind="tags", term=term.name, lang=other_lang, include_pages=false, required=false) -%}
+{%- if other_term and paginator.current_index == 1 %}
+<link rel="alternate" hreflang="{{ lang }}" href="{{ term.permalink }}">
+<link rel="alternate" hreflang="{{ other_lang }}" href="{{ other_term.permalink }}">
+<link rel="alternate" hreflang="x-default" href="{{ term.permalink if lang == config.default_language else other_term.permalink }}">
+{%- endif %}
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ tname }} | {{ config.extra.site_name }}">
+<meta property="og:url" content="{{ current_url }}">
+<meta property="og:image" content="{{ config.base_url }}/og-default.png">
+<meta name="twitter:card" content="summary_large_image">
+{%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" %}
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": trans(key="home", lang=lang), "item": config.base_url ~ home}, {"@type": "ListItem", "position": 2, "name": tname, "item": term.permalink}]} | json_encode | safe }}</script>
+
+{% include "partials/top.html" %}
+
+<div class="wrap">
+<header class="page-head">
+<nav class="breadcrumb bc-tight" aria-label="{{ trans(key="breadcrumb", lang=lang) }}"><ol><li><a href="{{ "/" if lang == config.default_language else "/" ~ lang ~ "/" }}">{{ trans(key="home", lang=lang) }}</a></li><li><a href="{{ "/" if lang == config.default_language else "/" ~ lang ~ "/" }}tags/">{{ trans(key="tags", lang=lang) }}</a></li></ol></nav>
+<h1>{{ tname }}</h1><p>{{ term.page_count }} {{ trans(key="stories", lang=lang) }}</p></header>
+<ul class="cards">
+{%- for p in paginator.pages %}
+{{<card p={p} lang={lang} months={months} offset={off} rta={rta} rtb={rtb} />}}
+{%- endfor %}
+</ul>
+{%- if paginator.number_pagers > 1 %}
+<nav class="pager" aria-label="{{ trans(key="pagination", lang=lang) }}">
+{% if paginator.previous %}<a href="{{ paginator.previous | replace(from=config.base_url, to="") }}" rel="prev">&larr; {{ trans(key="newer", lang=lang) }}</a>{% else %}<span></span>{% endif %}
+<span class="cur">{{ pg }} / {{ paginator.number_pagers }}</span>
+{% if paginator.next %}<a href="{{ paginator.next | replace(from=config.base_url, to="") }}" rel="next">{{ trans(key="older", lang=lang) }} &rarr;</a>{% else %}<span></span>{% endif %}
+</nav>
+{%- endif %}
+</div>
+
+{% include "partials/foot.html" %}
