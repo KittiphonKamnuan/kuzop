@@ -192,6 +192,13 @@ th_months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "
 # Add 543 here to show Buddhist-era years on Thai pages.
 th_year_offset = 0
 
+# OG image generator (tools/og): words the Thai dictionary splits but that must never be broken
+# across lines on the image (DESIGN.md R3.1). Extend when a bad break is seen.
+og_nobreak = ["เอเจนต์"]
+
+# Feeds (atom.xml, rss.xml per language): number of newest stories, full article HTML in each entry.
+feed_limit = 10
+
 # Breadcrumb / tag display names: slug -> display text. Unlisted tags show the slug as-is.
 tag_names = {}
 

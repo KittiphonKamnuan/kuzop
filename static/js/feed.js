@@ -1,0 +1,2 @@
+// Copy button for the feed page (static/feed.xsl). Without JS the button stays hidden.
+(function(){var b=document.querySelector(".fx-btn"),i=document.querySelector(".fx-url");if(!b||!i||!navigator.clipboard)return;var t=b.textContent;b.hidden=false;b.addEventListener("click",function(){navigator.clipboard.writeText(i.value).then(function(){b.textContent=b.getAttribute("data-done");setTimeout(function(){b.textContent=t},2000)})})})();
