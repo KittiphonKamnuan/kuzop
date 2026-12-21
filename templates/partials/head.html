@@ -17,6 +17,7 @@
 <style>{{ load_data(path="assets/site.css", format="plain") | safe }}</style>
 <script src="{{ get_url(path="js/theme.js", cachebust=true) | replace(from=config.base_url, to="") }}"></script>
 <script defer src="{{ get_url(path="js/site.js", cachebust=true) | replace(from=config.base_url, to="") }}"></script>
+{%- if article_tools %}<style>{{ load_data(path="assets/article.css", format="plain") | safe }}</style><script defer src="{{ get_url(path="js/article.js", cachebust=true) | replace(from=config.base_url, to="") }}"></script>{% endif %}
 {%- if extra_script %}<script defer src="{{ get_url(path=extra_script, cachebust=true) | replace(from=config.base_url, to="") }}"></script>{% endif %}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
