@@ -235,7 +235,7 @@
       });
     };
     var post = function (path, body) {
-      return req(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}), keepalive: true, credentials: "same-origin" });
+      return req(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true, credentials: "same-origin" } : { method: "POST", keepalive: true, credentials: "same-origin" });
     };
 
     if (sid) {

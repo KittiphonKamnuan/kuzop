@@ -102,6 +102,7 @@ comments_load = "Load comments"
 comments_note = "Comments use giscus (GitHub Discussions) and load only when you click."
 footer_rss = "RSS"
 video = "Play video on YouTube"
+tag_prefix = "Stories tagged"
 
 [translations]
 skip = "ข้ามไปยังเนื้อหา"
@@ -166,6 +167,7 @@ comments_load = "โหลดความคิดเห็น"
 comments_note = "ความคิดเห็นใช้ giscus (GitHub Discussions) จะโหลดเมื่อกดปุ่มเท่านั้น"
 footer_rss = "RSS"
 video = "เล่นวิดีโอบน YouTube"
+tag_prefix = "บทความในแท็ก"
 
 [extra]
 site_name = "kuzop"

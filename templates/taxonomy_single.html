@@ -4,11 +4,18 @@
 {%- set rtb = trans(key="readtime_b", lang=lang) -%}
 {%- set tname = config.extra.tag_names?[term.name] or term.name -%}
 {%- set pg = paginator.current_index -%}
-{%- set doc_title | trim %}{{ tname }}{% if pg > 1 %} | {{ trans(key="page", lang=lang) }} {{ pg }}{% endif %} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_title | trim %}{{ trans(key="tag_prefix", lang=lang) }} {{ tname }}{% if pg > 1 %} | {{ trans(key="page", lang=lang) }} {{ pg }}{% endif %} | {{ config.extra.site_name }}{% endset -%}
 {%- set doc_desc | trim %}{{ tname }}: {{ term.page_count }} {{ trans(key="stories", lang=lang) }} | {{ config.extra.site_name }}{% endset -%}
 {% include "partials/head.html" %}
 
 <link rel="canonical" href="{{ current_url }}">
+{%- set other_lang = "en" if lang == "th" else "th" -%}
+{%- set other_term = get_taxonomy_term(kind="tags", term=term.name, lang=other_lang, include_pages=false, required=false) -%}
+{%- if other_term and paginator.current_index == 1 %}
+<link rel="alternate" hreflang="{{ lang }}" href="{{ term.permalink }}">
+<link rel="alternate" hreflang="{{ other_lang }}" href="{{ other_term.permalink }}">
+<link rel="alternate" hreflang="x-default" href="{{ term.permalink if lang == config.default_language else other_term.permalink }}">
+{%- endif %}
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{ tname }} | {{ config.extra.site_name }}">
 <meta property="og:url" content="{{ current_url }}">

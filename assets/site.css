@@ -114,11 +114,11 @@ padding:8px 12px;border-radius:4px;text-decoration:none}
 @media (min-width:552px){.card{gap:24px;padding:28px 0}}
 @media (min-width:1080px){.card{gap:48px;padding:32px 0}}
 .card h2,.card h3{margin:0;font:600 var(--fs-card-title)/var(--lh-card-title) var(--font-sans);letter-spacing:var(--ls-head);
-display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.12em}
 .card h2 a,.card h3 a{text-decoration:none}
 .card h2 a:hover,.card h3 a:hover{text-decoration:underline 1px var(--c-link-line);text-underline-offset:.18em}
 .card .deck{display:none;margin:8px 0 0;font:400 var(--fs-card-deck)/var(--lh-card-deck) var(--font-sans);color:var(--c-text-muted);
--webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.1em}
 @media (min-width:552px){.card .deck{display:-webkit-box}}
 .meta{margin:12px 0 0;font:13px/var(--lh-meta) var(--font-sans);color:var(--c-text-muted)}
 .thumb{display:block;width:var(--thumb-w);height:var(--thumb-h);border-radius:2px;background:var(--c-surface);overflow:hidden}
@@ -160,7 +160,7 @@ display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hi
 .byline{display:flex;align-items:center;gap:12px;margin-top:24px}
 @media (min-width:728px){.byline{margin-top:32px}}
 .avatar{width:44px;height:44px;flex:none;border-radius:50%;background:var(--c-surface);border:1px solid var(--c-border);display:grid;place-items:center;
-font:600 16px/1 var(--font-sans);color:var(--c-text);overflow:hidden}
+font:600 16px/1 var(--font-sans);color:var(--c-text);overflow:hidden;text-decoration:none}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .byline .name{font:500 15px/1.4 var(--font-sans);text-decoration:none}
 .byline .name:hover{text-decoration:underline}
