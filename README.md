@@ -107,3 +107,28 @@ front matter (TOML `+++`): `title`, `description` (= deck), `date`, `updated`, `
   ถ้าจะใช้ `resize_image` ให้ใช้ path `page.colocated_path ~ extra.cover` URL เดิมของ Medium อยู่ใน `original_url`
 - เวลาอ่าน: นับคำด้วย ICU4X word segmenter (โหมด dictionary ตัดคำไทยได้) อังกฤษ 238 คำ/นาที, ไทย 280 คำ/นาที
   (ตัวตัดคำแบ่งคำไทยเป็นหน่วยสั้นกว่าคำอังกฤษ จึงตั้งค่าให้บทความคู่ไทย/อังกฤษได้เวลาอ่านใกล้กัน)
+
+## ดึงบทความใหม่และ publish อัตโนมัติ (sync)
+
+`scripts/sync.sh` ดึง RSS ล่าสุดจาก Medium ผ่าน importer (รวม Medium export ด้วย จึงไม่มีไฟล์ถูกข้าม) ถ้ามีบทความใหม่จะ
+commit บน branch `sync/<เวลา UTC>` แล้ว merge (`--no-ff`) เข้า develop และ develop เข้า main, push ทั้งสอง branch
+แล้วเรียก `/mnt/nvme_data/kuzop-deploy/scripts/publish.sh`
+
+```sh
+scripts/sync.sh --dry-run      # import ลง clone ชั่วคราว แสดงว่าจะเปลี่ยนอะไร ไม่แตะ checkout จริง
+scripts/sync.sh                # รันจริง
+scripts/sync.sh --no-push --no-publish   # ทดสอบบน clone ทิ้งได้
+```
+
+- กันรันซ้อนด้วย `flock` (`.git/kuzop-sync.lock`), ไม่รันถ้า checkout ไม่สะอาด (`git status --porcelain` ไม่ว่าง)
+  หรือไม่ได้อยู่บน develop/main หรือ develop/main ในเครื่องไม่ตรงกับ origin
+- ไม่ใช้ `--force` เด็ดขาด ถ้า importer รายงาน `SKIPPED`/`FAILED` หรือแก้ไฟล์นอก `content/posts/`, `source/pairs.json`,
+  `source/slugs.json` จะหยุดและทิ้ง working tree ไว้ให้คนตรวจ (รอบถัดไปจะไม่รันจนกว่าจะเคลียร์)
+- บทความที่แก้ไขบน Medium ภายหลัง (atom:updated ใหม่กว่า) จะทำให้หน้าเดิมต่างจากผล importer จึงถูก `SKIPPED`
+  และ sync หยุด ต้องตรวจแล้วรัน importer ด้วย `--force` เองแล้ว commit
+- บทความใหม่ภาษาเดียวที่อายุน้อยกว่า 120 นาที (`KUZOP_HOLD_MINUTES`) จะรอก่อน เผื่อคู่อีกภาษายังไม่ออก
+  คู่ใหม่จะถูกเพิ่มใน `source/pairs.json` อัตโนมัติเฉพาะเมื่อชัดเจน: ทั้งคู่เป็นบทความใหม่ ต่างภาษา ห่างกันไม่เกิน 2 ชม.
+  และมีตัวเลือกเดียว (log บอกทุกครั้ง) นอกนั้นต้องเพิ่มเอง
+- log อยู่ที่ `/mnt/nvme_data/kuzop-deploy/logs/sync.log`
+- exit code: 0 สำเร็จ/ไม่มีอะไรเปลี่ยน, 1 error ไม่คาดคิด, 2 argument ผิด, 3 มี sync อื่นรันอยู่, 4 เงื่อนไขก่อนรันไม่ผ่าน,
+  5 importer ล้มเหลว/มีไฟล์ถูกข้าม, 6 git commit/merge/push ล้มเหลว, 7 publish ล้มเหลว
