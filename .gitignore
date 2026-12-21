@@ -2,3 +2,5 @@
 public/
 static/processed_images/
 source/medium-export-*/posts/draft_*
+static/og/
+.og-cache/

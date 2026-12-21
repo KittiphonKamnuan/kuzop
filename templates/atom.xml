@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="/feed.xsl" type="text/xsl"?>
+<?xml-stylesheet href="/feed.css" type="text/css"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{{ lang }}">
 <title>{{ config.extra.site_name }}</title>
 <subtitle>{{ trans(key="tagline", lang=lang) }}</subtitle>
@@ -7,7 +9,8 @@
 <updated>{{ last_updated | date(format="%Y-%m-%dT%H:%M:%S%:z") }}</updated>
 <id>{{ feed_url | safe }}</id>
 <author><name>{{ config.extra.author }}</name><uri>{{ config.base_url }}/</uri></author>
-{%- for page in pages[:10] %}
+{%- set feed_limit = config.extra.feed_limit | default(value=10) %}
+{%- for page in pages[:feed_limit] %}
 <entry xml:lang="{{ page.lang }}">
 <title>{{ page.extra.headline or page.title }}</title>
 <published>{{ page.date | date(format="%Y-%m-%dT%H:%M:%S%:z") }}</published>
