@@ -1323,4 +1323,10 @@ to 6; hidden when none, e.g. EN today), newsletter (hidden until the API answers
 (compact cards, `lang="th"`) below the feed.
 
 Config (`config.toml [extra]`): `home_quick_max`, `home_clusters`; stories per page: `paginate_by` in
-`content/_index*.md` (18).
+`content/_index*.md` (14).
+
+Performance notes (QA R3, 2026-12-22): 14 stories per page and 1 tag cluster keep the home DOM near 300
+nodes; the home uses only IBM Plex Sans Thai (the bio is sans), so it preloads Plex 600 + 400 of the page
+script and loads no serif files; feed titles do not use `text-wrap: balance`; the stacked mobile sidebar uses
+`content-visibility: auto` (nothing but the footer sits below it). Thai/English typography tokens are set on
+`[lang]` elements only (values inherit), not on every element via `:lang()`.
