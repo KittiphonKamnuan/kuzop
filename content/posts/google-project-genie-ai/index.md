@@ -10,8 +10,8 @@ tags = []
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/google-project-genie-ai-%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%AA%E0%B8%A3%E0%B9%89%E0%B8%B2%E0%B8%87%E0%B9%82%E0%B8%A5%E0%B8%81%E0%B9%80%E0%B8%81%E0%B8%A1%E0%B9%84%E0%B8%94%E0%B9%89%E0%B8%88%E0%B8%B2%E0%B8%81%E0%B8%82%E0%B9%89%E0%B8%AD%E0%B8%84%E0%B8%A7%E0%B8%B2%E0%B8%A1-%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%97%E0%B8%B3%E0%B8%AB%E0%B8%B8%E0%B9%89%E0%B8%99%E0%B9%80%E0%B8%81%E0%B8%A1%E0%B8%A3%E0%B9%88%E0%B8%A7%E0%B8%87%E0%B8%97%E0%B8%B1%E0%B9%89%E0%B8%87%E0%B8%95%E0%B8%A5%E0%B8%B2%E0%B8%94-0888c4c64524"
 post_id = "0888c4c64524"
 story_id = "0888c4c64524"
-twin_slug = ""
-twin_post_id = ""
+twin_slug = "google-project-genie-ai"
+twin_post_id = "translation"
 reading_minutes = 6
 word_count = 1666
 
