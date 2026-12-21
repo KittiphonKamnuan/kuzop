@@ -35,6 +35,7 @@ for weight in ("400", "600"):
     names.setName(sub, 17, 3, 1, 0x409)
     # fixed timestamps -> byte-identical output on every run
     merged["head"].created = merged["head"].modified = 0
+    merged.recalcTimestamp = False  # save() would otherwise stamp "modified" with the current time
     buf = io.BytesIO()
     merged.save(buf, reorderTables=True)
     (out / f"plex-thai-{weight}.ttf").write_bytes(buf.getvalue())
