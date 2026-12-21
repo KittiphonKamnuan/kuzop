@@ -11,7 +11,7 @@ All responses are JSON unless noted. Errors look like `{"error": "<code>"}`.
 | Story ids | Must be in the allow-list loaded from `STORIES_FILE` and match `[A-Za-z0-9][A-Za-z0-9_-]{0,199}`. Unknown ids get `404 {"error":"unknown_story"}`. |
 | Rate limits | Fixed 1-minute or 1-hour windows, per hashed visitor (IP + User-Agent) and per IP. Over the limit: `429 {"error":"rate_limited"}` with `Retry-After: 60`. |
 | Body size | 4 KiB max. Larger: `413 {"error":"payload_too_large"}`. |
-| Caching | `Cache-Control: no-store` everywhere except `/api/stats` (`public, max-age=60`). |
+| Caching | `Cache-Control: no-store` everywhere except `/api/stats` (`public, max-age=10, stale-while-revalidate=60`) and `/api/stats/popular` (`public, max-age=60`). Cloudflare does not cache `/api` (`cf-cache-status: DYNAMIC`, checked on production 2026-12-21). |
 | Request id | Every response has `X-Request-Id` (an incoming one is kept). |
 | Bots | Obvious bot User-Agents (crawlers, curl, headless browsers, empty UA) get normal responses but are not counted. |
 
@@ -22,7 +22,7 @@ Rate limits:
 | `POST /api/views/{id}` | 60 / min | 240 / min |
 | `POST /api/claps/{id}` | 30 / min | 120 / min |
 | `POST /api/newsletter/subscribe` | 5 / hour | 20 / hour |
-| `GET /api/stats` | 120 / min | 480 / min |
+| `GET /api/stats`, `GET /api/stats/popular` (shared bucket) | 120 / min | 480 / min |
 | `GET/POST` confirm, unsubscribe | 20 / min | 60 / min |
 
 ## Endpoints
@@ -36,7 +36,9 @@ Rate limits:
 Counts one view. No body. A visitor (keyed HMAC of UTC day + client IP + User-Agent) counts at most
 once per story per UTC day (07:00 Bangkok time). Raw IPs are never stored.
 
-`200 {"views": 123}`. Errors: `403`, `404`, `429`.
+`200 {"views": 123, "claps": 45}`: the story's totals after this request (unchanged if the view was a
+repeat or from a bot). Use them to update the counters on the page without another `/api/stats` call.
+Errors: `403`, `404`, `429`.
 
 ### `GET /api/stats?ids=a,b,c`
 
@@ -49,6 +51,33 @@ ids with no activity return zeros.
 
 Errors: `400 {"error":"missing_ids"}`, `400 {"error":"too_many_ids"}` (more than 50), `429`.
 
+`Cache-Control: public, max-age=10, stale-while-revalidate=60`: browsers reuse a response for 10 s
+and may show a stale copy for up to 60 s more while refetching. After a view or clap, prefer the
+totals returned by that POST over a cached `/api/stats` response.
+
+### `GET /api/stats/popular?lang=th|en&window=7d|30d|all&limit=N`
+
+Most popular stories, for the home page. Defaults: `lang=th`, `window=7d`, `limit=10` (1..50).
+
+```json
+[{"storyId": "my-story-slug", "views": 120, "claps": 340, "score": 160}]
+```
+
+- `score = views + 5 * clappers` over the window, where `clappers` is the number of distinct
+  visitors who clapped (not the clap count, so one reader giving 50 claps cannot dominate).
+  Ties: more views first, then story id. Only stories with `score > 0` are listed.
+- `window`: `7d` and `30d` are the last 7 / 30 UTC days including today (per-day aggregates);
+  `all` uses lifetime totals. `views` and `claps` in the response are for the same window.
+- `lang`: only stories that have a version in that language (per the stories file; stories with
+  no language info count as both). Stories no longer in the stories file are left out.
+- **Fallback:** when fewer than 3 stories qualify, the response is `[]`. Views are only counted
+  since the site went live (2026-12-21), so expect `[]` at first; the client should then show the
+  latest stories instead.
+- Cached in the server for 60 s per (lang, window, limit) and sent with
+  `Cache-Control: public, max-age=60`.
+
+Errors: `400 {"error":"invalid_lang"}`, `400 {"error":"invalid_window"}`, `400 {"error":"invalid_limit"}`, `429`.
+
 ### `POST /api/claps/{story_id}`
 
 Body (`Content-Type: application/json`): `{"count": 1..10}`. One visitor (stable keyed HMAC of
@@ -56,10 +85,11 @@ client IP + User-Agent) can give at most 50 claps per story, as on Medium. Extra
 not rejected.
 
 ```json
-{"claps": 153, "mine": 50, "added": 7, "max": 50}
+{"views": 812, "claps": 153, "mine": 50, "added": 7, "max": 50}
 ```
 
-- `claps`: story total. `mine`: this visitor's total for the story. `added`: claps accepted by this request.
+- `views`, `claps`: story totals after this request (update the page from these).
+- `mine`: this visitor's total for the story. `added`: claps accepted by this request.
 
 Errors: `400 {"error":"invalid_body"}` (not JSON / wrong shape), `400 {"error":"invalid_count"}`, `403`, `404`, `429`.
 
@@ -115,8 +145,9 @@ Emitted by the static build (for example `public/stories.json`). Accepted shapes
 ```
 
 `["id1", "id2"]` and a bare array of objects are also accepted. `title` and `url` may be a single
-string or a `{th, en}` object; both are optional and are only used by `send-newsletter` (default
-URLs: `/posts/{id}/` and `/en/posts/{id}/`; default title: the id). Use the post slug as the id.
+string or a `{th, en}` object; both are optional. They are used by the newsletter commands (default
+URLs: `/posts/{id}/` and `/en/posts/{id}/`; default title: the id) and by `/api/stats/popular`
+to decide which languages a story exists in. Use the post slug as the id.
 The file is read at startup (the server refuses to start if it is missing or invalid) and reloaded
 every 5 minutes and on `SIGHUP`; a broken file during reload keeps the previous list.
 
@@ -124,7 +155,10 @@ every 5 minutes and on `SIGHUP`; a broken file during reload keeps the previous 
 
 ```sh
 kuzop-api send-newsletter --story <id>          # dry run (default): prints recipients per language
-kuzop-api send-newsletter --story <id> --send   # actually sends via Resend
+kuzop-api send-newsletter --story <id> --send   # sends via Resend (needs NEWSLETTER_AUTOSEND=true)
+kuzop-api newsletter-draft [--include <id>]... [--out-dir DIR]   # build a digest draft + previews; never sends
+kuzop-api newsletter-send-draft --id <n>        # dry run (default): prints recipients per language
+kuzop-api newsletter-send-draft --id <n> --send # sends (needs NEWSLETTER_AUTOSEND=true)
 kuzop-api migrate                               # apply migrations and exit
 kuzop-api healthcheck                           # container HEALTHCHECK probe
 ```
@@ -133,6 +167,28 @@ Each confirmed subscriber gets an issue in their language, with a per-subscriber
 `List-Unsubscribe` / `List-Unsubscribe-Post` headers. Sends are recorded per (story, subscriber), so
 re-running only retries the ones that failed. `--pause-ms` (default 600) spaces requests to stay
 under Resend's rate limit.
+
+**Sending is off by default.** Every real send (`send-newsletter --send`,
+`newsletter-send-draft --send`) also requires `NEWSLETTER_AUTOSEND=true` in the environment of that
+command, and is refused (exit 1) otherwise. Nothing sends automatically: there is no timer or hook,
+only these manual commands.
+
+### Digest drafts (new posts)
+
+- The server records every id from the stories file in `story_catalog` (at startup and every
+  5 minutes). The very first sync marks all existing stories as the baseline; they are never
+  treated as new. Stories that appear later are "new".
+- `newsletter-draft` collects the new stories that are not in any sent digest (plus any
+  `--include` ids), renders one digest per language (TH subscribers: stories with a Thai version;
+  EN subscribers: stories with an English version; a language with no stories is skipped), stores
+  it in `newsletter_drafts`, marks older unsent drafts `superseded`, and writes
+  `draft-<id>-th.html` / `draft-<id>-en.html` previews (dummy unsubscribe link). If nothing is new
+  it creates no draft. In the container, mount a writable directory for `--out-dir`.
+- Stored bodies contain the placeholder `%%UNSUBSCRIBE_URL%%`; at send time it is replaced per
+  recipient, and `List-Unsubscribe` / `List-Unsubscribe-Post` headers are added.
+- `newsletter-send-draft --id <n> --send` sends to confirmed subscribers who have not received that
+  draft (`newsletter_draft_sends`), then marks the draft `sent`; its stories are then no longer new.
+  Re-running after failures retries only the failed recipients. Superseded or sent drafts are refused.
 
 ## Configuration
 
@@ -149,6 +205,7 @@ under Resend's rate limit.
 | `TRUSTED_PROXY` | no | empty | CIDRs/IPs of the reverse proxy. `CF-Connecting-IP`, then the right-most untrusted `X-Forwarded-For` hop, are used only when the TCP peer is in this list. |
 | `ALLOWED_ORIGINS` | no | `SITE_URL,http://127.0.0.1` | comma separated; loopback entries without a port match any port |
 | `LOG_FORMAT` | no | text | `json` for structured logs |
+| `NEWSLETTER_AUTOSEND` | no | `false` | must be `true` for any newsletter command to really send |
 | `RUST_LOG` | no | `info,sqlx=warn,tower_http=info` | |
 
 ## Privacy notes
