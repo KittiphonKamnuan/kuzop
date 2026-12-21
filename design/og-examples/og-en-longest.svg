@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" lang="en">
+  <!-- Worst case EN: longest English title in content/ (ai-found-weaknesses..., 127 chars). Stepped 64 -> 56 -> 50px, still 4 lines, truncated at a word boundary. Line breaks computed with Intl.Segmenter + canvas measureText in Chromium 149 using the self-hosted woff2 files. -->
+  <style>
+    @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 400; src: url(../../static/fonts/ibm-plex-sans-thai-latin-400-normal.woff2) format("woff2"); }
+    @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 400; src: url(../../static/fonts/ibm-plex-sans-thai-thai-400-normal.woff2) format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+    @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 600; src: url(../../static/fonts/ibm-plex-sans-thai-latin-600-normal.woff2) format("woff2"); }
+    @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 600; src: url(../../static/fonts/ibm-plex-sans-thai-thai-600-normal.woff2) format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+    text { font-family: "IBM Plex Sans Thai", sans-serif; }
+    .wm { font-weight: 600; font-size: 40px; letter-spacing: -1.2px; fill: #222120; }
+    .t  { font-weight: 600; fill: #222120; }
+    .n  { font-weight: 600; font-size: 28px; fill: #222120; }
+    .m  { font-weight: 400; font-size: 24px; fill: #6B6863; }
+    .i  { font-weight: 600; font-size: 22px; fill: #222120; }
+  </style>
+  <rect width="1200" height="630" fill="#FFFFFF"/>
+  <rect width="12" height="630" fill="#B4441C"/>
+  <text class="wm" x="80" y="104">kuzop</text>
+  <rect x="190" y="95" width="9" height="9" rx="1" fill="#B4441C"/>
+  <text class="t" font-size="50">
+    <tspan x="80" y="210.0">AI Found Weaknesses in the Cryptography</tspan>
+    <tspan x="80" y="269.0">That Protects the Internet. Nobody Will Say</tspan>
+    <tspan x="80" y="328.0">Which. Here’s What Developers Should Do…</tspan>
+  </text>
+  <line x1="80" y1="478.5" x2="1120" y2="478.5" stroke="#E7E5E1" stroke-width="1"/>
+  <circle cx="108" cy="538" r="28" fill="#F6F5F2" stroke="#E7E5E1" stroke-width="1"/>
+  <text class="i" x="108" y="546" text-anchor="middle">KK</text>
+  <text class="n" x="152" y="530">Kittiphon Kamnuan</text>
+  <text class="m" x="152" y="566">Dec 9, 2026 · 19 min read</text>
+  <text class="m" x="1120" y="566" text-anchor="end">kuzop.com</text>
+</svg>
