@@ -154,6 +154,13 @@ impl StoryStore {
         self.snapshot().get(id).cloned()
     }
 
+    /// All known story ids, sorted.
+    pub fn ids(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.snapshot().keys().cloned().collect();
+        v.sort();
+        v
+    }
+
     pub fn len(&self) -> usize {
         self.snapshot().len()
     }

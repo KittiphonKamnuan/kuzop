@@ -132,3 +132,11 @@ scripts/sync.sh --no-push --no-publish   # ทดสอบบน clone ทิ้
 - log อยู่ที่ `/mnt/nvme_data/kuzop-deploy/logs/sync.log`
 - exit code: 0 สำเร็จ/ไม่มีอะไรเปลี่ยน, 1 error ไม่คาดคิด, 2 argument ผิด, 3 มี sync อื่นรันอยู่, 4 เงื่อนไขก่อนรันไม่ผ่าน,
   5 importer ล้มเหลว/มีไฟล์ถูกข้าม, 6 git commit/merge/push ล้มเหลว, 7 publish ล้มเหลว
+
+## ฟีดและภาพ OG
+
+- `atom.xml` / `rss.xml` (ไทยและอังกฤษ) มีบทความล่าสุด `extra.feed_limit` เรื่อง (ค่าเริ่มต้น 10) แบบเนื้อหาเต็ม
+  เปิดในเบราว์เซอร์จะเห็นหน้าอธิบายผ่าน `static/feed.xsl` (ถ้าเบราว์เซอร์รัน XSLT) หรือ `static/feed.css` (ถ้าไม่รัน)
+- ภาพ OG ต่อบทความ (1200x630 PNG) สร้างตอน build ด้วย `tools/og/build.sh --root <site> --cache <dir>`
+  ก่อน `zola build` ไฟล์อยู่ที่ `static/og/{th,en}/<slug>-<hash>.png` และ `static/og/manifest.json` (ไม่เก็บใน git)
+  เทมเพลตคือ `design/og-template.svg` คำที่ห้ามตัดบรรทัดอยู่ใน `extra.og_nobreak`

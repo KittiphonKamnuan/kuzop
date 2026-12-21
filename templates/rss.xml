@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="/feed.xsl" type="text/xsl"?>
+<?xml-stylesheet href="/feed.css" type="text/css"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
 <title>{{ config.extra.site_name }}</title>
@@ -7,7 +9,8 @@
 <language>{{ lang }}</language>
 <atom:link href="{{ feed_url | safe }}" rel="self" type="application/rss+xml"/>
 <lastBuildDate>{{ last_updated | date(format="%a, %d %b %Y %H:%M:%S %z") }}</lastBuildDate>
-{%- for page in pages[:10] %}
+{%- set feed_limit = config.extra.feed_limit | default(value=10) %}
+{%- for page in pages[:feed_limit] %}
 <item>
 <title>{{ page.extra.headline or page.title }}</title>
 <link>{{ page.permalink | safe }}</link>

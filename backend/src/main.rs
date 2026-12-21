@@ -31,6 +31,25 @@ enum Command {
         #[arg(long, default_value_t = 600)]
         pause_ms: u64,
     },
+    /// Build a digest draft of new stories (not yet in a sent digest) and write
+    /// preview HTML files. Never sends email.
+    NewsletterDraft {
+        /// Also include these story ids (repeatable), e.g. for the first digest.
+        #[arg(long = "include")]
+        include: Vec<String>,
+        /// Directory for preview files (draft-<id>-th.html, draft-<id>-en.html).
+        #[arg(long, default_value = ".")]
+        out_dir: std::path::PathBuf,
+    },
+    /// Send a stored digest draft. Dry run unless --send is given AND NEWSLETTER_AUTOSEND=true.
+    NewsletterSendDraft {
+        #[arg(long)]
+        id: i64,
+        #[arg(long)]
+        send: bool,
+        #[arg(long, default_value_t = 600)]
+        pause_ms: u64,
+    },
     /// Probe GET /api/health on the local server (for container HEALTHCHECK).
     Healthcheck {
         #[arg(long, env = "HEALTHCHECK_ADDR", default_value = "127.0.0.1:8080")]
@@ -99,6 +118,12 @@ async fn main() -> ExitCode {
             send,
             pause_ms,
         } => send_newsletter(cfg, &story, !send, Duration::from_millis(pause_ms)).await,
+        Command::NewsletterDraft { include, out_dir } => {
+            newsletter_draft(cfg, &include, &out_dir).await
+        }
+        Command::NewsletterSendDraft { id, send, pause_ms } => {
+            newsletter_send_draft(cfg, id, !send, Duration::from_millis(pause_ms)).await
+        }
         Command::Healthcheck { .. } => Ok(()),
     };
     match result {
@@ -201,6 +226,79 @@ async fn send_newsletter(
     if s.dry_run {
         println!(
             "DRY RUN: would email {} confirmed subscribers (th: {}, en: {}). Re-run with --send to send.",
+            s.recipients, s.th, s.en
+        );
+    } else {
+        println!(
+            "sent: {}, failed: {}, of {} recipients",
+            s.sent, s.failed, s.recipients
+        );
+        if s.failed > 0 {
+            return Err(format!(
+                "{} emails failed; re-run to retry only those",
+                s.failed
+            ));
+        }
+    }
+    Ok(())
+}
+
+async fn newsletter_draft(
+    cfg: Config,
+    include: &[String],
+    out_dir: &std::path::Path,
+) -> Result<(), String> {
+    let stories = StoryStore::load(&cfg.stories_file)?;
+    let pool = connect_and_migrate(&cfg).await?;
+    let Some(d) = newsletter::create_digest_draft(&pool, &cfg, &stories, include).await? else {
+        println!("No new stories since the last sent digest; no draft created.");
+        return Ok(());
+    };
+    let draft = db::get_draft(&pool, d.id)
+        .await
+        .map_err(|e| format!("database error: {e}"))?
+        .ok_or("draft vanished")?;
+    println!(
+        "Draft {} created: {} stories (th: {}, en: {}): {}",
+        d.id,
+        d.story_ids.len(),
+        d.th_stories,
+        d.en_stories,
+        d.story_ids.join(", ")
+    );
+    for lang in ["th", "en"] {
+        match newsletter::preview_html(&cfg, &draft, lang) {
+            Some(html) => {
+                let path = out_dir.join(format!("draft-{}-{lang}.html", d.id));
+                std::fs::write(&path, html)
+                    .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+                println!("[{lang}] preview: {}", path.display());
+            }
+            None => {
+                println!("[{lang}] no stories in this language; {lang} subscribers are skipped")
+            }
+        }
+    }
+    println!(
+        "Nothing was sent. Review the previews, then: kuzop-api newsletter-send-draft --id {}",
+        d.id
+    );
+    Ok(())
+}
+
+async fn newsletter_send_draft(
+    cfg: Config,
+    id: i64,
+    dry_run: bool,
+    pause: Duration,
+) -> Result<(), String> {
+    let mailer = Mailer::from_config(&cfg)?;
+    let pool = connect_and_migrate(&cfg).await?;
+    let s = newsletter::send_draft(&pool, &cfg, &mailer, id, dry_run, pause).await?;
+    if s.dry_run {
+        println!(
+            "DRY RUN: draft {id} would go to {} confirmed subscribers (th: {}, en: {}). \
+             Sending needs --send and NEWSLETTER_AUTOSEND=true.",
             s.recipients, s.th, s.en
         );
     } else {

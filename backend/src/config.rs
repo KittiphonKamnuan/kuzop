@@ -22,6 +22,8 @@ pub struct Config {
     pub trusted_proxies: Vec<IpNet>,
     pub allowed_origins: Vec<String>,
     pub log_json: bool,
+    /// Kill switch for real newsletter sending. Default false: send commands only dry-run.
+    pub newsletter_autosend: bool,
 }
 
 impl std::fmt::Debug for Config {
@@ -41,6 +43,7 @@ impl std::fmt::Debug for Config {
             .field("trusted_proxies", &self.trusted_proxies)
             .field("allowed_origins", &self.allowed_origins)
             .field("log_json", &self.log_json)
+            .field("newsletter_autosend", &self.newsletter_autosend)
             .finish()
     }
 }
@@ -131,6 +134,15 @@ impl Config {
             Some("json") | Some("JSON")
         );
 
+        let newsletter_autosend = match non_empty(lookup("NEWSLETTER_AUTOSEND"))
+            .map(|v| v.to_ascii_lowercase())
+            .as_deref()
+        {
+            None | Some("false") | Some("0") | Some("no") => false,
+            Some("true") | Some("1") | Some("yes") => true,
+            Some(other) => return Err(format!("NEWSLETTER_AUTOSEND: invalid boolean '{other}'")),
+        };
+
         Ok(Self {
             database_url,
             bind_addr,
@@ -143,6 +155,7 @@ impl Config {
             trusted_proxies,
             allowed_origins,
             log_json,
+            newsletter_autosend,
         })
     }
 }
@@ -201,6 +214,7 @@ mod tests {
             vec!["https://kuzop.com", "http://127.0.0.1"]
         );
         assert!(!c.log_json);
+        assert!(!c.newsletter_autosend);
         assert!(!format!("{c:?}").contains("0123456789abcdef"));
     }
 
@@ -210,10 +224,12 @@ mod tests {
         v.push(("RESEND_API_KEY_FILE", "/run/secrets/resend"));
         v.push(("TRUSTED_PROXY", "172.16.0.0/12, 127.0.0.1"));
         v.push(("LOG_FORMAT", "json"));
+        v.push(("NEWSLETTER_AUTOSEND", "true"));
         let c = cfg(&v).unwrap();
         assert_eq!(c.resend_api_key.as_deref(), Some("re_from_file"));
         assert_eq!(c.trusted_proxies.len(), 2);
         assert!(c.log_json);
+        assert!(c.newsletter_autosend);
     }
 
     #[test]
@@ -225,6 +241,9 @@ mod tests {
         let mut bad = BASE.to_vec();
         bad.push(("TRUSTED_PROXY", "not-an-ip"));
         assert!(cfg(&bad).is_err());
+        let mut bad_bool = BASE.to_vec();
+        bad_bool.push(("NEWSLETTER_AUTOSEND", "maybe"));
+        assert!(cfg(&bad_bool).is_err());
         let mut missing_file = BASE.to_vec();
         missing_file.push(("RESEND_API_KEY_FILE", "/missing"));
         assert!(cfg(&missing_file).is_err());
