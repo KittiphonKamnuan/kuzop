@@ -36,8 +36,10 @@
 
   var tb = $("[data-theme-btn]");
   function applyTheme(m) {
-    if (m === "light" || m === "dark") de.setAttribute("data-theme", m); else de.removeAttribute("data-theme");
-    de.setAttribute("data-theme-mode", m);
+    if (de.getAttribute("data-theme-mode") !== m) {
+      if (m === "light" || m === "dark") de.setAttribute("data-theme", m); else de.removeAttribute("data-theme");
+      de.setAttribute("data-theme-mode", m);
+    }
     if (tb) tb.title = tb.getAttribute("data-l-" + m) || "";
     var dark = m === "dark" || (m === "auto" && w.matchMedia("(prefers-color-scheme: dark)").matches);
     $$('meta[name="theme-color"]').forEach(function (x) {
