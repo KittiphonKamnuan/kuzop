@@ -1079,3 +1079,42 @@ Not verified:
 - Rendering with the real web fonts (wireframe uses locally installed Noto Serif Thai / system fonts, no Source Serif 4 or Plex).
 - iOS Safari, Windows, Firefox rendering; screen-reader behavior; scroll-driven animation support matrix at build time.
 - JS byte budgets are estimates for hand-written vanilla code, not measured.
+
+## 15. Home feed v2 (2026-12-21, PO request: "varied, Reddit-like, not a uniform list")
+
+Applies to `/` and `/en/` (and their `/page/N/`). Article pages are unchanged.
+
+Layout:
+- Mobile (< 1080px): one column. Intro (name + bio, bio reserves 2 lines below 728px so the font swap cannot shift it),
+  sort tabs, feed, then the sidebar boxes stacked below the feed.
+- Desktop (>= 1080px): CSS grid `minmax(0,1fr) 300px`, 56px gap, max 1192px. The feed itself is a 2-column grid
+  from 728px (`grid-auto-flow: row dense`); no JS layout.
+
+Card types (`templates/components.html` `feedcard`), chosen deterministically by position, so builds are stable:
+
+| Position (page 1) | Position (page 2+) | Type | Content |
+|---|---|---|---|
+| 0 | - | lead (full width) | 16:9 cover (720/1080 webp, the only `fetchpriority="high"` image), tag chip, title (26/28-34px), deck clamp 3 lines, meta |
+| 1-4 | 0-3 | medium (half width from 728px) | 16:9 cover (400/720 webp, lazy), chip, title, deck clamp 2, meta |
+| after 4 | - | tag clusters (full width, `--c-surface` box) | top `home_clusters` tags by count, 3 newest stories each not already shown above |
+| every 4th from 5 | every 4th from 4 | wide (full width) | text left, 3:2 thumbnail right (same as the old card) |
+| others | others | compact (half width from 728px) | chip, title, meta; no image |
+
+A story without a cover always renders as compact. Meta row: date, reading time, "TH/EN" when a twin exists,
+then views/claps from `/api/stats` (hidden until the API answers).
+
+Typography: card titles are never clamped (Thai tone marks of a hidden line paint into the last visible line,
+QA D2). Decks are clamped with `-webkit-line-clamp` plus `max-height: lines x line-height`, and no padding.
+
+Sort tabs: "ล่าสุด / ยอดนิยม" ("Latest / Popular"), `role="tablist"`. Latest is the server-rendered feed and works
+without JS. Popular stays hidden until `/api/stats` answers; on click, site.js loads `/stories.json`, fetches stats
+for every story in the page language (chunks of 50), ranks by `views + 5 x claps`, and renders the top 20 as a
+numbered list. Any failure returns to Latest and hides the tab. Pagination ("Newer / Older") is plain links.
+
+Sidebar: About kuzop (text + Medium, RSS, all stories, other language), Popular tags (top 12 by count, fixed
+2-column grid cells so a font swap cannot reflow them), Quick reads (reading time <= `home_quick_max` minutes, up
+to 6; hidden when none, e.g. EN today), newsletter (hidden until the API answers). EN page 1 keeps "More in Thai"
+(compact cards, `lang="th"`) below the feed.
+
+Config (`config.toml [extra]`): `home_quick_max`, `home_clusters`; stories per page: `paginate_by` in
+`content/_index*.md` (18).
