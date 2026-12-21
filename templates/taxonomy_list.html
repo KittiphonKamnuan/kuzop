@@ -1,0 +1,28 @@
+{%- set doc_title | trim %}{{ trans(key="all_tags", lang=lang) }} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc | trim %}{{ trans(key="all_tags", lang=lang) }} | {{ config.extra.site_name }}{% endset -%}
+{% include "partials/head.html" %}
+
+<link rel="canonical" href="{{ current_url }}">
+<link rel="alternate" hreflang="th" href="{{ config.base_url }}/tags/">
+<link rel="alternate" hreflang="en" href="{{ config.base_url }}/en/tags/">
+<link rel="alternate" hreflang="x-default" href="{{ config.base_url }}/tags/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ trans(key="all_tags", lang=lang) }} | {{ config.extra.site_name }}">
+<meta property="og:url" content="{{ current_url }}">
+<meta property="og:image" content="{{ config.base_url }}/og-default.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="{{ doc_desc }}">
+<meta name="twitter:image" content="{{ config.base_url }}/og-default.png">
+
+{% include "partials/top.html" %}
+
+<div class="wrap">
+<header class="page-head"><h1>{{ trans(key="all_tags", lang=lang) }}</h1><p>{{ terms | length }}</p></header>
+<ul class="tags tag-cloud">
+{%- for t in terms | sort(attribute="name") %}
+<li><a class="tag" href="{{ t.path }}" rel="tag">{{ config.extra.tag_names?[t.name] or t.name }}<small>{{ t.page_count }}</small></a></li>
+{%- endfor %}
+</ul>
+</div>
+
+{% include "partials/foot.html" %}

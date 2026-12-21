@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>kuzop wireframe v1</title>
+<style>
+/* Wireframe only. Uses locally installed fonts (no web fonts, no scripts).
+   Real site uses Source Serif 4 + Noto Serif Thai + IBM Plex Sans Thai per DESIGN.md. */
+:root{
+  color-scheme:light;
+  --c-bg:#FFFFFF;--c-surface:#F6F5F2;--c-text:#222120;--c-text-muted:#6B6863;--c-border:#E7E5E1;
+  --c-control:#8C8984;--c-accent:#B4441C;--c-link-line:#B9B6B0;--c-selection:#FBE3D6;
+  --font-serif:"Source Serif 4","Noto Serif Thai",Georgia,Cambria,"Times New Roman","Thonburi","Leelawadee UI",serif;
+  --font-sans:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai","Thonburi","Leelawadee UI",sans-serif;
+  --font-mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono","Noto Sans Thai",monospace;
+  --fs-body:18px;--lh-body:1.56;--fs-title:32px;--lh-title:1.19;--fs-deck:20px;--lh-deck:1.3;
+  --fs-h3:20px;--lh-h3:1.25;--fs-card-title:18px;--lh-card-title:1.3;--fs-card-deck:15px;--lh-card-deck:1.45;
+  --fs-code:14px;--lh-code:1.6;--ls-body:-0.003em;--ls-title:-0.011em;--ls-head:-0.016em;
+  --flow-p:24px;--flow-h3:40px;--flow-after-h:8px;--flow-figure:32px;
+  --measure:680px;--gutter:24px;--thumb-w:80px;--thumb-h:54px;
+  --shadow-pop:0 2px 4px rgb(0 0 0 / .06),0 8px 24px rgb(0 0 0 / .12);
+}
+@media (min-width:728px){:root{--fs-body:20px;--lh-body:1.6;--fs-title:42px;--lh-title:1.24;--fs-deck:22px;--lh-deck:1.27;
+  --fs-h3:24px;--fs-card-title:20px;--lh-card-title:1.25;--fs-card-deck:16px;--lh-card-deck:1.5;--fs-code:15px;
+  --flow-p:32px;--flow-h3:48px;--flow-after-h:12px;--flow-figure:40px}}
+@media (max-width:359px){:root{--gutter:20px}}
+@media (min-width:552px){:root{--thumb-w:112px;--thumb-h:75px}}
+@media (min-width:1080px){:root{--thumb-w:160px;--thumb-h:107px}}
+:lang(th){--lh-body:1.8;--lh-title:1.35;--lh-deck:1.5;--lh-h3:1.45;--lh-card-title:1.45;--lh-card-deck:1.65;--lh-code:1.7;
+  --ls-body:0;--ls-title:0;--ls-head:0;font-synthesis-style:none;text-underline-offset:.3em}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --c-bg:#141312;--c-surface:#1E1D1B;--c-text:#E9E6E0;--c-text-muted:#A6A29B;--c-border:#34322F;--c-control:#77736D;
+  --c-accent:#F0895F;--c-link-line:#6A6660;--c-selection:#5A2C1A}}
+/* manual toggle demo without JS */
+html:has(#theme-dark:checked){color-scheme:dark;
+  --c-bg:#141312;--c-surface:#1E1D1B;--c-text:#E9E6E0;--c-text-muted:#A6A29B;--c-border:#34322F;--c-control:#77736D;
+  --c-accent:#F0895F;--c-link-line:#6A6660;--c-selection:#5A2C1A}
+html:has(#theme-light:checked){color-scheme:light;
+  --c-bg:#FFFFFF;--c-surface:#F6F5F2;--c-text:#222120;--c-text-muted:#6B6863;--c-border:#E7E5E1;--c-control:#8C8984;
+  --c-accent:#B4441C;--c-link-line:#B9B6B0;--c-selection:#FBE3D6}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--c-bg);color:var(--c-text);font-family:var(--font-serif);
+  overflow-wrap:break-word;word-break:normal;line-break:auto;-webkit-font-smoothing:antialiased}
+::selection{background:var(--c-selection)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.theme-radio{position:absolute;opacity:0;pointer-events:none}
+
+/* wireframe annotation bars (not part of the design) */
+.wf-label{font:600 12px/1.4 var(--font-mono);letter-spacing:.04em;background:repeating-linear-gradient(45deg,var(--c-surface) 0 8px,var(--c-bg) 8px 16px);
+  color:var(--c-text-muted);border-block:1px dashed var(--c-control);padding:10px var(--gutter);margin:0}
+.wf-note{font:12px/1.5 var(--font-mono);color:var(--c-text-muted)}
+
+/* progress bar: CSS scroll-driven, whole page in the wireframe */
+.progress{position:fixed;top:0;left:0;height:3px;width:100%;background:var(--c-accent);transform:scaleX(0);transform-origin:0 50%;z-index:20}
+@supports (animation-timeline:scroll()){.progress{animation:grow linear both;animation-timeline:scroll(root)}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* header */
+.site-header{height:56px;border-bottom:1px solid var(--c-border)}
+.site-header .in{max-width:1192px;margin:0 auto;height:100%;padding:0 var(--gutter);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.wordmark{font-family:var(--font-sans);font-weight:600;font-size:22px;letter-spacing:-.03em;line-height:1;text-decoration:none;color:var(--c-text)}
+.wordmark-dot{display:inline-block;width:.22em;height:.22em;margin-left:.06em;background:var(--c-accent);border-radius:1px}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.icon-btn{width:40px;height:40px;display:inline-grid;place-items:center;border:0;background:none;color:var(--c-text-muted);border-radius:4px;cursor:pointer}
+.icon-btn:hover{color:var(--c-text)}
+.icon-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5}
+.kbd{font:13px/1 var(--font-mono);color:var(--c-text-muted);border:1px solid var(--c-border);border-radius:4px;padding:3px 5px;display:none}
+@media (min-width:1080px){.kbd{display:inline-block}}
+.lang{display:inline-flex;height:32px;padding:2px;border:1px solid var(--c-control);border-radius:999px}
+.lang a{min-width:40px;display:grid;place-items:center;padding:0 10px;border-radius:999px;font:600 14px/1 var(--font-sans);letter-spacing:.02em;text-decoration:none;color:var(--c-text-muted)}
+.lang a[aria-current]{background:var(--c-text);color:var(--c-bg)}
+.theme-switch{display:inline-flex;border:1px solid var(--c-control);border-radius:999px;height:32px;padding:2px;font:600 12px/1 var(--font-sans)}
+.theme-switch label{display:grid;place-items:center;padding:0 8px;border-radius:999px;color:var(--c-text-muted);cursor:pointer}
+#theme-auto:checked ~ * .theme-switch label[for=theme-auto],#theme-light:checked ~ * .theme-switch label[for=theme-light],#theme-dark:checked ~ * .theme-switch label[for=theme-dark]{background:var(--c-text);color:var(--c-bg)}
+
+.wrap{max-width:calc(var(--measure) + 2*var(--gutter));margin:0 auto;padding:0 var(--gutter)}
+
+/* home */
+.intro{padding:40px 0 32px;border-bottom:1px solid var(--c-border)}
+@media (min-width:728px){.intro{padding:64px 0 48px}}
+.intro h1{font:600 28px/1.35 var(--font-sans);margin:0}
+@media (min-width:728px){.intro h1{font-size:36px}}
+.intro p{margin:12px 0 0;color:var(--c-text-muted);font-size:var(--fs-body);line-height:var(--lh-body)}
+.intro .links{margin-top:16px;display:flex;gap:16px;font:14px/1.6 var(--font-sans)}
+.card{display:grid;grid-template-columns:1fr var(--thumb-w);gap:16px;padding:24px 0;border-bottom:1px solid var(--c-border)}
+.card:last-child{border-bottom:0}
+@media (min-width:552px){.card{gap:24px;padding:28px 0}}
+@media (min-width:1080px){.card{gap:48px;padding:32px 0}}
+.card h2{margin:0;font:600 var(--fs-card-title)/var(--lh-card-title) var(--font-sans);letter-spacing:var(--ls-head);text-wrap:balance;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card h2 a{text-decoration:none}
+.card h2 a:hover{text-decoration:underline 1px var(--c-link-line);text-underline-offset:.18em}
+.card .deck{display:none;margin:8px 0 0;font:400 var(--fs-card-deck)/var(--lh-card-deck) var(--font-sans);color:var(--c-text-muted);
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (min-width:552px){.card .deck{display:-webkit-box}}
+.meta{margin-top:12px;font:13px/1.6 var(--font-sans);color:var(--c-text-muted)}
+.thumb{width:var(--thumb-w);height:var(--thumb-h);border-radius:2px;background:var(--c-surface);border:1px dashed var(--c-control);
+  display:grid;place-items:center;font:10px var(--font-mono);color:var(--c-text-muted)}
+
+/* article */
+.art-grid{display:block}
+@media (min-width:1232px){.art-grid{display:grid;grid-template-columns:1fr var(--measure) 1fr;column-gap:32px;padding:0 var(--gutter)}
+  .art-grid > .wrap{padding:0;grid-column:2}
+  .toc-rail{display:block!important;grid-column:1;justify-self:end;width:240px}}
+.breadcrumb ol{list-style:none;margin:0;padding:24px 0 0;display:flex;flex-wrap:wrap;align-items:center;font:13px/1.6 var(--font-sans);color:var(--c-text-muted)}
+@media (min-width:728px){.breadcrumb ol{padding-top:40px}}
+.breadcrumb li+li::before{content:"\203A";margin:0 8px;color:var(--c-control)}
+.breadcrumb a{text-decoration:none}.breadcrumb a:hover{text-decoration:underline}
+.breadcrumb [aria-current]{max-width:32ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:727px){.breadcrumb li[aria-current]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .breadcrumb li:nth-last-child(2)::after{content:none}}
+.title{margin:24px 0 0;font:600 var(--fs-title)/var(--lh-title) var(--font-sans);letter-spacing:var(--ls-title);text-wrap:balance}
+.deck-lg{margin:8px 0 0;font:400 var(--fs-deck)/var(--lh-deck) var(--font-sans);color:var(--c-text-muted)}
+@media (min-width:728px){.deck-lg{margin-top:12px}}
+.deck-lg em{font-style:normal}
+.byline{display:flex;align-items:center;gap:12px;margin-top:24px}
+@media (min-width:728px){.byline{margin-top:32px}}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--c-surface);border:1px solid var(--c-border);display:grid;place-items:center;font:600 16px var(--font-sans)}
+.byline .name{font:500 15px/1.4 var(--font-sans)}
+.byline .meta{margin-top:2px}
+.actions{margin-top:24px;height:48px;border-block:1px solid var(--c-border);display:flex;align-items:center;justify-content:space-between}
+@media (min-width:728px){.actions{margin-top:32px}}
+.actions .twin{font:14px/1 var(--font-sans);color:var(--c-text-muted);text-decoration:none}
+.actions .twin:hover{text-decoration:underline}
+.notice{margin:16px 0 0;font:13px/1.6 var(--font-sans);color:var(--c-text-muted)}
+.notice a{text-decoration:underline 1px var(--c-link-line);text-underline-offset:.3em}
+.toc{margin-top:24px;border-block:1px solid var(--c-border);font-family:var(--font-sans)}
+.toc summary{min-height:44px;display:flex;align-items:center;font:600 14px/1 var(--font-sans);cursor:pointer}
+.toc ol,.toc-rail ol{list-style:none;margin:0;padding:0 0 12px;max-height:60vh;overflow:auto}
+.toc li a,.toc-rail li a{display:block;padding:4px 0 4px 12px;border-left:2px solid transparent;text-decoration:none;color:var(--c-text-muted);font-size:15px;line-height:1.6}
+.toc-rail li a{font-size:13.5px}
+.toc li a[aria-current],.toc-rail li a[aria-current]{color:var(--c-text);font-weight:600;border-left-color:var(--c-accent)}
+@media (min-width:1232px){.toc{display:none}}
+.toc-rail{display:none;position:sticky;top:32px;align-self:start;margin-top:520px;max-height:calc(100vh - 64px);overflow:auto;font-family:var(--font-sans)}
+.toc-rail .lbl{font:600 12px/1 var(--font-sans);color:var(--c-text-muted);margin-bottom:12px}
+
+.prose{margin-top:32px;font-size:var(--fs-body);line-height:var(--lh-body);letter-spacing:var(--ls-body)}
+@media (min-width:728px){.prose{margin-top:40px}}
+.prose>*{margin:0}
+.prose>*+*{margin-top:var(--flow-p)}
+.prose p{text-wrap:pretty}
+.prose li{overflow-wrap:anywhere}
+.prose a{text-decoration:underline 1px var(--c-link-line);text-underline-offset:.18em}
+.prose:lang(th) a{text-underline-offset:.3em}
+.prose a:hover{color:var(--c-accent);text-decoration-color:var(--c-accent)}
+.prose h3{font:600 var(--fs-h3)/var(--lh-h3) var(--font-sans);letter-spacing:var(--ls-head);text-wrap:balance;scroll-margin-top:24px}
+.prose>*+h3{margin-top:var(--flow-h3)}
+.prose>h3+*{margin-top:var(--flow-after-h)}
+.prose ul,.prose ol{padding-left:28px}
+@media (min-width:728px){.prose ul,.prose ol{padding-left:30px}}
+.prose li+li{margin-top:12px}
+@media (min-width:728px){.prose li+li{margin-top:14px}}
+.prose figure{margin-block:var(--flow-figure)}
+.prose>figure+*{margin-top:var(--flow-figure)}
+.ph{aspect-ratio:1024/576;background:var(--c-surface);border:1px dashed var(--c-control);display:grid;place-items:center;font:12px var(--font-mono);color:var(--c-text-muted);
+  margin-inline:calc(-1*var(--gutter))}
+@media (min-width:728px){.ph{margin-inline:0}}
+figcaption{margin-top:12px;text-align:center;font:14px/1.6 var(--font-sans);color:var(--c-text-muted)}
+.prose pre{position:relative;background:var(--c-surface);font:var(--fs-code)/var(--lh-code) var(--font-mono);padding:16px 24px;
+  margin-inline:calc(-1*var(--gutter));white-space:pre;overflow-x:auto;tab-size:2}
+@media (min-width:728px){.prose pre{margin-inline:0;border-radius:4px;padding:20px 24px}}
+.pre-wrap{position:relative;display:flex;flex-direction:column-reverse;margin-inline:calc(-1*var(--gutter))}
+@media (min-width:728px){.pre-wrap{margin-inline:0}}
+.prose .pre-wrap pre{margin:0;border-radius:0 0 4px 4px}
+.pre-wrap::before{content:"";display:none}
+.copy{align-self:stretch;height:36px;margin:0;padding:0 4px 0 0;background:var(--c-surface);border:0;border-bottom:1px solid var(--c-border);
+  display:flex;justify-content:flex-end;align-items:center;font:600 13px/1 var(--font-sans);color:var(--c-text-muted)}
+@media (min-width:728px){.copy{border-radius:4px 4px 0 0}}
+.copy button{font:inherit;color:inherit;cursor:pointer;height:28px;display:grid;place-items:center;padding:0 10px;background:var(--c-bg);border:1px solid var(--c-control);border-radius:4px}
+.prose blockquote{border-left:3px solid var(--c-text);padding-left:20px}
+@media (min-width:728px){.prose blockquote{padding-left:23px;margin-left:-26px}}
+.prose hr{border:0;text-align:center;margin:48px auto}
+.prose hr::before{content:"\2022\2002\2022\2002\2022";font-size:20px;color:var(--c-text-muted)}
+
+.end{margin-top:64px;margin-bottom:48px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font:13px/1 var(--font-sans);background:var(--c-surface);border-radius:999px;padding:6px 12px;text-decoration:none}
+.end .notice{border-top:1px solid var(--c-border);padding:24px 0;margin-top:24px;font-size:14px}
+.twin-card{display:block;border:1px solid var(--c-border);border-radius:4px;padding:20px 24px;text-decoration:none}
+.twin-card small{display:block;font:14px/1.5 var(--font-sans);color:var(--c-text-muted)}
+.twin-card span{display:block;margin-top:4px;font:600 18px/1.35 var(--font-sans)}
+.prevnext{display:grid;gap:24px;margin-top:32px}
+@media (min-width:728px){.prevnext{grid-template-columns:1fr 1fr}}
+.prevnext a{text-decoration:none}
+.prevnext small{display:block;font:13px/1.5 var(--font-sans);color:var(--c-text-muted)}
+.prevnext span{display:block;font:600 16px/1.45 var(--font-sans);margin-top:4px}
+
+.site-footer{margin-top:64px;border-top:1px solid var(--c-border)}
+@media (min-width:728px){.site-footer{margin-top:96px}}
+.site-footer .in{max-width:1192px;margin:0 auto;padding:32px var(--gutter);display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;font:13px/1.6 var(--font-sans);color:var(--c-text-muted)}
+.site-footer nav{display:flex;gap:16px}
+.site-footer a{text-decoration:none}.site-footer a:hover{text-decoration:underline}
+
+/* search modal mock (static) */
+.search-demo{max-width:640px;margin:32px auto;border-radius:8px;background:var(--c-bg);box-shadow:var(--shadow-pop);border:1px solid var(--c-border);overflow:hidden;font-family:var(--font-sans)}
+.search-demo .row{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--c-border)}
+.search-demo input{flex:1;border:0;background:none;font:18px var(--font-sans);color:var(--c-text);outline:none}
+.res{padding:12px 16px}
+.res.active{background:var(--c-surface)}
+.res b{display:block;font:600 16px/1.45 var(--font-sans)}
+.res p{margin:4px 0 0;font:15px/1.8 var(--font-serif);color:var(--c-text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.res mark{background:var(--c-selection);color:inherit}
+.res .sub{display:block;margin:6px 0 0 16px;font:14px/1.5 var(--font-sans);color:var(--c-text-muted)}
+
+/* OG mock: 1200x630 scaled */
+.og-box{max-width:600px;margin:32px auto;aspect-ratio:1200/630;container-type:inline-size}
+.og{position:relative;width:100%;height:100%;background:#FFFFFF;color:#222120;border:1px solid #E7E5E1;font-family:var(--font-sans);overflow:hidden}
+.og::before{content:"";position:absolute;inset:0 auto 0 0;width:1cqw;background:#B4441C}
+.og .wm{position:absolute;left:6.667cqw;top:5.333cqw;font-weight:600;font-size:3.333cqw;letter-spacing:-.1cqw}
+.og .wm i{display:inline-block;width:.75cqw;height:.75cqw;background:#F0895F;margin-left:.3cqw}
+.og .t{position:absolute;left:6.667cqw;right:6.667cqw;top:14cqw;font-weight:600;font-size:5cqw;line-height:1.45}
+.og .b{position:absolute;left:6.667cqw;bottom:5.333cqw;display:flex;align-items:center;gap:1.333cqw;font-size:2.333cqw}
+.og .b .av{width:4.667cqw;height:4.667cqw;border-radius:50%;background:#F6F5F2;display:grid;place-items:center;font-weight:600;font-size:1.8cqw}
+.og .b span{color:#6B6863}
+.og .u{position:absolute;right:6.667cqw;bottom:5.333cqw;font-size:2.333cqw;color:#6B6863}
+
+.nf{max-width:480px;margin:64px auto;text-align:center;padding:0 var(--gutter)}
+.nf .big{font:400 72px/1 var(--font-serif);color:var(--c-text-muted)}
+@media (min-width:728px){.nf .big{font-size:96px}}
+.nf .th{font:600 24px/1.45 var(--font-sans);margin:24px 0 0}
+.nf .en{font:600 20px/1.3 var(--font-sans);color:var(--c-text-muted);margin:4px 0 0}
+.nf .links{margin-top:24px;display:flex;gap:24px;justify-content:center;font:16px var(--font-sans)}
+</style>
+</head>
+<body>
+<input class="theme-radio" type="radio" name="theme" id="theme-auto" checked>
+<input class="theme-radio" type="radio" name="theme" id="theme-light">
+<input class="theme-radio" type="radio" name="theme" id="theme-dark">
+<div class="page">
+<div class="progress" aria-hidden="true"></div>
+
+<p class="wf-label">WIREFRAME v1 / kuzop.com / resize the window: 360-414 mobile, 728 type switch, 1232 TOC rail. Theme switch (auto/light/dark) works without JS here.</p>
+
+<header class="site-header">
+  <div class="in">
+    <a class="wordmark" href="#home" aria-label="หน้าแรก kuzop">kuzop<span class="wordmark-dot" aria-hidden="true"></span></a>
+    <div class="hdr-right">
+      <button class="icon-btn" type="button" aria-label="ค้นหา"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+      <span class="kbd">Ctrl K</span>
+      <nav class="lang" aria-label="ภาษา"><a href="#home" aria-current="true">ไทย</a><a href="#home" lang="en" hreflang="en">EN</a></nav>
+      <span class="theme-switch" role="group" aria-label="ธีม"><label for="theme-auto">A</label><label for="theme-light">L</label><label for="theme-dark">D</label></span>
+    </div>
+  </div>
+</header>
+
+<!-- ================= HOME ================= -->
+<p class="wf-label" id="home">1 / HOME (TH, "/"). Cards: deck hidden below 552px; thumbnail 80 / 112 / 160px.</p>
+<main class="wrap">
+  <section class="intro">
+    <h1>Kittiphon Kamnuan</h1>
+    <p>[placeholder bio: PO to supply, decision D6]</p>
+    <div class="links"><a href="#">Medium</a><a href="#">RSS</a><a href="#" lang="en">English</a></div>
+  </section>
+
+  <article class="card">
+    <div>
+      <h2><a href="#article">ทำไมเว็บที่ AI สร้างถึงหน้าตาเหมือนกันหมด และ developer แก้ได้ยังไง</a></h2>
+      <p class="deck">สาเหตุ ข้อถกเถียง เครื่องมือที่ developer ใช้แก้ และ workflow 7 ขั้นที่ใช้กับ coding agent ได้เลย พร้อมบอกตรง ๆ ว่าตัวเลขไหนเชื่อได้แค่ไหน</p>
+      <div class="meta">21 ธ.ค. 2026 · อ่าน 19 นาที</div>
+    </div>
+    <div class="thumb">3:2</div>
+  </article>
+  <article class="card">
+    <div>
+      <h2><a href="#article">ให้ AI เปิดแอป หา Bug แล้วแก้เอง ตอนนี้ทำได้จริงแค่ไหน: สรุป Computer Use ฉบับเช็กแหล่งที่มาแล้ว</a></h2>
+      <p class="deck">ใครคุม browser กับ desktop ได้บ้าง เบื้องหลังทำงานยังไง benchmark บอกอะไร ความเสี่ยงอยู่ตรงไหน และวิธีลองเองแบบไม่เอาเครื่องตัวเองไปเสี่ยง</p>
+      <div class="meta">21 ธ.ค. 2026 · อ่าน 20 นาที</div>
+    </div>
+    <div class="thumb">3:2</div>
+  </article>
+  <article class="card">
+    <div>
+      <h2><a href="#article">AI เจอจุดอ่อนในการเข้ารหัสที่ใช้กันทั้งอินเทอร์เน็ต แต่ไม่ยอมบอกว่าคืออะไร: นักพัฒนาควรทำอะไรตอนนี้</a></h2>
+      <p class="deck">สองเรื่องที่ถูกเล่าปนกัน ช่องโหว่ที่ hybrid key exchange ปิดให้ไม่ได้ และสิ่งที่ควรเช็กใน TLS, SSH, JWT และไลบรารีที่คุณใช้อยู่</p>
+      <div class="meta">9 ธ.ค. 2026 · อ่าน 18 นาที</div>
+    </div>
+    <div class="thumb">3:2</div>
+  </article>
+  <article class="card">
+    <div>
+      <h2><a href="#article">กู้แล้วล่มซ้ำ: เกิดอะไรขึ้นหลังบ้าน Exchange Online ตอน Microsoft 365 ล่มทั่วโลก 12–13 พ.ย.</a></h2>
+      <p class="deck">สรุปไทม์ไลน์ สาเหตุเท่าที่ Microsoft ยอมรับ ตัวเลขจากผู้วัดเครือข่ายอิสระ ผลกระทบในไทย และสิ่งที่ควรเตรียมก่อนรอบหน้า</p>
+      <div class="meta">17 พ.ย. 2026 · อ่าน 15 นาที</div>
+    </div>
+    <div class="thumb">3:2</div>
+  </article>
+  <article class="card">
+    <div>
+      <h2><a href="#article">Claude Fable 5.2 คุ้มไหม? อ่านตัวเลข ข้อจำกัด และวิธีเลือกใช้ ก่อนจ่าย $40 ต่อล้าน token</a></h2>
+      <p class="deck">สรุปสิ่งที่ Anthropic ประกาศ ตั้งแต่ benchmark ราคา ระบบความปลอดภัย ไปจนถึงเรื่องที่ตัวเลขยังไม่ได้บอกเรา</p>
+      <div class="meta">11 พ.ย. 2026 · อ่าน 13 นาที</div>
+    </div>
+    <div class="thumb">3:2</div>
+  </article>
+  <p class="wf-note">Read times on cards are placeholders; real values come from F1 at build time.</p>
+</main>
+
+<!-- ================= ARTICLE ================= -->
+<p class="wf-label" id="article">2 / ARTICLE (TH). Breadcrumb, title, deck (from first p&gt;em), byline, action bar, Medium notice, TOC (disclosure below 1232px, rail at 1232px+), body.</p>
+<div class="art-grid">
+  <nav class="toc-rail" aria-label="สารบัญ">
+    <div class="lbl">สารบัญ</div>
+    <ol>
+      <li><a href="#s1" aria-current="location">สรุปสำหรับคนรีบ</a></li>
+      <li><a href="#s2">ไทม์ไลน์: หลายเรื่องเกิดในเวลาไล่เลี่ยกัน</a></li>
+      <li><a href="#">เรื่องแรก: เปเปอร์ lattice ของ Anthropic</a></li>
+      <li><a href="#">เปเปอร์อ้างอะไร</a></li>
+      <li><a href="#">ทำไม ML-KEM ยังไม่พัง</a></li>
+      <li><a href="#">คำถามที่ยังเปิดอยู่</a></li>
+      <li><a href="#">เรื่องที่สอง: จุดอ่อนที่ไม่มีใครบอกว่าคืออะไร</a></li>
+      <li><a href="#">แถลงการณ์ร่วมพูดอะไรจริง ๆ</a></li>
+      <li><a href="#">เบาะแสจาก advisory ของ&nbsp;NSA</a></li>
+      <li><a href="#">มุมที่ไม่เห็นด้วย</a></li>
+      <li><a href="#">ข่าว OpenAI ห้ามพนักงานใช้ AI กับโจทย์&nbsp;crypto</a></li>
+      <li><a href="#">คนในวงการว่าอย่างไร</a></li>
+      <li><a href="#">TLS</a></li>
+      <li><a href="#">SSH</a></li>
+      <li><a href="#">JWT</a></li>
+      <li><a href="#">อ้างอิง</a></li>
+    </ol>
+  </nav>
+  <main class="wrap">
+    <nav class="breadcrumb" aria-label="เส้นทาง">
+      <ol>
+        <li><a href="#home">หน้าแรก</a></li>
+        <li><a href="#">Cybersecurity</a></li>
+        <li aria-current="page"><span>AI เจอจุดอ่อนในการเข้ารหัสที่ใช้กันทั้งอินเทอร์เน็ต แต่ไม่ยอมบอกว่าคืออะไร: นักพัฒนาควรทำอะไรตอนนี้</span></li>
+      </ol>
+    </nav>
+    <h1 class="title">AI เจอจุดอ่อนในการเข้ารหัสที่ใช้กันทั้งอินเทอร์เน็ต แต่ไม่ยอมบอกว่าคืออะไร: นักพัฒนาควรทำอะไรตอนนี้</h1>
+    <p class="deck-lg"><em>สองเรื่องที่ถูกเล่าปนกัน ช่องโหว่ที่ hybrid key exchange ปิดให้ไม่ได้ และสิ่งที่ควรเช็กใน TLS, SSH, JWT และไลบรารีที่คุณใช้อยู่</em></p>
+    <div class="byline">
+      <div class="avatar" aria-hidden="true">KK</div>
+      <div>
+        <div class="name">Kittiphon Kamnuan</div>
+        <div class="meta">อ่าน 18 นาที · <time datetime="2026-12-09">9 ธ.ค. 2026</time></div>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="twin" href="#en" lang="en" hreflang="en">Read in English</a>
+      <span>
+        <button class="icon-btn" type="button" aria-label="ขนาดตัวอักษร" style="font:600 15px var(--font-serif)">Aa</button>
+        <button class="icon-btn" type="button" aria-label="คัดลอกลิงก์"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+      </span>
+    </div>
+    <p class="notice">เผยแพร่ครั้งแรกบน <a href="#">Medium</a></p>
+    <details class="toc">
+      <summary>สารบัญ (33)</summary>
+      <ol>
+        <li><a href="#s1" aria-current="location">สรุปสำหรับคนรีบ</a></li>
+        <li><a href="#s2">ไทม์ไลน์: หลายเรื่องเกิดในเวลาไล่เลี่ยกัน</a></li>
+        <li><a href="#">เรื่องแรก: เปเปอร์ lattice ของ Anthropic</a></li>
+        <li><a href="#">เปเปอร์อ้างอะไร</a></li>
+        <li><a href="#">ทำไม ML-KEM ยังไม่พัง</a></li>
+        <li><a href="#">...</a></li>
+      </ol>
+    </details>
+
+    <div class="prose" lang="th">
+      <figure><div class="ph">hero figure 1024 x H (eager, fetchpriority=high)</div></figure>
+      <p>วันที่ 5 ธันวาคม 2026 Anthropic กับ OpenAI ซึ่งเป็นคู่แข่งกันตรง ๆ ออกแถลงการณ์ร่วมกันหนึ่งฉบับ ใจความคือโมเดลที่ยังไม่เปิดตัวของทั้งสองบริษัทต่างคนต่างไปเจอจุดอ่อนในคณิตศาสตร์ของการเข้ารหัสบางส่วนที่ปกป้องอินเทอร์เน็ตอยู่ทุกวันนี้ ทั้งคู่รายงานเรื่องนี้กับรัฐบาลสหรัฐฯ ไปแล้ว และเขียนไว้ชัดว่า “not publishing our methods or exact discovery timelines”</p>
+      <p>สิ่งที่แถลงการณ์ไม่ได้บอกคือ <strong>อัลกอริทึมไหนโดนบ้าง</strong></p>
+      <p>ก่อนหน้านั้นไม่กี่วัน NSA เพิ่งแนะนำให้ย้ายไปใช้ post-quantum cryptography (PQC) “ทันที” ส่วน Anthropic ก็เพิ่งปล่อยเปเปอร์ที่อธิบายวิธีโจมตีด้วยควอนตัมคอมพิวเตอร์ต่อ lattice ซึ่งเป็นคณิตศาสตร์เบื้องหลัง ML-KEM และ ML-DSA มาตรฐาน PQC ของ NIST พอข่าวทั้งหมดนี้ออกมาในสัปดาห์เดียวกัน คนก็เอามาเล่าปนกันจนมั่ว บางคนสรุปว่า AI ทำลาย RSA ได้แล้ว บางคนบอกว่า PQC พัง ซึ่งจากหลักฐานที่มีตอนนี้ ไม่ถูกทั้งคู่</p>
+      <p>บทความนี้จะพยายามแยกให้ออกว่าอะไรยืนยันจากแหล่งต้นทางแล้ว อะไรเป็นข่าวที่สื่อรายงาน และอะไรยังเป็นการเดา แล้วปิดท้ายด้วยสิ่งที่นักพัฒนาอย่างเราทำได้เลยกับ TLS, SSH, JWT และไลบรารีในแต่ละภาษา</p>
+      <h3 id="s1">สรุปสำหรับคนรีบ</h3>
+      <ul><li><strong>มีสองเรื่องที่ไม่เกี่ยวกัน</strong> เปเปอร์ lattice ของ Anthropic (30 พ.ย.) เป็นงานที่เปิดเผยทั้งหมด ส่วนจุดอ่อนที่ไม่เปิดเผย (แถลงการณ์ 5 ธ.ค.) เป็นอีกเรื่องหนึ่ง แถลงการณ์ร่วมเขียนไว้เองว่าสองเรื่องนี้ไม่เกี่ยวกัน</li><li><strong>ML-KEM และ ML-DSA ยังไม่พัง</strong> CIRG, NIST, Cloudflare และ Trail of Bits ประเมินตรงกันว่าการโจมตีในเปเปอร์ต้องใช้ทรัพยากรมากเกินกว่าจะทำได้จริง ข้อแนะนำคือย้ายไป PQC ต่อ ไม่ต้องหยุด</li><li><strong>ยังไม่มีแหล่งทางการบอกว่าอัลกอริทึมไหนโดน</strong> Financial Times รายงานว่า RSA-2048 ไม่โดน ส่วนผู้เชี่ยวชาญบางคนอ่าน advisory ของ NSA แล้วตีความว่าน่าจะเป็น elliptic curve ขนาด 256 บิต เช่น P-256, X25519, Ed25519 แต่ข้อนี้ยังเป็นการอนุมาน</li><li><strong>AI หาบั๊กจริงได้แล้ว</strong> ตัวอย่างล่าสุดคือ CVE-2026–97631 ช่องโหว่ RCE ใน EDK II PXE driver ที่รันได้ก่อน Secure Boot จะเริ่มตรวจอะไร โมเดลของ Anthropic กับทีมของ Google เจอแยกกัน</li><li><strong>สิ่งที่ทำได้ตอนนี้</strong> เช็กว่า TLS และ SSH ใช้ hybrid key exchange แล้วหรือยัง (หลายตัวเป็น default แล้ว) ทำ inventory การใช้ crypto โดยดูลายเซ็น ECDSA/EdDSA เป็นพิเศษ เพราะ hybrid key exchange ไม่ได้ช่วยส่วนนี้ และออกแบบให้เปลี่ยนอัลกอริทึมได้</li></ul>
+      <p>ในบทความนี้ผมแปะป้ายกำกับข้อมูลไว้สามแบบ:</p>
+      <ul><li><strong>ยืนยันแล้ว</strong> คือมีในแหล่งต้นทาง เช่น แถลงการณ์ของบริษัท เอกสารของ NIST หรือ CIRG และ security advisory</li><li><strong>สื่อรายงาน</strong> คือมาจากสื่อหรือแหล่งรอง ยังไม่มีการยืนยันจากต้นทาง</li><li><strong>คาดเดา</strong> คือการตีความของผู้เชี่ยวชาญ หรือความเห็นของผมเอง</li></ul>
+      <h3 id="s2">ไทม์ไลน์: หลายเรื่องเกิดในเวลาไล่เลี่ยกัน</h3>
+      <figure><div class="ph">figure 1024 x H (lazy; click = lightbox)</div></figure>
+      <p class="wf-note">[... body continues; jump to a later section of the same article for the code samples ...]</p>
+      <div class="pre-wrap"><pre><code>openssl s_client -connect example.com:443 -groups X25519MLKEM768</code></pre><div class="copy"><button type="button">คัดลอก</button></div></div>
+      <div class="pre-wrap"><pre><code># ตั้งลำดับใน ssh_config / sshd_config
+KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512</code></pre><div class="copy"><button type="button">คัดลอก</button></div></div>
+    </div>
+
+    <p class="wf-label" style="margin:48px calc(-1*var(--gutter)) 0">COMPONENT SAMPLES from other articles in the feed (blockquote, figcaption, long pre, hr).</p>
+    <div class="prose" lang="th">
+      <blockquote><em>ใช้ agent-browser เปิด </em><a href="#"><em>http://localhost:3000/settings</em></a><em> ติ๊ก “Email reminders” แล้ว reload ใช้ agent-browser snapshot ดูว่าค่ายังอยู่ไหม ถ้า bug เกิดจริงให้หาสาเหตุในโค้ด แก้ แล้วทำขั้นตอนเดิมซ้ำเพื่อยืนยัน จากนั้นเขียน Playwright test ใน tests/settings.spec.ts ที่จับ bug นี้ได้ และแนบ agent-browser screenshot — annotate ทั้งก่อนและหลังแก้</em></blockquote>
+      <figure><div class="ph">figure with caption</div><figcaption>ภาพประกอบสร้างด้วย ChatGPT</figcaption></figure>
+      <div class="pre-wrap"><pre><code>---
+name: Kestrel
+colors:
+  ink: "#1B1A17"
+  paper: "#F4F1EA"
+  signal: "#D9480F"   # ใช้เฉพาะ action หลัก
+typography:
+  display: { family: "Fraunces", weight: 800 }
+  body: { family: "IBM Plex Sans", weight: 400 }
+  mono: { family: "IBM Plex Mono" }
+rounded: { sm: 2px, md: 4px }
+spacing: { unit: 8px }
+---
+# Design System
+- โทนบรรณาธิการ ข้อมูลหนาแน่น ไม่ใช่ SaaS landing
+- เงาใช้เฉพาะ overlay; การ์ดใช้เส้นขอบ 1px แทน shadow
+- ห้าม gradient text, glassmorphism, emoji icons</code></pre><div class="copy"><button type="button">คัดลอก</button></div></div>
+      <hr>
+    </div>
+
+    <section class="end">
+      <div class="tags"><a class="tag" href="#">cybersecurity</a><a class="tag" href="#">cryptography</a><a class="tag" href="#">post-quantum-cryptography</a></div>
+      <p class="notice">เผยแพร่ครั้งแรกบน <a href="#">Medium</a> · 9 ธ.ค. 2026</p>
+      <a class="twin-card" href="#en" lang="en" hreflang="en"><small>Also available in English</small><span>AI Found Weaknesses in the Cryptography That Protects the Internet. Nobody Will Say Which. Here’s What Developers Should Do&nbsp;Now</span></a>
+      <div class="prevnext">
+        <a href="#"><small>ก่อนหน้า</small><span>กู้แล้วล่มซ้ำ: เกิดอะไรขึ้นหลังบ้าน Exchange Online ตอน Microsoft 365 ล่มทั่วโลก 12–13 พ.ย.</span></a>
+        <a href="#"><small>ถัดไป</small><span>ให้ AI เปิดแอป หา Bug แล้วแก้เอง ตอนนี้ทำได้จริงแค่ไหน: สรุป Computer Use ฉบับเช็กแหล่งที่มาแล้ว</span></a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= EN HEADER SAMPLE ================= -->
+<p class="wf-label" id="en">3 / ARTICLE HEADER (EN, "/en/..."): Latin metrics, title from body h3 (see DESIGN.md 0, open question).</p>
+<div class="wrap" lang="en">
+  <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="#">Home</a></li><li><a href="#">Cybersecurity</a></li><li aria-current="page"><span>AI Found Weaknesses in the Cryptography That Protects the Internet.</span></li></ol></nav>
+  <h1 class="title">AI Found Weaknesses in the Cryptography That Protects the Internet. Nobody Will Say Which. Here’s What Developers Should Do&nbsp;Now</h1>
+  <p class="deck-lg"><em>Two stories that got mixed up, the gap hybrid key exchange can’t close, and what to check in your TLS, SSH, JWT and libraries</em></p>
+  <div class="byline"><div class="avatar" aria-hidden="true">KK</div><div><div class="name">Kittiphon Kamnuan</div><div class="meta">18 min read · <time datetime="2026-12-09">Dec 9, 2026</time></div></div></div>
+  <div class="actions"><a class="twin" href="#article" lang="th" hreflang="th">อ่านฉบับภาษาไทย</a><span></span></div>
+  <p class="notice">Originally published on <a href="#">Medium</a></p>
+  <div class="prose"><p>On December 5, 2026, Anthropic and OpenAI, two direct competitors, put out a joint statement. Unreleased models at each company had separately found mathematical weaknesses in some of the cryptography that protects the internet today. Both had already reported the findings to the US government, and both said plainly that they are “not publishing our methods or exact discovery timelines.”</p>
+  <p>What the statement left out: <strong>which algorithms are affected.</strong></p></div>
+</div>
+
+<!-- ================= SEARCH ================= -->
+<p class="wf-label" style="margin-top:48px">4 / SEARCH MODAL (Pagefind, static mock). Full screen on mobile, 640px dialog on desktop.</p>
+<div style="padding:0 16px">
+<div class="search-demo" role="dialog" aria-label="ค้นหา">
+  <div class="row"><svg viewBox="0 0 24 24" width="20" height="20" style="stroke:var(--c-text-muted);fill:none;stroke-width:1.5"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input value="hybrid" aria-label="ค้นหาบทความ"><span class="kbd" style="display:inline-block">Esc</span></div>
+  <div class="res active"><b>AI เจอจุดอ่อนในการเข้ารหัสที่ใช้กันทั้งอินเทอร์เน็ต แต่ไม่ยอมบอกว่าคืออะไร: นักพัฒนาควรทำอะไรตอนนี้</b><div class="meta" style="margin-top:2px">9 ธ.ค. 2026 · Cybersecurity</div><p>สองเรื่องที่ถูกเล่าปนกัน ช่องโหว่ที่ <mark>hybrid</mark> key exchange ปิดให้ไม่ได้ และสิ่งที่ควรเช็กใน TLS, SSH, JWT และไลบรารีที่คุณใช้อยู่</p><span class="sub"># เข้าใจก่อนว่า hybrid ปิดอะไร และไม่ได้ปิดอะไร</span><span class="sub"># TLS</span></div>
+  <div class="res"><b>ให้ AI เปิดแอป หา Bug แล้วแก้เอง ตอนนี้ทำได้จริงแค่ไหน: สรุป Computer Use ฉบับเช็กแหล่งที่มาแล้ว</b><div class="meta" style="margin-top:2px">21 ธ.ค. 2026</div><p class="wf-note">[excerpt with mark]</p></div>
+  <div class="res wf-note" style="color:var(--c-text-muted)">พบ 2 บทความ</div>
+</div>
+</div>
+
+<!-- ================= OG ================= -->
+<p class="wf-label" style="margin-top:48px">5 / OPEN GRAPH IMAGE 1200x630 (shown at 50%). Generated per article and language.</p>
+<div style="padding:0 16px"><div class="og-box"><div class="og" lang="th">
+  <div class="wm">kuzop<i></i></div>
+  <div class="t">AI เจอจุดอ่อนในการเข้ารหัสที่ใช้กันทั้งอินเทอร์เน็ต แต่ไม่ยอมบอกว่าคืออะไร: นักพัฒนาควรทำอะไรตอนนี้</div>
+  <div class="b"><div class="av">KK</div>Kittiphon Kamnuan<span>· 9 ธ.ค. 2026</span></div>
+  <div class="u">kuzop.com</div>
+</div></div></div>
+
+<!-- ================= 404 ================= -->
+<p class="wf-label" style="margin-top:48px">6 / 404 (bilingual).</p>
+<section class="nf">
+  <div class="big">404</div>
+  <p class="th" lang="th">ไม่พบหน้านี้</p>
+  <p class="en" lang="en">Page not found</p>
+  <div class="links"><a href="#home" lang="th">กลับหน้าแรก</a><a href="#home" lang="en">Back to home</a></div>
+</section>
+
+<footer class="site-footer">
+  <div class="in">
+    <div><a class="wordmark" style="font-size:18px" href="#home">kuzop<span class="wordmark-dot" aria-hidden="true"></span></a><div>© 2026 Kittiphon Kamnuan</div></div>
+    <nav aria-label="ลิงก์ท้ายเว็บ"><a href="#home">หน้าแรก</a><a href="#">RSS</a><a href="#">Medium</a><a href="#" lang="en">EN</a></nav>
+  </div>
+</footer>
+</div>
+</body>
+</html>
