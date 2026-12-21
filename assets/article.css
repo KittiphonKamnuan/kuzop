@@ -59,6 +59,7 @@ color:var(--c-text);box-shadow:var(--shadow-pop);font-family:var(--font-sans)}
 @media print{
 .site-header,.skip,.progress,.actions,.share,.hl-pop,.fs-pop,.resume-chip,.kbd-help,.toc,.toc-rail,.breadcrumb,.notice,.clap,.end-claps,.views,.nl,.comments,.box,.prevnext,.twin-card,.tags,
 .code-bar,.anchor,.toast,.lightbox,.sdlg,.yt-play,.site-footer{display:none!important}
+:root:not(#print){color-scheme:light;--c-bg:#fff;--c-surface:#f6f5f2;--c-text:#000;--c-text-muted:#444;--c-border:#ccc;--c-control:#888;--c-link-line:#999}
 html,body{background:#fff!important;color:#000!important}
 .art-head .title{font:600 22pt/1.25 var(--font-sans);margin:0}
 .art-head .title:lang(th){line-height:1.4}
