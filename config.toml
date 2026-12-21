@@ -103,6 +103,15 @@ comments_note = "Comments use giscus (GitHub Discussions) and load only when you
 footer_rss = "RSS"
 video = "Play video on YouTube"
 tag_prefix = "Stories tagged"
+sort_latest = "Latest"
+sort_popular = "Popular"
+sort_label = "Sort stories"
+popular_tags = "Popular tags"
+quick_reads = "Quick reads"
+about = "About kuzop"
+about_text = "Long-form notes on AI, software and technology by Kittiphon Kamnuan, in Thai and English. Originally published on Medium."
+tag_more = "More in"
+pop_empty = "Popular stories are unavailable right now."
 
 [translations]
 skip = "ข้ามไปยังเนื้อหา"
@@ -168,6 +177,15 @@ comments_note = "ความคิดเห็นใช้ giscus (GitHub Discu
 footer_rss = "RSS"
 video = "เล่นวิดีโอบน YouTube"
 tag_prefix = "บทความในแท็ก"
+sort_latest = "ล่าสุด"
+sort_popular = "ยอดนิยม"
+sort_label = "เรียงบทความ"
+popular_tags = "แท็กยอดนิยม"
+quick_reads = "อ่านจบไว"
+about = "เกี่ยวกับ kuzop"
+about_text = "บันทึกเรื่อง AI ซอฟต์แวร์ และเทคโนโลยี โดย Kittiphon Kamnuan ทั้งภาษาไทยและอังกฤษ เผยแพร่ครั้งแรกบน Medium"
+tag_more = "เพิ่มเติมใน"
+pop_empty = "ยังแสดงบทความยอดนิยมไม่ได้ในขณะนี้"
 
 [extra]
 site_name = "kuzop"
@@ -199,6 +217,10 @@ tag_names = {}
 # Responsive image widths (never upscaled past the source width).
 image_widths = [480, 720, 1024, 1360]
 image_quality = 85
+
+# Home feed: stories per page, quick-read threshold (minutes), tag clusters on page 1.
+home_quick_max = 3
+home_clusters = 2
 
 # Engagement API (same origin). Set api_enabled = false to ship no API calls at all.
 api_enabled = true
