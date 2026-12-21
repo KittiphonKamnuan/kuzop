@@ -299,12 +299,21 @@
     $("h2", help).focus();
   }
   function go(sel) { var a = $(sel); if (a) location.href = a.href; }
+  /* j / k: base = last heading at or above its own scroll-margin line (a heading parked at scroll-margin-top is
+     current), or the heading just jumped to while a smooth scroll runs or while it is still in the upper half
+     (headings near the page end cannot reach the top) */
+  var secI = -1, secT = 0;
   function section(dir) {
     if (!heads.length) return;
-    var line = 8, t = null;
-    if (dir > 0) { for (var i = 0; i < heads.length; i++) if (heads[i].getBoundingClientRect().top > line + 1) { t = heads[i]; break; } }
-    else { for (var j = heads.length - 1; j >= 0; j--) if (heads[j].getBoundingClientRect().top < -1) { t = heads[j]; break; } }
+    var base = -1, at = false, i, top = function (n) { return heads[n].getBoundingClientRect().top; };
+    for (i = 0; i < heads.length; i++) {
+      if (top(i) <= (parseFloat(getComputedStyle(heads[i]).scrollMarginTop) || 0) + 2) base = i; else break;
+    }
+    if (secI >= 0 && (Date.now() - secT < 1200 ? true : secI >= base && top(secI) > -2 && top(secI) < w.innerHeight / 2)) { base = secI; at = true; }
+    i = dir > 0 ? base + 1 : base < 0 ? -1 : at || top(base) > -2 ? base - 1 : base;
+    var t = heads[i];
     if (!t) return;
+    secI = i; secT = Date.now();
     t.setAttribute("tabindex", "-1");
     t.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
     t.focus({ preventScroll: true });
