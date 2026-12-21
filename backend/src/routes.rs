@@ -22,10 +22,13 @@ use crate::crypto;
 use crate::db;
 use crate::mailer;
 use crate::origin::is_same_origin;
+use crate::popular;
 use crate::visitor::{self, Visitor};
 
 pub const MAX_BODY_BYTES: usize = 4 * 1024;
 pub const MAX_STATS_IDS: usize = 50;
+/// Short browser cache so counts refresh quickly; stale copies may be shown while revalidating.
+pub const STATS_CACHE_CONTROL: &str = "public, max-age=10, stale-while-revalidate=60";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug)]
@@ -81,6 +84,7 @@ pub fn router(state: AppState) -> Router {
         .route("/views/{story_id}", post(post_view))
         .route("/claps/{story_id}", post(post_claps))
         .route("/stats", get(get_stats))
+        .route("/stats/popular", get(get_popular))
         .route("/newsletter/subscribe", post(subscribe))
         .route("/newsletter/confirm", get(confirm))
         .route(
@@ -178,14 +182,14 @@ async fn post_view(
         return Err(ApiError::TooManyRequests);
     }
     let story = story_from_path(&st, path)?;
-    let views = if visitor::is_bot(&v.user_agent) {
-        db::story_totals(&st.db, &story).await?.0
+    let (views, claps) = if visitor::is_bot(&v.user_agent) {
+        db::story_totals(&st.db, &story).await?
     } else {
         let day = visitor::utc_day(SystemTime::now());
         let key = visitor::view_key(&st.cfg.hash_secret, day, &v);
         db::record_view(&st.db, &story, &key).await?
     };
-    Ok(Json(json!({ "views": views })))
+    Ok(Json(json!({ "views": views, "claps": claps })))
 }
 
 #[derive(Deserialize)]
@@ -212,13 +216,18 @@ async fn post_claps(
         return Err(ApiError::BadRequest("invalid_count"));
     }
     if visitor::is_bot(&v.user_agent) {
-        let (_, claps) = db::story_totals(&st.db, &story).await?;
-        return Ok(Json(
-            json!({ "claps": claps, "mine": 0, "added": 0, "max": db::MAX_CLAPS_PER_VISITOR }),
-        ));
+        let (views, claps) = db::story_totals(&st.db, &story).await?;
+        return Ok(Json(json!({
+            "views": views,
+            "claps": claps,
+            "mine": 0,
+            "added": 0,
+            "max": db::MAX_CLAPS_PER_VISITOR,
+        })));
     }
     let r = db::add_claps(&st.db, &story, &vk, body.count as i32).await?;
     Ok(Json(json!({
+        "views": r.views,
         "claps": r.total,
         "mine": r.mine,
         "added": r.added,
@@ -269,6 +278,52 @@ async fn get_stats(
         })
         .collect();
     let mut resp = Json(out).into_response();
+    resp.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static(STATS_CACHE_CONTROL),
+    );
+    Ok(resp)
+}
+
+#[derive(Deserialize)]
+struct PopularQuery {
+    lang: Option<String>,
+    window: Option<String>,
+    limit: Option<String>,
+}
+
+async fn get_popular(
+    State(st): State<AppState>,
+    v: Visitor,
+    q: Result<Query<PopularQuery>, QueryRejection>,
+) -> ApiResult<Response> {
+    let ik = visitor::ip_key(&st.cfg.hash_secret, v.ip);
+    let vk = visitor::visitor_key(&st.cfg.hash_secret, &v);
+    if !st.limits.stats.allow(&vk, &ik) {
+        return Err(ApiError::TooManyRequests);
+    }
+    let Query(q) = q.map_err(|_| ApiError::BadRequest("invalid_query"))?;
+    let lang = match q.lang.as_deref() {
+        None | Some("th") => "th",
+        Some("en") => "en",
+        Some(_) => return Err(ApiError::BadRequest("invalid_lang")),
+    };
+    let window = match q.window.as_deref() {
+        None | Some("7d") => db::Window::Days7,
+        Some("30d") => db::Window::Days30,
+        Some("all") => db::Window::All,
+        Some(_) => return Err(ApiError::BadRequest("invalid_window")),
+    };
+    let limit = match q.limit.as_deref() {
+        None => popular::DEFAULT_LIMIT,
+        Some(l) => l
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=popular::MAX_LIMIT).contains(n))
+            .ok_or(ApiError::BadRequest("invalid_limit"))?,
+    };
+    let body = popular::get(&st, lang, window, limit).await?;
+    let mut resp = Json(body).into_response();
     resp.headers_mut().insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("public, max-age=60"),

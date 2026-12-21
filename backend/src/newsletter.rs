@@ -10,6 +10,8 @@ use crate::db;
 use crate::mailer::{self, MailError, Mailer, SendOutcome};
 use crate::stories::StoryMeta;
 
+pub const AUTOSEND_OFF: &str = "NEWSLETTER_AUTOSEND is not true; refusing to send (dry run only). Set NEWSLETTER_AUTOSEND=true for this one command to send.";
+
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Summary {
     pub recipients: usize,
@@ -82,6 +84,9 @@ pub async fn send(
     if dry_run {
         return Ok(s);
     }
+    if !cfg.newsletter_autosend {
+        return Err(AUTOSEND_OFF.into());
+    }
     if !mailer.is_enabled() {
         return Err(
             "RESEND_API_KEY is not set; refusing to send (use the default dry run to preview)"
@@ -118,6 +123,187 @@ pub async fn send(
         if !pause.is_zero() {
             tokio::time::sleep(pause).await;
         }
+    }
+    Ok(s)
+}
+
+/// Result of building a digest draft.
+#[derive(Debug, PartialEq, Eq)]
+pub struct DraftOutcome {
+    pub id: i64,
+    pub story_ids: Vec<String>,
+    pub th_stories: usize,
+    pub en_stories: usize,
+}
+
+fn digest_for(cfg: &Config, stories: &[StoryMeta], lang: &str) -> Option<db::DraftBody> {
+    let items: Vec<mailer::DigestItem> = stories
+        .iter()
+        .filter(|m| crate::popular::available_in(m, lang))
+        .map(|m| mailer::DigestItem {
+            title: story_title(m, lang),
+            url: story_url(cfg, m, lang),
+        })
+        .collect();
+    if items.is_empty() {
+        return None;
+    }
+    let (subject, html, text) = mailer::digest_body(lang, &items);
+    Some(db::DraftBody {
+        subject,
+        html,
+        text,
+    })
+}
+
+/// Builds a digest draft of stories that are new since the catalog baseline and not
+/// in any sent digest, plus `include` (explicit ids). Returns `None` when there is
+/// nothing new. Never sends anything.
+pub async fn create_digest_draft(
+    pool: &PgPool,
+    cfg: &Config,
+    store: &crate::StoryStore,
+    include: &[String],
+) -> Result<Option<DraftOutcome>, String> {
+    let dbe = |e: sqlx::Error| format!("database error: {e}");
+    db::sync_catalog(pool, &store.ids()).await.map_err(dbe)?;
+    let mut ids = db::unsent_new_stories(pool).await.map_err(dbe)?;
+    for id in include {
+        if store.get(id).is_none() {
+            return Err(format!("unknown story id '{id}' (not in STORIES_FILE)"));
+        }
+        if !ids.contains(id) {
+            ids.push(id.clone());
+        }
+    }
+    // Stories removed from the site since they were first seen are dropped.
+    let metas: Vec<StoryMeta> = ids.iter().filter_map(|id| store.get(id)).collect();
+    if metas.is_empty() {
+        return Ok(None);
+    }
+    let th = digest_for(cfg, &metas, "th");
+    let en = digest_for(cfg, &metas, "en");
+    let story_ids: Vec<String> = metas.iter().map(|m| m.id.clone()).collect();
+    let id = db::create_draft(pool, &story_ids, th.as_ref(), en.as_ref())
+        .await
+        .map_err(dbe)?;
+    Ok(Some(DraftOutcome {
+        id,
+        th_stories: metas
+            .iter()
+            .filter(|m| crate::popular::available_in(m, "th"))
+            .count(),
+        en_stories: metas
+            .iter()
+            .filter(|m| crate::popular::available_in(m, "en"))
+            .count(),
+        story_ids,
+    }))
+}
+
+/// Preview HTML for one language with a dummy unsubscribe link.
+pub fn preview_html(cfg: &Config, draft: &db::Draft, lang: &str) -> Option<String> {
+    draft.body(lang).map(|b| {
+        let url = format!(
+            "{}/api/newsletter/unsubscribe?token=PREVIEW&lang={lang}",
+            cfg.site_url
+        );
+        mailer::personalize_digest(
+            "preview@example.invalid",
+            &b.subject,
+            &b.html,
+            &b.text,
+            &url,
+        )
+        .html
+    })
+}
+
+/// Sends a stored draft to confirmed subscribers (each at most once). Dry run unless
+/// `dry_run` is false AND `NEWSLETTER_AUTOSEND=true`. Subscribers whose language has
+/// no stories in the draft are skipped.
+pub async fn send_draft(
+    pool: &PgPool,
+    cfg: &Config,
+    mailer: &Mailer,
+    draft_id: i64,
+    dry_run: bool,
+    pause: Duration,
+) -> Result<Summary, String> {
+    let dbe = |e: sqlx::Error| format!("database error: {e}");
+    let draft = db::get_draft(pool, draft_id)
+        .await
+        .map_err(dbe)?
+        .ok_or_else(|| format!("draft {draft_id} not found"))?;
+    if draft.status == "superseded" || draft.status == "sent" {
+        return Err(format!(
+            "draft {draft_id} is {}; create a new draft",
+            draft.status
+        ));
+    }
+    let recipients: Vec<db::Recipient> = db::draft_recipients(pool, draft_id)
+        .await
+        .map_err(dbe)?
+        .into_iter()
+        .filter(|r| draft.body(&r.lang).is_some())
+        .collect();
+    let mut s = Summary {
+        recipients: recipients.len(),
+        th: recipients.iter().filter(|r| r.lang == "th").count(),
+        en: recipients.iter().filter(|r| r.lang == "en").count(),
+        dry_run,
+        ..Default::default()
+    };
+    if dry_run {
+        return Ok(s);
+    }
+    if !cfg.newsletter_autosend {
+        return Err(AUTOSEND_OFF.into());
+    }
+    if !mailer.is_enabled() {
+        return Err("RESEND_API_KEY is not set; refusing to send".into());
+    }
+    db::set_draft_status(pool, draft_id, "sending")
+        .await
+        .map_err(dbe)?;
+    for r in &recipients {
+        let Some(body) = draft.body(&r.lang) else {
+            continue;
+        };
+        let mut email = mailer::personalize_digest(
+            &r.email,
+            &body.subject,
+            &body.html,
+            &body.text,
+            &unsubscribe_url(cfg, r),
+        );
+        email.idempotency_key = Some(format!("digest-{draft_id}-{}", r.id));
+        let mut result = mailer.send(&email).await;
+        if matches!(result, Err(MailError::RateLimited)) {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            result = mailer.send(&email).await;
+        }
+        match result {
+            Ok(SendOutcome::Sent) => {
+                db::mark_draft_sent(pool, draft_id, r.id)
+                    .await
+                    .map_err(dbe)?;
+                s.sent += 1;
+            }
+            Ok(SendOutcome::Disabled) => s.failed += 1,
+            Err(e) => {
+                tracing::error!(subscriber_id = r.id, error = %e, "digest send failed");
+                s.failed += 1;
+            }
+        }
+        if !pause.is_zero() {
+            tokio::time::sleep(pause).await;
+        }
+    }
+    if s.failed == 0 {
+        db::set_draft_status(pool, draft_id, "sent")
+            .await
+            .map_err(dbe)?;
     }
     Ok(s)
 }

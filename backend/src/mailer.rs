@@ -258,6 +258,90 @@ pub fn newsletter_email(
     }
 }
 
+/// Literal placeholder stored in digest drafts; replaced per recipient at send time.
+pub const UNSUBSCRIBE_PLACEHOLDER: &str = "%%UNSUBSCRIBE_URL%%";
+
+/// One story in a digest: (title, absolute URL).
+pub struct DigestItem {
+    pub title: String,
+    pub url: String,
+}
+
+/// Renders a digest body (subject, html, text) for one language. The unsubscribe link
+/// is left as [`UNSUBSCRIBE_PLACEHOLDER`].
+pub fn digest_body(lang: &str, items: &[DigestItem]) -> (String, String, String) {
+    let (subject, lead, cta, unsub) = if lang == "en" {
+        let subject = match items {
+            [one] => one.title.clone(),
+            _ => format!("{} new articles on kuzop.com", items.len()),
+        };
+        (subject, "New on kuzop.com:", "Read", "Unsubscribe")
+    } else {
+        let subject = match items {
+            [one] => one.title.clone(),
+            _ => format!("บทความใหม่ {} เรื่องบน kuzop.com", items.len()),
+        };
+        (
+            subject,
+            "บทความใหม่บน kuzop.com:",
+            "อ่าน",
+            "ยกเลิกการรับจดหมายข่าว",
+        )
+    };
+    let mut list_html = String::new();
+    let mut list_text = String::new();
+    for it in items {
+        list_html.push_str(&format!(
+            "<h2 style=\"font-size:20px;line-height:1.3;margin:24px 0 8px\"><a href=\"{}\" style=\"color:#242424;text-decoration:none\">{}</a></h2>{}",
+            html_escape(&it.url),
+            html_escape(&it.title),
+            button(&it.url, cta)
+        ));
+        list_text.push_str(&format!("- {}\n  {}\n\n", it.title, it.url));
+    }
+    let html = layout(
+        lang,
+        &format!(
+            "<p style=\"color:#6b6b6b\">{}</p>{}",
+            html_escape(lead),
+            list_html
+        ),
+        &format!(
+            "<a href=\"{UNSUBSCRIBE_PLACEHOLDER}\" style=\"color:#6b6b6b\">{}</a>",
+            html_escape(unsub)
+        ),
+    );
+    let text = format!("{lead}\n\n{list_text}{unsub}: {UNSUBSCRIBE_PLACEHOLDER}\n");
+    (subject, html, text)
+}
+
+/// Fills a stored digest body for one recipient, adding List-Unsubscribe headers.
+pub fn personalize_digest(
+    to: &str,
+    subject: &str,
+    html: &str,
+    text: &str,
+    unsubscribe_url: &str,
+) -> OutgoingEmail {
+    OutgoingEmail {
+        to: to.to_string(),
+        subject: subject.to_string(),
+        html: html.replace(UNSUBSCRIBE_PLACEHOLDER, &html_escape(unsubscribe_url)),
+        text: text.replace(UNSUBSCRIBE_PLACEHOLDER, unsubscribe_url),
+        headers: vec![
+            (
+                "List-Unsubscribe".to_string(),
+                format!("<{unsubscribe_url}>"),
+            ),
+            (
+                "List-Unsubscribe-Post".to_string(),
+                "List-Unsubscribe=One-Click".to_string(),
+            ),
+        ],
+        idempotency_key: None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -301,5 +385,41 @@ mod tests {
                 .subject
                 .starts_with("Confirm")
         );
+    }
+
+    #[test]
+    fn digest_placeholder_is_replaced_and_escaped() {
+        let items = [
+            DigestItem {
+                title: "One <b>".into(),
+                url: "https://kuzop.com/posts/one/".into(),
+            },
+            DigestItem {
+                title: "Two".into(),
+                url: "https://kuzop.com/posts/two/".into(),
+            },
+        ];
+        let (subject, html, text) = digest_body("en", &items);
+        assert_eq!(subject, "2 new articles on kuzop.com");
+        assert!(html.contains(UNSUBSCRIBE_PLACEHOLDER) && text.contains(UNSUBSCRIBE_PLACEHOLDER));
+        assert!(!html.contains("<b>"));
+        let e = personalize_digest(
+            "a@b.co",
+            &subject,
+            &html,
+            &text,
+            "https://kuzop.com/api/newsletter/unsubscribe?token=t&lang=en",
+        );
+        assert!(
+            !e.html.contains(UNSUBSCRIBE_PLACEHOLDER) && !e.text.contains(UNSUBSCRIBE_PLACEHOLDER)
+        );
+        assert!(e.html.contains("token=t&amp;lang=en"));
+        assert!(e.text.contains("token=t&lang=en"));
+        assert_eq!(
+            e.headers[0].1,
+            "<https://kuzop.com/api/newsletter/unsubscribe?token=t&lang=en>"
+        );
+        let (th_subject, _, _) = digest_body("th", &items[..1]);
+        assert_eq!(th_subject, "One <b>");
     }
 }
