@@ -20,7 +20,7 @@ use resvg::{tiny_skia, usvg};
 use sha2::{Digest, Sha256};
 
 /// Bump when the rendering code changes in a way that changes pixels.
-const GEN_VERSION: &str = "kuzop-og 1";
+const GEN_VERSION: &str = "kuzop-og 2";
 
 const TITLE_X: f32 = 80.0;
 const TITLE_TOP: f32 = 160.0;
@@ -202,6 +202,30 @@ fn meta_line(p: &PageInfo, site: &SiteText) -> String {
     };
     let (a, b) = site.readtime.get(&p.lang).cloned().unwrap_or_default();
     format!("{date} \u{b7} {a}{}{b}", p.minutes)
+}
+
+// ---------------- title cleanup ----------------
+
+/// Characters the OG fonts (IBM Plex Sans Thai) cannot draw and that would render as a
+/// missing-glyph box: emoji and pictographs, variation selectors, ZWJ, keycap combiner,
+/// regional indicators and emoji tag characters.
+fn is_unrenderable(c: char) -> bool {
+    matches!(c as u32,
+        0x1F000..=0x1FAFF   // emoji, pictographs, regional indicators, symbols
+        | 0x2600..=0x27BF   // misc symbols, dingbats
+        | 0x2B00..=0x2BFF   // arrows and symbols used as emoji
+        | 0xFE00..=0xFE0F   // variation selectors
+        | 0x200D            // zero width joiner
+        | 0x20E3            // combining enclosing keycap
+        | 0xE0020..=0xE007F // tag characters
+    )
+}
+
+/// Title as drawn on the image: unrenderable characters removed, spaces collapsed.
+/// The page's og:image:alt keeps the full original title.
+fn image_title(title: &str) -> String {
+    let kept: String = title.chars().filter(|c| !is_unrenderable(*c)).collect();
+    kept.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 // ---------------- line breaking ----------------
@@ -493,7 +517,7 @@ fn run() -> Res<()> {
     let (mut rendered, mut reused, mut truncated) = (0, 0, 0);
     let mut max_bytes = 0u64;
     for p in &pages {
-        let (size, lines, cut) = layout(&p.title, &p.lang, &site.nobreak, &mut r);
+        let (size, lines, cut) = layout(&image_title(&p.title), &p.lang, &site.nobreak, &mut r);
         truncated += cut as usize;
         let svg = fill_template(&template, &p.lang, size, &lines, &meta_line(p, &site));
         let mut h = Sha256::new();
@@ -592,6 +616,22 @@ mod tests {
 
     fn texts(t: &[Token]) -> Vec<&str> {
         t.iter().map(|t| t.text.as_str()).collect()
+    }
+
+    #[test]
+    fn image_title_drops_emoji_and_collapses_spaces() {
+        assert_eq!(
+            image_title("🚀 เปรียบเทียบ Performance: NestJS vs Actix-web vs Gin vs FastAPI"),
+            "เปรียบเทียบ Performance: NestJS vs Actix-web vs Gin vs FastAPI"
+        );
+        // ZWJ sequence, variation selector, keycap, flag
+        assert_eq!(
+            image_title("a 👩\u{200D}💻 b ❤\u{FE0F} c 1\u{FE0F}\u{20E3} d 🇹🇭 e"),
+            "a b c 1 d e"
+        );
+        // Thai, Latin punctuation and typographic quotes are kept
+        let t = "หมดยุค AI ช่วยแค่เติมโค้ด! เจาะลึก “IBM Bob” — 2.5 เท่า…";
+        assert_eq!(image_title(t), t);
     }
 
     #[test]
