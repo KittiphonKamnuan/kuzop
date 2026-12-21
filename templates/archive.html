@@ -27,7 +27,7 @@
 <ul class="arch">
 {%- set_global cur = y -%}
 {%- endif %}
-<li><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={off} />}}</time><a href="{{ p.path }}">{{ p.title }}</a></li>
+<li><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={off} />}}</time><a href="{{ p.path }}">{{ p.extra.headline or p.title }}</a></li>
 {%- endfor %}
 {%- if cur != "" %}</ul>{% endif %}
 {%- if lang != config.default_language -%}
@@ -37,7 +37,7 @@
 <h2 class="year" id="more-in-thai">{{ trans(key="more_thai", lang=lang) }}</h2>
 <ul class="arch">
 {%- for p in th_only %}
-<li><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={off} />}}</time><a href="{{ p.path }}" hreflang="th" lang="th">{{ p.title }}</a></li>
+<li><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={off} />}}</time><a href="{{ p.path }}" hreflang="th" lang="th">{{ p.extra.headline or p.title }}</a></li>
 {%- endfor %}
 </ul>
 {%- endif %}

@@ -7,9 +7,9 @@
 <updated>{{ last_updated | date(format="%Y-%m-%dT%H:%M:%S%:z") }}</updated>
 <id>{{ feed_url | safe }}</id>
 <author><name>{{ config.extra.author }}</name><uri>{{ config.base_url }}/</uri></author>
-{%- for page in pages[:20] %}
+{%- for page in pages[:10] %}
 <entry xml:lang="{{ page.lang }}">
-<title>{{ page.title }}</title>
+<title>{{ page.extra.headline or page.title }}</title>
 <published>{{ page.date | date(format="%Y-%m-%dT%H:%M:%S%:z") }}</published>
 <updated>{{ (page.updated or page.date) | date(format="%Y-%m-%dT%H:%M:%S%:z") }}</updated>
 <link rel="alternate" type="text/html" href="{{ page.permalink | safe }}"/>

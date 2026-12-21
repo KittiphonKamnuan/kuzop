@@ -10,10 +10,10 @@
 @font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/ibm-plex-sans-thai-thai-600-normal.woff2) format("woff2");unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
 /* Fallback faces with metric overrides (DESIGN 10.2) */
 @font-face{font-family:"Source Serif 4 Fallback";src:local("Georgia");size-adjust:107.45%;ascent-override:96.42%;descent-override:31.18%;line-gap-override:0%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Source Serif 4 Fallback TNR";src:local("Times New Roman");size-adjust:117.91%;ascent-override:87.87%;descent-override:28.41%;line-gap-override:0%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4 Fallback TNR";src:local("Times New Roman"),local("Liberation Serif");size-adjust:117.91%;ascent-override:87.87%;descent-override:28.41%;line-gap-override:0%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Noto Serif Thai Fallback";src:local("Tahoma");size-adjust:102.04%;ascent-override:104.27%;descent-override:52.33%;line-gap-override:0%;unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
 @font-face{font-family:"Noto Serif Thai Fallback NS";src:local("Noto Sans Thai"),local("NotoSansThai-Regular");size-adjust:106.34%;ascent-override:100.05%;descent-override:50.21%;line-gap-override:0%;unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
-@font-face{font-family:"Plex Sans Thai Fallback";src:local("Arial");size-adjust:101.17%;ascent-override:110.31%;descent-override:52.78%;line-gap-override:0%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Plex Sans Thai Fallback";src:local("Arial"),local("Liberation Sans");size-adjust:101.17%;ascent-override:110.31%;descent-override:52.78%;line-gap-override:0%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Plex Sans Thai Fallback";src:local("Tahoma");size-adjust:100.43%;ascent-override:111.12%;descent-override:53.17%;line-gap-override:0%;unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
 @font-face{font-family:"Plex Sans Thai Fallback NS";src:local("Noto Sans Thai"),local("NotoSansThai-Regular");size-adjust:104.66%;ascent-override:106.63%;descent-override:51.02%;line-gap-override:0%;unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
 
@@ -98,7 +98,9 @@ padding:8px 12px;border-radius:4px;text-decoration:none}
 .intro h1{font:600 28px/1.35 var(--font-sans);margin:0;letter-spacing:var(--ls-title)}
 @media (min-width:728px){.intro h1{font-size:36px;line-height:1.22}}
 .intro p{margin:12px 0 0;color:var(--c-text-muted);font-size:var(--fs-body);line-height:var(--lh-body)}
-.links{margin-top:16px;display:flex;flex-wrap:wrap;gap:4px 16px;font:14px/1.6 var(--font-sans)}
+.links{margin-top:16px;display:flex;flex-wrap:nowrap;gap:16px;font:14px/1.6 var(--font-sans);overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.links::-webkit-scrollbar{display:none}
+@media (max-width:420px){.links{gap:12px;font-size:13px}}
 .links a{color:var(--c-text-muted);text-decoration:none;padding:6px 0}
 .links a:hover{color:var(--c-text);text-decoration:underline}
 .list-head{margin:40px 0 0;font:600 14px/1.4 var(--font-sans);color:var(--c-text-muted)}
@@ -357,3 +359,12 @@ box-shadow:var(--shadow-pop);overflow:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media print{.site-header,.actions,.toc,.toc-rail,.progress,.toast,.site-footer,.nl,.comments,.prevnext,.box,.code-bar,.skip,.clap{display:none!important}
 body{background:#fff;color:#000}.prose{font-size:11pt;line-height:1.5}.prose:lang(th){line-height:1.7}}
+.yt{position:relative;display:grid;place-items:center;aspect-ratio:16/9;width:calc(100% + 2*var(--gutter));margin-inline:calc(-1*var(--gutter));background:#141312;color:#fff;text-decoration:none!important;font:600 15px/1.4 var(--font-sans)}
+@media (min-width:728px){.yt{width:100%;margin-inline:0;border-radius:4px}}
+.yt-play{width:68px;height:48px;border-radius:12px;background:#B4441C;position:relative}
+.yt-play::after{content:"";position:absolute;left:28px;top:14px;border-style:solid;border-width:10px 0 10px 16px;border-color:transparent transparent transparent #fff}
+.yt-label{position:absolute;bottom:16px;left:0;right:0;text-align:center}
+.yt:hover .yt-play{filter:brightness(1.1)}
+.yt-frame{display:block;width:calc(100% + 2*var(--gutter));margin-inline:calc(-1*var(--gutter));aspect-ratio:16/9;height:auto;border:0}
+@media (min-width:728px){.yt-frame{width:100%;margin-inline:0}}
+.bc-tight ol{padding-top:0}

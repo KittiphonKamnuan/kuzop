@@ -21,7 +21,7 @@
 
 <div class="wrap">
 <header class="page-head">
-<nav class="breadcrumb" aria-label="{{ trans(key="breadcrumb", lang=lang) }}"><ol style="padding-top:0"><li><a href="{{ "/" if lang == config.default_language else "/" ~ lang ~ "/" }}">{{ trans(key="home", lang=lang) }}</a></li><li><a href="{{ "/" if lang == config.default_language else "/" ~ lang ~ "/" }}tags/">{{ trans(key="tags", lang=lang) }}</a></li></ol></nav>
+<nav class="breadcrumb bc-tight" aria-label="{{ trans(key="breadcrumb", lang=lang) }}"><ol><li><a href="{{ "/" if lang == config.default_language else "/" ~ lang ~ "/" }}">{{ trans(key="home", lang=lang) }}</a></li><li><a href="{{ "/" if lang == config.default_language else "/" ~ lang ~ "/" }}tags/">{{ trans(key="tags", lang=lang) }}</a></li></ol></nav>
 <h1>{{ tname }}</h1><p>{{ term.page_count }} {{ trans(key="stories", lang=lang) }}</p></header>
 <ul class="cards">
 {%- for p in paginator.pages %}

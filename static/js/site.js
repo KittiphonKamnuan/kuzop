@@ -289,8 +289,16 @@
         });
       };
       var flush = function () {
-        var n = pending; pending = 0; timer = 0;
-        if (n > 0) post("/claps/" + encodeURIComponent(sid), { count: n }).catch(function () {});
+        timer = 0;
+        var n = Math.min(10, pending);
+        if (n < 1) return;
+        pending -= n;
+        post("/claps/" + encodeURIComponent(sid), { count: n }).then(function (j) {
+          if (j && typeof j.claps === "number") total = j.claps + pending;
+          if (j && typeof j.mine === "number") { mine = Math.max(j.mine + pending, 0); store.set(ck, String(mine)); }
+          render();
+          if (pending > 0) flush();
+        }, function () {});
       };
       w.addEventListener("pagehide", function () { if (pending) flush(); });
       btns.forEach(function (b) {
@@ -302,7 +310,7 @@
             mine++; pending++; total++;
             store.set(ck, String(mine));
             burst.textContent = "+" + mine;
-            clearTimeout(timer); timer = setTimeout(flush, 1000);
+            clearTimeout(timer); timer = setTimeout(flush, 500);
             render();
           }
           if (!reduce) { burst.classList.remove("go"); void burst.offsetWidth; burst.classList.add("go"); }
@@ -324,6 +332,23 @@
         }, function () {
           msg.textContent = f.getAttribute("data-err"); btn.disabled = false;
         });
+      });
+    });
+  }
+
+  /* YouTube facade: inline player only when enabled in config (needs CSP frame-src youtube-nocookie) */
+  if (d.body.hasAttribute("data-yt-embed")) {
+    $$("a.yt[data-yt]").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+        e.preventDefault();
+        var f = d.createElement("iframe");
+        f.className = "yt-frame";
+        f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(a.getAttribute("data-yt")) + "?autoplay=1";
+        f.title = a.textContent;
+        f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        f.allowFullscreen = true;
+        a.parentNode.replaceChild(f, a);
       });
     });
   }

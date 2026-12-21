@@ -1,8 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
+{#- lastmod for list pages = newest updated date among the stories they list. -#}
+{%- set_global lm = [] -%}
+{%- for l in ["th", "en"] -%}
+{%- set sec = get_section(path="posts/_index.md", lang=l) -%}
+{%- set newest = (sec.pages | first) -%}
+{%- if newest -%}
+{%- set d = (newest.updated or newest.date) | date(format="%Y-%m-%d") -%}
+{%- set pre = config.base_url ~ ("/" if l == config.default_language else "/" ~ l ~ "/") -%}
+{%- set_global lm = [...lm, pre ~ "|" ~ d, pre ~ "posts/|" ~ d, pre ~ "tags/|" ~ d] -%}
+{%- endif -%}
+{%- set tax = get_taxonomy(kind="tags", lang=l) -%}
+{%- for t in tax.items -%}
+{%- set_global md = "" -%}
+{%- for p in t.pages -%}{%- set pd = (p.updated or p.date) | date(format="%Y-%m-%d") -%}{%- if pd > md %}{% set_global md = pd %}{% endif -%}{%- endfor -%}
+{%- if md %}{% set_global lm = [...lm, t.permalink ~ "|" ~ md] %}{% endif -%}
+{%- endfor -%}
+{%- endfor %}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {%- for e in entries %}
-{%- if "/search/" not in e.permalink and "/newsletter/" not in e.permalink and "/page/1/" not in e.permalink %}
-<url><loc>{{ e.permalink | escape_xml | safe }}</loc>{% if e.updated %}<lastmod>{{ e.updated }}</lastmod>{% endif %}</url>
+{%- if "/search/" not in e.permalink and "/newsletter/" not in e.permalink and "/page/" not in e.permalink %}
+{%- set hit = [x for x in lm if x is starting_with(pat=e.permalink ~ "|")] | first %}
+{%- set mod = e.updated or ((hit | split(pat="|") | last) if hit else "") %}
+<url><loc>{{ e.permalink | escape_xml | safe }}</loc>{% if mod %}<lastmod>{{ mod }}</lastmod>{% endif %}</url>
 {%- endif %}
 {%- endfor %}
 </urlset>

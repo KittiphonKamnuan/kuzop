@@ -1,15 +1,17 @@
-{#- Story allowlist for the backend: every story (by story_id) with its language versions. Same content at /stories.json and /en/stories.json. -#}
+{#- Story allow-list for kuzop-api (backend/API.md "Stories file"): id = post slug, optional {th,en} title/url. Same content at /stories.json and /en/stories.json. -#}
 {%- set th = get_section(path="posts/_index.md", lang="th") -%}
 {%- set en = get_section(path="posts/_index.md", lang="en") -%}
 {%- set_global out = [] -%}
 {%- for p in th.pages -%}
-{%- set_global langs = {"th": {"post_id": p.extra.post_id | default(value=""), "slug": p.slug, "title": p.title, "url": p.permalink}} -%}
+{%- set_global titles = {"th": p.extra.headline or p.title} -%}
+{%- set_global urls = {"th": p.path} -%}
 {%- for q in en.pages -%}{%- if q.colocated_path == p.colocated_path -%}
-{%- set_global langs = {...langs, "en": {"post_id": q.extra.post_id | default(value=""), "slug": q.slug, "title": q.title, "url": q.permalink}} -%}
+{%- set_global titles = {...titles, "en": q.extra.headline or q.title} -%}
+{%- set_global urls = {...urls, "en": q.path} -%}
 {%- endif -%}{%- endfor -%}
-{%- set_global out = [...out, {"story_id": p.extra.story_id | default(value=""), "slug": p.slug, "date": p.date, "langs": langs}] -%}
+{%- set_global out = [...out, {"id": p.slug, "title": titles, "url": urls}] -%}
 {%- endfor -%}
 {%- for q in en.pages -%}{%- if q.translations | length < 2 -%}
-{%- set_global out = [...out, {"story_id": q.extra.story_id | default(value=""), "slug": q.slug, "date": q.date, "langs": {"en": {"post_id": q.extra.post_id | default(value=""), "slug": q.slug, "title": q.title, "url": q.permalink}}}] -%}
+{%- set_global out = [...out, {"id": q.slug, "title": {"en": q.extra.headline or q.title}, "url": {"en": q.path}}] -%}
 {%- endif -%}{%- endfor -%}
-{{ {"site": config.base_url, "count": out | length, "stories": out} | json_encode | safe }}
+{{ {"stories": out} | json_encode | safe }}

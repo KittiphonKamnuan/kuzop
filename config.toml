@@ -101,6 +101,7 @@ comments = "Comments"
 comments_load = "Load comments"
 comments_note = "Comments use giscus (GitHub Discussions) and load only when you click."
 footer_rss = "RSS"
+video = "Play video on YouTube"
 
 [translations]
 skip = "ข้ามไปยังเนื้อหา"
@@ -164,6 +165,7 @@ comments = "ความคิดเห็น"
 comments_load = "โหลดความคิดเห็น"
 comments_note = "ความคิดเห็นใช้ giscus (GitHub Discussions) จะโหลดเมื่อกดปุ่มเท่านั้น"
 footer_rss = "RSS"
+video = "เล่นวิดีโอบน YouTube"
 
 [extra]
 site_name = "kuzop"
@@ -200,6 +202,10 @@ image_quality = 85
 api_enabled = true
 api_base = "/api"
 claps_cap = 50
+
+# YouTube embeds: false -> click opens youtube.com (works with the current CSP).
+# true -> click loads the player inline from youtube-nocookie.com; CSP needs frame-src https://www.youtube-nocookie.com
+youtube_embed = false
 
 # Cloudflare Web Analytics beacon token. Empty -> no script.
 # When set, CSP needs: script-src https://static.cloudflareinsights.com ; connect-src https://cloudflareinsights.com

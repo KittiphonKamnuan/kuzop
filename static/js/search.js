@@ -124,7 +124,8 @@
     input.addEventListener("input", run);
     input.addEventListener("keydown", function (e) {
       var items = list.querySelectorAll(".srch-res");
-      if (e.key === "ArrowDown") { e.preventDefault(); if (items.length) setActive(Math.min(items.length - 1, active + 1)); }
+      if (e.key === "Escape" && opts.modal && host.close) { e.preventDefault(); host.close(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); if (items.length) setActive(Math.min(items.length - 1, active + 1)); }
       else if (e.key === "ArrowUp") { e.preventDefault(); if (items.length) setActive(Math.max(0, active - 1)); }
       else if (e.key === "Enter") {
         var t = items[active >= 0 ? active : 0];

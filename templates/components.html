@@ -13,9 +13,9 @@
 
 {%- component card(p, lang, months, offset, rta, rtb, heading="h2", plang="") -%}
 {%- set cover = p.extra.cover | default(value="") -%}
-<li class="card{% if not cover %} no-thumb{% endif %}" data-story="{{ p.extra.story_id | default(value="") }}"{% if plang %} lang="{{ plang }}"{% endif %}>
+<li class="card{% if not cover %} no-thumb{% endif %}" data-story="{{ p.slug }}"{% if plang %} lang="{{ plang }}"{% endif %}>
 <div>
-<{{ heading }}><a href="{{ p.path }}"{% if plang %} hreflang="{{ plang }}"{% endif %}>{{ p.title }}</a></{{ heading }}>
+<{{ heading }}><a href="{{ p.path }}"{% if plang %} hreflang="{{ plang }}"{% endif %}>{{ p.extra.headline or p.title }}</a></{{ heading }}>
 {%- if p.description %}<p class="deck">{{ p.description }}</p>{% endif %}
 <p class="meta"{% if plang %} lang="{{ lang }}"{% endif %}><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={offset} />}}</time>{% if p.extra.reading_minutes %} · {{ rta }}{{ p.extra.reading_minutes }}{{ rtb }}{% endif %}<span class="stat" data-stat hidden></span></p>
 </div>
