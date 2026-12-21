@@ -37,7 +37,7 @@
 @media (max-width:359px){:root{--gutter:20px}}
 @media (min-width:552px){:root{--thumb-w:112px;--thumb-h:75px}}
 @media (min-width:1080px){:root{--thumb-w:160px;--thumb-h:107px}}
-:lang(th){--lh-body:1.8;--lh-title:1.35;--lh-deck:1.5;--lh-h3:1.45;--lh-h4:1.5;--lh-card-title:1.45;--lh-card-deck:1.65;
+[lang="th"]{--lh-body:1.8;--lh-title:1.35;--lh-deck:1.5;--lh-h3:1.45;--lh-h4:1.5;--lh-card-title:1.45;--lh-card-deck:1.65;
 --lh-ui:1.6;--lh-meta:1.6;--lh-caption:1.6;--lh-code:1.7;--ls-body:0;--ls-title:0;--ls-head:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
 --c-bg:#141312;--c-surface:#1E1D1B;--c-text:#E9E6E0;--c-text-muted:#A6A29B;--c-border:#34322F;--c-control:#77736D;
@@ -53,8 +53,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--c-bg);color:var(--c-text);font-family:var(--font-serif);overflow-wrap:break-word;word-break:normal;
 line-break:auto;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
 main{flex:1 0 auto}
-:lang(th){font-synthesis-style:none;text-underline-offset:.3em;hyphens:manual}
-:lang(en){hyphens:manual}
+[lang="th"]{font-synthesis-style:none;text-underline-offset:.3em;hyphens:manual}
+[lang="en"]{hyphens:manual}
 h1,h2,h3{text-wrap:balance}
 ::selection{background:var(--c-selection)}
 a{color:inherit}
@@ -129,7 +129,7 @@ padding:8px 12px;border-radius:4px;text-decoration:none}
 .pager a:hover{color:var(--c-text);text-decoration:underline}
 .pager .cur{color:var(--c-text-muted);font-weight:400;padding:10px 0}
 .more-link{margin-top:24px;font:600 14px/1.4 var(--font-sans)}
-.more-link a{text-decoration:underline 1px var(--c-link-line);text-underline-offset:.3em}
+.more-link a{display:inline-block;padding:6px 0;min-height:32px;text-decoration:underline 1px var(--c-link-line);text-underline-offset:.3em}
 
 /* simple list pages (archive, tags) */
 .page-head{padding:40px 0 24px;border-bottom:1px solid var(--c-border)}
@@ -404,7 +404,7 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hi
 @media (min-width:552px){.fc-wide{gap:24px}}
 .chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font:500 12px/1 var(--font-sans);padding:6px 10px;border-radius:999px;background:var(--c-surface);color:var(--c-text-muted);text-decoration:none;white-space:nowrap}
 .chip:hover{color:var(--c-text)}
-.chip small{font-size:11px;opacity:.8}
+.chip small{font-size:11px;color:var(--c-text-muted)}
 .tw{font-size:12px;letter-spacing:.02em}
 .fc-cluster{margin:24px 0;padding:20px 24px;border:0;border-radius:6px;background:var(--c-surface)}
 .cl-h{margin:0;font:600 14px/1.6 var(--font-sans);color:var(--c-text-muted)}
@@ -442,3 +442,8 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hi
 .side-tags .chip small{flex:none;margin-left:6px}
 @media (min-width:728px){.fc-lead{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center}.fc-lead .fc-img{margin:0}.fc-lead .fc-t{font-size:28px}}
 @media (min-width:1232px){.fc-lead .fc-t{font-size:30px}}
+/* perf (QA R3 D2): balance is costly on many headings; the stacked sidebar is far below the fold on mobile */
+.fc-t,.cl-h,.side-box h2{text-wrap:wrap}
+@media (max-width:1079px){.home-side{content-visibility:auto;contain-intrinsic-size:auto 900px}}
+.intro-sm p{font-family:var(--font-sans);font-size:17px}
+@media (min-width:728px){.intro-sm p{font-size:18px}}
