@@ -27,6 +27,8 @@ use markup5ever_rcdom::{Handle, NodeData, RcDom, SerializableHandle};
 use quick_xml::events::Event;
 use serde::{Deserialize, Serialize};
 
+mod translation;
+
 const UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 /// Reading speed in words per minute, words counted with ICU4X word segmentation
@@ -47,7 +49,10 @@ const MAX_IMAGE_BYTES: u64 = 50 * 1024 * 1024;
     name = "kuzop-import",
     about = "Import Medium RSS stories into Zola content"
 )]
+#[command(args_conflicts_with_subcommands = true)]
 struct Args {
+    #[command(subcommand)]
+    cmd: Option<translation::Cmd>,
     /// Read the RSS feed from a local file instead of fetching it.
     #[arg(long)]
     feed: Option<PathBuf>,
@@ -126,7 +131,7 @@ struct Pair {
 
 // ---------------- front matter ----------------
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 struct FrontMatter {
     title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -139,12 +144,13 @@ struct FrontMatter {
     extra: Extra,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 struct Taxonomies {
+    #[serde(default)]
     tags: Vec<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 struct Extra {
     medium_url: String,
     post_id: String,
@@ -165,18 +171,29 @@ struct Extra {
     /// full headline when Medium's title field is a shortened form of it
     #[serde(skip_serializing_if = "Option::is_none")]
     headline: Option<String>,
+    #[serde(default)]
     headings: Vec<Heading>,
+    #[serde(default)]
     images: Vec<ImageMeta>,
+    /// Hand translations (docs/TRANSLATION.md): true on an index.en.md translated from Thai.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    translated: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    translated_from: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    translation_source_post_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    translated_at: Option<toml::value::Datetime>,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 struct Heading {
     id: String,
     level: u8,
     text: String,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 struct ImageMeta {
     id: String,
     file: String,
@@ -196,6 +213,7 @@ struct Report {
     skipped: Vec<String>,
     downloaded: usize,
     reused: usize,
+    translations: usize,
     refs: usize,
     pixels: usize,
 }
@@ -214,6 +232,9 @@ type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
 fn run() -> Res<ExitCode> {
     let args = Args::parse();
+    if let Some(cmd) = &args.cmd {
+        return translation::run(cmd);
+    }
     let root = args.root.clone();
     let mut report = Report::default();
 
@@ -483,8 +504,21 @@ fn run() -> Res<ExitCode> {
             continue;
         }
 
+        // a hand translation (extra.translated = true) stands in for a missing Medium EN twin
+        let en_path = page_dir.join("index.en.md");
+        let translated_en = translation::is_translation(&en_path);
+        if translated_en && en.is_none() {
+            report.translations += 1;
+        }
         for (it, pr) in &processed {
             let twin = langs.iter().find(|o| o.post_id != it.post_id);
+            let (twin_slug, twin_post_id) = match twin {
+                Some(t) => (slug.clone(), t.post_id.clone()),
+                None if translated_en && it.lang == Lang::Th => {
+                    (slug.clone(), translation::TWIN_SENTINEL.to_string())
+                }
+                None => (String::new(), String::new()),
+            };
             let mut images: Vec<ImageMeta> = Vec::new();
             let mut seen = HashSet::new();
             for (node, r) in pr.image_nodes.iter().zip(&pr.images) {
@@ -542,8 +576,8 @@ fn run() -> Res<ExitCode> {
                     medium_url: it.medium_url.clone(),
                     post_id: it.post_id.clone(),
                     story_id: sid.clone(),
-                    twin_slug: twin.map(|_| slug.clone()).unwrap_or_default(),
-                    twin_post_id: twin.map(|t| t.post_id.clone()).unwrap_or_default(),
+                    twin_slug,
+                    twin_post_id,
                     reading_minutes: minutes,
                     word_count: words,
                     cover: cover.as_ref().map(|c| c.0.clone()),
@@ -553,6 +587,10 @@ fn run() -> Res<ExitCode> {
                     headline: pr.headline.clone(),
                     headings: pr.headings.clone(),
                     images: images.clone(),
+                    translated: None,
+                    translated_from: None,
+                    translation_source_post_id: None,
+                    translated_at: None,
                 },
             };
             let page = format!("+++\n{}+++\n\n{}\n", toml::to_string(&fm)?, body);
@@ -560,7 +598,23 @@ fn run() -> Res<ExitCode> {
                 Lang::Th => "index.md",
                 Lang::En => "index.en.md",
             };
-            write_tracked(&root, &page_dir.join(file), &page, args.force, &mut report)?;
+            // a real Medium EN twin replaces a hand translation; the Thai page of that story
+            // changes too (twin and story ids), so both are rewritten
+            let replace = translated_en && en.is_some();
+            if replace && it.lang == Lang::En {
+                println!(
+                    "translation: replacing hand translation {} with the Medium EN twin {}",
+                    en_path.strip_prefix(&root).unwrap_or(&en_path).display(),
+                    it.post_id
+                );
+            }
+            write_tracked(
+                &root,
+                &page_dir.join(file),
+                &page,
+                args.force || replace,
+                &mut report,
+            )?;
             summary.push((
                 sid.clone(),
                 it.lang.code(),
@@ -615,6 +669,12 @@ fn run() -> Res<ExitCode> {
             "held: {} new story(ies) not written yet: {}",
             held.len(),
             held.join(", ")
+        );
+    }
+    if report.translations > 0 {
+        println!(
+            "translations: {} hand-translated EN page(s) kept as is",
+            report.translations
         );
     }
     for f in &report.skipped {
@@ -1063,6 +1123,17 @@ fn resolve_slugs(
     let mut added = 0;
     for (sid, en, th) in stories {
         if map.contains_key(sid) {
+            continue;
+        }
+        // a Thai-only story that later got a Medium EN twin keeps its URL (and its folder,
+        // where a hand translation may be replaced by the Medium EN version)
+        if let Some(old) = th.and_then(|t| map.get(&t.post_id).cloned()) {
+            println!(
+                "slugs.json: story {sid} keeps the slug of its Thai story {}: {old}",
+                th.unwrap().post_id
+            );
+            map.insert(sid.clone(), old);
+            added += 1;
             continue;
         }
         let mut slug = match (en, th) {
@@ -1976,6 +2047,25 @@ mod tests {
         // an already published story is never re-paired automatically
         let known: HashSet<String> = ["t1".to_string()].into_iter().collect();
         assert!(unambiguous_pairs(&[&e, &t], &known, AUTO_PAIR_MAX_SECS).is_empty());
+    }
+
+    #[test]
+    fn thai_story_keeps_its_slug_when_an_en_twin_arrives() {
+        let root = std::env::temp_dir().join(format!("kuzop-slugs-{}", std::process::id()));
+        fs::create_dir_all(root.join("source")).unwrap();
+        fs::write(
+            root.join("source/slugs.json"),
+            r#"{ "th1": "thai-story-slug" }"#,
+        )
+        .unwrap();
+        let th = item("th1", Lang::Th, "2026-12-01T00:00:00Z");
+        let en = item("en1", Lang::En, "2026-12-03T00:00:00Z");
+        let stories = vec![("en1".to_string(), Some(&en), Some(&th))];
+        let mut report = Report::default();
+        let map = resolve_slugs(&root, &stories, false, &mut report).unwrap();
+        assert_eq!(map["en1"], "thai-story-slug");
+        assert_eq!(map["th1"], "thai-story-slug");
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
