@@ -16,7 +16,13 @@
 {%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
 {%- set home_abs = config.base_url ~ home -%}
 {%- set cover = ex.cover | default(value="") -%}
-{%- if cover -%}
+{#- Generated OG image (tools/og, static/og/manifest.json): when present, partials/head.html emits
+    og:image/twitter:image and this template only uses it for JSON-LD. -#}
+{%- set ogm = load_data(path="static/og/manifest.json", format="json", required=false) -%}
+{%- set og_gen = ogm and ogm[lang] and ogm[lang][page.slug] -%}
+{%- if og_gen -%}
+{%- set og_url = config.base_url ~ ogm[lang][page.slug] -%}
+{%- elif cover -%}
 {%- set og = resize_image(path=page.colocated_path ~ cover, width=1200, height=630, op="fill", format="jpg", quality=82) -%}
 {%- set og_url = og.url -%}
 {%- else -%}
@@ -56,10 +62,12 @@
 <meta property="og:title" content="{{ ptitle }}">
 <meta property="og:description" content="{{ desc }}">
 <meta property="og:url" content="{{ page.permalink }}">
+{%- if not og_gen %}
 <meta property="og:image" content="{{ og_url }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{{ ptitle }}">
+{%- endif %}
 {%- if twin %}
 <meta property="og:locale:alternate" content="{{ "en_US" if lang == "th" else "th_TH" }}">
 {%- endif %}
@@ -72,7 +80,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ ptitle }}">
 <meta name="twitter:description" content="{{ desc }}">
+{%- if not og_gen %}
 <meta name="twitter:image" content="{{ og_url }}">
+{%- endif %}
 {%- set person = {"@type": "Person", "@id": config.base_url ~ "/#person", "name": config.extra.author, "url": config.base_url ~ "/", "sameAs": config.extra.same_as} -%}
 {%- set ld_post = {
   "@context": "https://schema.org",
