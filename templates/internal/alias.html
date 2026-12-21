@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Redirect</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="{{ url | safe }}">
+<meta http-equiv="refresh" content="0; url={{ url | safe }}">
+</head>
+<body>
+<p><a href="{{ url | safe }}">{{ url | safe }}</a></p>
+</body>
+</html>

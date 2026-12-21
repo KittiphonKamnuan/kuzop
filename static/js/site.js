@@ -4,8 +4,8 @@
   var d = document, de = d.documentElement, w = window;
   var th = de.lang === "th";
   var L = th
-    ? { copy: "คัดลอก", copied: "คัดลอกแล้ว", zoom: "ขยายภาพ", close: "ปิด", views: "ครั้งที่อ่าน", claps: "ปรบมือ" }
-    : { copy: "Copy", copied: "Copied", zoom: "Enlarge image", close: "Close", views: "views", claps: "claps" };
+    ? { copy: "คัดลอก", copied: "คัดลอกแล้ว", zoom: "ขยายภาพ", close: "ปิด", views: function (n) { return "อ่าน " + n + " ครั้ง"; }, claps: function (n) { return "ปรบมือ " + n; } }
+    : { copy: "Copy", copied: "Copied", zoom: "Enlarge image", close: "Close", views: function (n, c) { return n + (c === 1 ? " view" : " views"); }, claps: function (n, c) { return n + (c === 1 ? " clap" : " claps"); } };
   var $ = function (s, r) { return (r || d).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   var reduce = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -264,8 +264,8 @@
           var s = m[c.getAttribute("data-story")], el = $("[data-stat]", c);
           if (!s || !el) return;
           var parts = [];
-          if (s.views > 0) parts.push(fmt(s.views) + " " + L.views);
-          if (s.claps > 0) parts.push(fmt(s.claps) + " " + L.claps);
+          if (s.views > 0) parts.push(L.views(fmt(s.views), +s.views));
+          if (s.claps > 0) parts.push(L.claps(fmt(s.claps), +s.claps));
           if (parts.length) { el.textContent = " · " + parts.join(" · "); el.hidden = false; }
         });
         if (sid) setupClaps((m[sid] && +m[sid].claps) || 0, (m[sid] && +m[sid].views) || 0);
@@ -275,7 +275,7 @@
 
     function setupClaps(total, views) {
       var v = $("[data-views]");
-      if (v && views > 0) { v.textContent = fmt(views) + " " + L.views; v.hidden = false; }
+      if (v && views > 0) { v.textContent = L.views(fmt(views), views); v.hidden = false; }
       var cap = +d.body.getAttribute("data-cap") || 50;
       var ck = "kz-c-" + sid;
       var mine = +store.get(ck) || 0, pending = 0, timer = 0;
