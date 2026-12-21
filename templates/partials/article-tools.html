@@ -1,0 +1,52 @@
+{#- Article tools (DESIGN R3.3). Included from page.html with at = "actions" (top bar) or "end" (article end).
+    Buttons that need JS carry data-pend (invisible but space-reserving until static/js/article.js runs). -#}
+{%- set th = lang == "th" -%}
+{%- set su = page.permalink | urlencode_strict -%}
+{%- set st = ptitle | urlencode_strict -%}
+{%- set x_url = "https://x.com/intent/post?text=" ~ st ~ "&url=" ~ su -%}
+{%- set fb_url = "https://www.facebook.com/sharer/sharer.php?u=" ~ su -%}
+{%- set line_url = "https://social-plugins.line.me/lineit/share?url=" ~ su -%}
+{%- set l_ws = "แชร์" if th else "Share" -%}
+{%- set l_x = "แชร์ไปที่ X" if th else "Share on X" -%}
+{%- set l_fb = "แชร์ไปที่ Facebook" if th else "Share on Facebook" -%}
+{%- set l_line = "แชร์ไปที่ LINE" if th else "Share on LINE" -%}
+{%- set i_ws = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/></svg>' -%}
+{%- set i_cp = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>' -%}
+{%- set i_x = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h4l11 15h-4z"/><path d="M19 4.5l-5.8 6.3M10.8 13.2 5 19.5"/></svg>' -%}
+{%- set i_fb = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21v-7.5h3l.5-3.5H14V8c0-1 .4-1.8 1.8-1.8H18V3.2a22 22 0 0 0-2.7-.2C12.6 3 11 4.6 11 7.5V10H8v3.5h3V21"/></svg>' -%}
+{%- set i_line = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C7 4 3 7.1 3 11c0 3.5 3.2 6.4 7.5 6.9l-.5 2.6 3.7-2.7C17.8 17.4 21 14.5 21 11c0-3.9-4-7-9-7z"/></svg>' -%}
+{%- if at == "actions" %}
+<div class="tool" data-pagefind-ignore>
+<button class="icon-btn fs-btn" type="button" data-fs-btn data-pend aria-expanded="false" aria-controls="fs-pop" aria-label="{{ "ขนาดตัวอักษร" if th else "Text size" }}"><span aria-hidden="true">Aa</span></button>
+<div class="fs-pop" id="fs-pop" hidden>
+<div role="radiogroup" aria-label="{{ "ขนาดตัวอักษร" if th else "Text size" }}">
+<button type="button" role="radio" data-size="s" aria-checked="false">{{ "เล็ก" if th else "S" }}</button><button type="button" role="radio" data-size="m" aria-checked="true">{{ "ปกติ" if th else "M" }}</button><button type="button" role="radio" data-size="l" aria-checked="false">{{ "ใหญ่" if th else "L" }}</button>
+</div>
+</div>
+</div>
+<div class="share share-top" data-pagefind-ignore>
+<button class="icon-btn ws" type="button" data-ws hidden aria-label="{{ l_ws }}">{{ i_ws | safe }}</button>
+<button class="icon-btn cp" type="button" data-cp data-pend aria-label="{{ trans(key="copylink", lang=lang) }}">{{ i_cp | safe }}</button>
+<a class="icon-btn sx" href="{{ x_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ l_x }}">{{ i_x | safe }}</a>
+<a class="icon-btn sx" href="{{ fb_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ l_fb }}">{{ i_fb | safe }}</a>
+<a class="icon-btn sx" href="{{ line_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ l_line }}">{{ i_line | safe }}</a>
+<div class="tool more">
+<button class="icon-btn" type="button" data-more data-pend aria-expanded="false" aria-controls="share-pop" aria-label="{{ "ตัวเลือกการแชร์" if th else "More share options" }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></svg></button>
+<div class="fs-pop share-pop" id="share-pop" hidden>
+<button type="button" data-cp>{{ i_cp | safe }}<span>{{ trans(key="copylink", lang=lang) }}</span></button>
+<a href="{{ x_url }}" target="_blank" rel="noopener noreferrer">{{ i_x | safe }}<span>X</span></a>
+<a href="{{ fb_url }}" target="_blank" rel="noopener noreferrer">{{ i_fb | safe }}<span>Facebook</span></a>
+<a href="{{ line_url }}" target="_blank" rel="noopener noreferrer">{{ i_line | safe }}<span>LINE</span></a>
+</div>
+</div>
+</div>
+{%- elif at == "end" %}
+<div class="share share-end" role="group" aria-labelledby="share-h" data-pagefind-ignore>
+<p class="lbl" id="share-h">{{ "แชร์บทความนี้" if th else "Share this story" }}</p>
+<button class="icon-btn ws" type="button" data-ws hidden aria-label="{{ l_ws }}">{{ i_ws | safe }}</button>
+<button class="icon-btn" type="button" data-cp data-pend aria-label="{{ trans(key="copylink", lang=lang) }}">{{ i_cp | safe }}</button>
+<a class="icon-btn" href="{{ x_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ l_x }}">{{ i_x | safe }}</a>
+<a class="icon-btn" href="{{ fb_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ l_fb }}">{{ i_fb | safe }}</a>
+<a class="icon-btn" href="{{ line_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ l_line }}">{{ i_line | safe }}</a>
+</div>
+{%- endif %}
