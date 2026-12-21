@@ -206,7 +206,7 @@
   if (sBtn && /Mac|iPhone|iPad/.test(navigator.platform || "")) { var k = $(".kbd", sBtn); if (k) k.textContent = "⌘K"; }
 
   var api = d.body.getAttribute("data-api");
-  var art = $("article[data-story]");
+  var art = $("article.art[data-story]");
   var sid = art && art.getAttribute("data-story");
   if (api) {
     var nf = w.Intl && Intl.NumberFormat ? new Intl.NumberFormat(de.lang, { notation: "compact", maximumFractionDigits: 1 }) : null;
@@ -226,7 +226,7 @@
       var vk = "kz-v-" + sid;
       var seenV = false;
       try { seenV = sessionStorage.getItem(vk); sessionStorage.setItem(vk, "1"); } catch (e) {}
-      if (!seenV) post("/views/" + encodeURIComponent(sid)).catch(function () {});
+      if (!seenV) post("/views/" + encodeURIComponent(sid)).then(function (j) { totals(j, 1); }, function () {});
     }
 
     var ids = [];
@@ -252,49 +252,55 @@
           if (s.claps > 0) parts.push(L.claps(fmt(s.claps), +s.claps));
           if (parts.length) { el.textContent = " · " + parts.join(" · "); el.hidden = false; }
         });
-        if (sid) setupClaps((m[sid] && +m[sid].claps) || 0, (m[sid] && +m[sid].views) || 0);
-        if (popTab) { popTab.hidden = false; Object.assign(known, m); }
+        if (sid) totals(m[sid] || { views: 0, claps: 0 });
         $$("[data-nl]").forEach(function (n) { n.hidden = false; });
       }).catch(function () {});
     }
 
-    var popTab = $('[data-sort="popular"]'), known = {};
+    var clapT, fresh = 0;
+    function totals(j, isPost) {
+      if (!sid || !j || (fresh && !isPost)) return;
+      if (isPost) fresh = 1;
+      if (clapT) clapT(+j.claps, +j.views); else setupClaps(+j.claps || 0, +j.views || 0);
+    }
+
+    var popTab = $('[data-sort="popular"]');
     if (popTab) {
-      var latTab = $('[data-sort="latest"]'), feed = $("#feed"), pop = $("#pop"), built = 0;
+      var latTab = $('[data-sort="latest"]'), feed = $("#feed"), pop = $("#pop"), lang = de.lang, top, built = 0;
       var show = function (p) {
         latTab.setAttribute("aria-selected", !p); popTab.setAttribute("aria-selected", p);
         feed.hidden = p; pop.hidden = !p;
         $$(".pager").forEach(function (x) { x.hidden = p; });
       };
+      req("/stats/popular?lang=" + lang + "&window=30d&limit=20").then(function (j) {
+        if (Array.isArray(j) && j.length >= 3) { top = j; popTab.hidden = false; }
+      }).catch(function () {});
       latTab.addEventListener("click", function () { show(false); });
       popTab.addEventListener("click", function () {
         show(true);
         if (built) return;
         built = 1;
-        fetch("/stories.json").then(function (r) { return r.json(); }).then(function (j) {
-          var lang = de.lang, list = j.stories.filter(function (s) { return s.url && s.url[lang]; });
-          var need = list.map(function (s) { return s.id; }).filter(function (i) { return !known[i]; }), reqs = [];
-          for (var i = 0; i < need.length; i += 50) reqs.push(req("/stats?ids=" + need.slice(i, i + 50).map(encodeURIComponent).join(",")).then(function (x) { Object.assign(known, norm(x)); }));
-          return Promise.all(reqs).then(function () {
-            var sc = function (s) { var k = known[s.id] || {}; return (+k.views || 0) + 5 * (+k.claps || 0); };
-            list.sort(function (a, b) { return sc(b) - sc(a); });
-            var ol = d.createElement("ol");
-            list.slice(0, 20).forEach(function (s) {
-              var k = known[s.id] || {}, li = d.createElement("li"), a = d.createElement("a"), m2 = d.createElement("span");
-              a.href = s.url[lang]; a.textContent = s.title[lang] || s.id;
-              m2.className = "meta";
-              m2.textContent = [k.views > 0 ? L.views(fmt(k.views), +k.views) : "", k.claps > 0 ? L.claps(fmt(k.claps), +k.claps) : ""].filter(Boolean).join(" · ");
-              li.appendChild(a); li.appendChild(m2); ol.appendChild(li);
-            });
-            pop.textContent = ""; pop.appendChild(ol);
+        fetch("/stories.json").then(function (r) { return r.json(); }).then(function (sj) {
+          var by = {}, ol = d.createElement("ol");
+          sj.stories.forEach(function (s) { by[s.id] = s; });
+          top.forEach(function (k) {
+            var s = by[k.storyId];
+            if (!s || !s.url || !s.url[lang]) return;
+            var li = d.createElement("li"), a = d.createElement("a"), m2 = d.createElement("span");
+            a.href = s.url[lang]; a.textContent = (s.title && s.title[lang]) || s.id;
+            m2.className = "meta";
+            m2.textContent = [k.views > 0 ? L.views(fmt(k.views), +k.views) : "", k.claps > 0 ? L.claps(fmt(k.claps), +k.claps) : ""].filter(Boolean).join(" \u00b7 ");
+            li.appendChild(a); li.appendChild(m2); ol.appendChild(li);
           });
+          pop.textContent = ""; pop.appendChild(ol);
         }).catch(function () { built = 0; show(false); popTab.hidden = true; });
       });
     }
 
     function setupClaps(total, views) {
       var v = $("[data-views]");
-      if (v && views > 0) { v.textContent = L.views(fmt(views), views); v.hidden = false; }
+      var setV = function (n) { if (v && n > 0) { v.textContent = L.views(fmt(n), n); v.hidden = false; } };
+      setV(views);
       var cap = +d.body.getAttribute("data-cap") || 50;
       var ck = "kz-c-" + sid;
       var mine = +store.get(ck) || 0, pending = 0, timer = 0;
@@ -313,9 +319,9 @@
         if (n < 1) return;
         pending -= n;
         post("/claps/" + encodeURIComponent(sid), { count: n }).then(function (j) {
-          if (j && typeof j.claps === "number") total = j.claps + pending;
+          fresh = 1;
           if (j && typeof j.mine === "number") { mine = Math.max(j.mine + pending, 0); store.set(ck, String(mine)); }
-          render();
+          clapT(j && j.claps, j && j.views);
           if (pending > 0) flush();
         }, function () {});
       };
@@ -336,6 +342,7 @@
         });
       });
       var end = $("[data-clap-end]"); if (end) end.hidden = false;
+      clapT = function (c, vw) { if (c === +c) total = c + pending; setV(vw); render(); };
       render();
     }
 
