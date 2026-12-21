@@ -21,6 +21,8 @@
 <meta property="og:url" content="{{ current_url }}">
 <meta property="og:image" content="{{ config.base_url }}/og-default.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="{{ doc_desc }}">
+<meta name="twitter:image" content="{{ config.base_url }}/og-default.png">
 {%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" %}
 <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": trans(key="home", lang=lang), "item": config.base_url ~ home}, {"@type": "ListItem", "position": 2, "name": tname, "item": term.permalink}]} | json_encode | safe }}</script>
 
