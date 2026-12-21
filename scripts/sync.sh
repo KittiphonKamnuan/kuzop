@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Pull new Medium posts into kuzop-site and publish them.
 #
-#   1. checks: lock, checkout clean and on develop/main, local develop/main equal to origin
+#   1. checks: lock, checkout clean and on develop/main; local develop/main that are behind
+#      origin are fast-forwarded, ahead or diverged branches are refused
 #   2. builds the importer (docker, pinned Rust image) and imports the LIVE Medium RSS feed
 #      plus the Medium export (never --force); aborts on any SKIPPED/FAILED line
 #   3. if content changed: commit on sync/<UTC time>, merge --no-ff into develop, merge
@@ -41,7 +42,7 @@ while [ $# -gt 0 ]; do
     --dry-run) dry_run=1 ;;
     --no-push) push=0 ;;
     --no-publish) publish=0 ;;
-    -h | --help) sed -n 2,28p "$0"; exit 0 ;;
+    -h | --help) sed -n 2,27p "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
@@ -84,7 +85,22 @@ if [ $dry_run = 0 ] && [ $push = 1 ]; then
     l=$(git -C "$REPO" rev-parse -q --verify "refs/heads/$b" || true)
     r=$(git -C "$REPO" rev-parse -q --verify "refs/remotes/origin/$b" || true)
     [ -n "$l" ] || fail 4 "local branch $b does not exist"
-    [ -z "$r" ] || [ "$l" = "$r" ] || fail 4 "local $b (${l:0:7}) differs from origin/$b (${r:0:7}); sync it by hand first"
+    if [ -z "$r" ] || [ "$l" = "$r" ]; then
+      continue
+    fi
+    if git -C "$REPO" merge-base --is-ancestor "$l" "$r"; then
+      # strictly behind origin (a teammate pushed): fast-forward and continue
+      if [ "$b" = "$orig_branch" ]; then
+        git -C "$REPO" merge -q --ff-only "refs/remotes/origin/$b" || fail 4 "fast-forward of $b failed"
+      else
+        git -C "$REPO" fetch -q origin "$b:$b" || fail 4 "fast-forward of $b failed"
+      fi
+      log "fast-forwarded $b ${l:0:7} -> ${r:0:7} (was behind origin/$b)"
+    elif git -C "$REPO" merge-base --is-ancestor "$r" "$l"; then
+      fail 4 "local $b (${l:0:7}) has commits not on origin/$b (${r:0:7}); push or reset it by hand first"
+    else
+      fail 4 "local $b (${l:0:7}) and origin/$b (${r:0:7}) have diverged; sync it by hand first"
+    fi
   done
 fi
 
