@@ -140,7 +140,8 @@ cookie is `kuzop_session` without `Secure`.
 The user object:
 
 ```json
-{"email": "reader@example.com", "display_name": null, "avatar_color": "clay", "newsletter": "off"}
+{"email": "reader@example.com", "display_name": null, "avatar_color": "clay", "newsletter": "off",
+ "personalize": true}
 ```
 
 ### `POST /api/auth/code`
@@ -169,16 +170,38 @@ Body: `{"all": false}`; `true` signs out every device. `200 {"ok":true}` and cle
 ### `PATCH /api/me`
 
 Any of `display_name` (up to 50 characters, `""` clears it), `avatar_color`
-(`clay`, `ochre`, `moss`, `teal`, `indigo`, `plum`) and `newsletter` (`off`, `th`, `en`). Fields left out
-do not change. Turning the newsletter on needs no confirmation email: signing in proved the address.
+(`clay`, `ochre`, `moss`, `teal`, `indigo`, `plum`) `newsletter` (`off`, `th`, `en`) and
+`personalize` (`false` also deletes the stored reading history). Fields left out do not change. Turning the newsletter on needs no confirmation email: signing in proved the address.
 Returns the updated `{"user": {...}}`.
 
 Errors: `400 invalid_name | invalid_color | invalid_newsletter | invalid_body`, `401 not_signed_in`, `403`, `429`.
 
 ### `DELETE /api/me`
 
-Body: `{"email": "<the account's email>"}`. Permanently deletes the account, its sessions and its
-newsletter subscription. Errors: `400 email_mismatch`, `401`, `403`, `429`.
+Body: `{"email": "<the account's email>"}`. Permanently deletes the account, its sessions, its
+reading history and its newsletter subscription. Errors: `400 email_mismatch`, `401`, `403`, `429`.
+
+## Recommendations
+
+A read is `["story-id", interest, seconds_ago]`. `interest` is 0 to 1 for how much was read, plus 0.5
+when the reader clapped. Unknown stories and reads older than 365 days are ignored; at most 200 reads.
+
+### `POST /api/recommend`
+
+Body: `{"lang": "th" | "en", "current": "story-id", "limit": 6, "reads": [...]}`; only `lang` is required,
+`limit` is 1 to 12, and `current` is the story on screen ("read next"). For signed-in readers the reads are
+merged into the account's history and that history is used; otherwise they are used once and not stored.
+
+`200 {"on": true, "signed_in": false, "items": [{"id", "title", "url", "desc", "date", "minutes", "thumb",
+"because": {"title", "url"} | null}]}`. `on` is false when the account turned recommendations off; then only
+`current` is used. `items` is empty with no history and no `current`. Stories already read are left out.
+
+Errors: `400 invalid_lang | invalid_limit | too_many_reads | invalid_body`, `403`, `404 unknown_story`, `429`.
+
+### `POST /api/me/reads`, `DELETE /api/me/reads`
+
+`{"reads": [...]}` adds to the signed-in reader's history; `DELETE` clears it, and reads from before that
+moment are refused afterwards (other devices may still hold them). `204`, or `401`, `403`, `429`.
 
 ## Pages the static site must provide
 
@@ -202,6 +225,9 @@ Emitted by the static build (for example `public/stories.json`). Accepted shapes
 string or a `{th, en}` object; both are optional. They are used by the newsletter commands (default
 URLs: `/posts/{id}/` and `/en/posts/{id}/`; default title: the id) and by `/api/stats/popular`
 to decide which languages a story exists in. Use the post slug as the id.
+Optional `desc` (string or `{th, en}`), `tags`, `date` (unix seconds), `minutes` and `thumb` (two image URLs) feed
+`/api/recommend`, which also reads the article pages (`url` + `index.html`) from the directory of this file;
+without them it falls back to titles, tags and descriptions.
 The file is read at startup (the server refuses to start if it is missing or invalid) and reloaded
 every 5 minutes and on `SIGHUP`; a broken file during reload keeps the previous list.
 
@@ -272,5 +298,7 @@ only these manual commands.
   addresses, so keep the secret out of backups of the database.
 - Confirmation tokens are stored only as SHA-256 hashes. Unsubscribe tokens are not stored at all;
   they are an HMAC of the subscriber id and a random per-subscriber nonce.
+- Reading history is stored only for signed-in readers who left recommendations on, is used only for that
+  reader, and is deleted 365 days after the last read, on request, or with the account.
 - Never-confirmed subscribers are deleted 5 days after their link expires; view de-duplication rows
   after 48 hours.

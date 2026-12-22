@@ -1209,7 +1209,7 @@ async fn sign_in_with_emailed_code() {
     assert_eq!(
         me(&c, &cookie).await,
         json!({"email": "Reader@example.com", "display_name": null,
-               "avatar_color": "clay", "newsletter": "off"})
+               "avatar_color": "clay", "newsletter": "off", "personalize": true})
     );
 
     let r = call(&c.app, verify("reader@example.com", &code)).await;
@@ -1340,7 +1340,7 @@ async fn profile_settings() {
     assert_eq!(
         r.body["user"],
         json!({"email": "a@example.com", "display_name": "สมชาย <b>",
-               "avatar_color": "teal", "newsletter": "en"})
+               "avatar_color": "teal", "newsletter": "en", "personalize": true})
     );
     let status: String = sqlx::query_scalar("SELECT status FROM subscribers")
         .fetch_one(&c.pool)
@@ -1462,4 +1462,171 @@ async fn delete_account() {
     .await
     .unwrap();
     assert_eq!(left, ["b@example.com", "b@example.com"]);
+}
+
+// ---- recommendations ----
+
+fn recommend(body: Value) -> Req {
+    Req::post("/api/recommend").json(body)
+}
+
+fn item_ids(r: &Resp) -> Vec<String> {
+    let items = r.body["items"].as_array().expect("items");
+    items
+        .iter()
+        .map(|i| i["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+async fn stored_reads(c: &Ctx) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM user_reads")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn recommend_anonymous_stores_nothing() {
+    let c = setup().await;
+    let r = call(&c.app, recommend(json!({"lang": "th"}))).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.body, json!({"on": true, "signed_in": false, "items": []}));
+
+    let r = call(
+        &c.app,
+        recommend(json!({"lang": "th", "reads": [["story-a", 1.0, 0], ["gone", 1.0, 0]]})),
+    )
+    .await;
+    assert_eq!(item_ids(&r), ["story-b", "story-c", "story-d"]);
+    assert_eq!(stored_reads(&c).await, 0);
+    assert_eq!(r.headers[header::CACHE_CONTROL], "no-store");
+
+    let r = call(
+        &c.app,
+        recommend(json!({"lang": "en", "current": "story-b", "limit": 2})),
+    )
+    .await;
+    assert_eq!(item_ids(&r), ["story-a", "story-c"]);
+
+    let many: Vec<Value> = (0..201).map(|_| json!(["a", 1, 1])).collect();
+    for (body, status) in [
+        (json!({"lang": "fr"}), StatusCode::BAD_REQUEST),
+        (json!({"lang": "th", "limit": 0}), StatusCode::BAD_REQUEST),
+        (json!({"lang": "th", "limit": 13}), StatusCode::BAD_REQUEST),
+        (
+            json!({"lang": "th", "reads": many}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"lang": "th", "reads": [["a"]]}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"lang": "th", "current": "gone"}),
+            StatusCode::NOT_FOUND,
+        ),
+    ] {
+        let r = call(&c.app, recommend(body.clone())).await;
+        assert_eq!(r.status, status, "{body}");
+    }
+    let r = call(
+        &c.app,
+        recommend(json!({"lang": "th"})).header("origin", "https://evil.example"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    let r = call(
+        &c.app,
+        Req::post("/api/me/reads").json(json!({"reads": []})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn reading_history_follows_the_account() {
+    let c = setup_with(&[], true).await;
+    let phone = sign_in(&c, "a@example.com").await;
+    let other = sign_in(&c, "b@example.com").await;
+    let t = 60; // seconds ago
+
+    // The phone saves on leaving a story; repeats keep the highest interest.
+    for interest in [0.9, 0.2] {
+        let r = call(
+            &c.app,
+            Req::post("/api/me/reads")
+                .header("cookie", phone.clone())
+                .json(json!({"reads": [["story-a", interest, t], ["gone", 1, t], ["story-a", 0.1, t]]})),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::NO_CONTENT);
+    }
+    let rows: Vec<(String, f32)> = sqlx::query_as("SELECT story_id, interest FROM user_reads")
+        .fetch_all(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, [("story-a".to_string(), 0.9)]);
+
+    // Another device with its own local history gets, and adds to, the same history.
+    let ask = |cookie: &str, reads: Value| {
+        recommend(json!({"lang": "th", "reads": reads})).header("cookie", cookie.to_string())
+    };
+    let r = call(&c.app, ask(&phone, json!([["story-b", 1.0, t]]))).await;
+    assert_eq!(r.body["signed_in"], true);
+    assert_eq!(item_ids(&r), ["story-c", "story-d"]);
+    // Accounts do not see each other's history.
+    let r = call(&c.app, ask(&other, json!([]))).await;
+    assert_eq!(r.body["items"], json!([]));
+
+    // Clearing wins over old local history on another device; new reads count again.
+    let r = call(
+        &c.app,
+        Req::new("DELETE", "/api/me/reads")
+            .header("origin", ORIGIN)
+            .header("cookie", phone.clone()),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    let r = call(&c.app, ask(&phone, json!([["story-a", 1.0, t]]))).await;
+    assert_eq!(r.body["items"], json!([]));
+    assert_eq!(stored_reads(&c).await, 0);
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    call(&c.app, ask(&phone, json!([["story-a", 1.0, 0]]))).await;
+    assert_eq!(stored_reads(&c).await, 1);
+
+    // Turning it off deletes the history and stores nothing more; "read next" still works.
+    let patch = |on: bool| {
+        Req::new("PATCH", "/api/me")
+            .header("origin", ORIGIN)
+            .header("cookie", phone.clone())
+            .json(json!({"personalize": on}))
+    };
+    let r = call(&c.app, patch(false)).await;
+    assert_eq!(r.body["user"]["personalize"], false);
+    assert_eq!(stored_reads(&c).await, 0);
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let r = call(&c.app, ask(&phone, json!([["story-a", 1.0, 0]]))).await;
+    assert_eq!(r.body, json!({"on": false, "signed_in": true, "items": []}));
+    assert_eq!(stored_reads(&c).await, 0);
+    let r = call(
+        &c.app,
+        recommend(json!({"lang": "th", "current": "story-a"})).header("cookie", phone.clone()),
+    )
+    .await;
+    assert_eq!(item_ids(&r).len(), 3);
+    call(&c.app, patch(true)).await;
+    call(&c.app, ask(&phone, json!([["story-a", 1.0, 0]]))).await;
+    assert_eq!(stored_reads(&c).await, 1);
+
+    // Deleting the account removes the history with it.
+    let r = call(
+        &c.app,
+        Req::new("DELETE", "/api/me")
+            .header("origin", ORIGIN)
+            .header("cookie", phone.clone())
+            .json(json!({"email": "a@example.com"})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(stored_reads(&c).await, 0);
 }

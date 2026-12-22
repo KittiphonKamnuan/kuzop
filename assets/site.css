@@ -442,6 +442,12 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hi
 .pop li a:hover{text-decoration:underline 1px var(--c-link-line);text-underline-offset:.18em}
 .pop .meta{grid-column:2;margin-top:4px}
 .pop p{font:14px/1.6 var(--font-sans);color:var(--c-text-muted)}
+.foryou .because{margin:0 0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:13px/var(--lh-meta) var(--font-sans);color:var(--c-text-muted)}
+.foryou .because a{color:inherit;text-decoration:underline 1px var(--c-link-line);text-underline-offset:.18em}
+.foryou .because a:focus-visible{outline-offset:-2px}
+.foryou .card>div{min-width:0}
+.foryou .note{margin:20px 0 0;font:14px/1.6 var(--font-sans);color:var(--c-text-muted)}
+.foryou .ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .feed-th{margin-top:8px}
 .side-tags .chip span{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .side-tags .chip small{flex:none;margin-left:6px}

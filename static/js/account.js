@@ -7,12 +7,12 @@
   var L = th ? {
     email: "กรุณากรอกอีเมลให้ถูกต้อง", code: "รหัสไม่ถูกต้องหรือหมดอายุแล้ว ลองอีกครั้งหรือขอรหัสใหม่", digits: "กรุณากรอกรหัสให้ครบ 6 หลัก",
     limit: "ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่", mail: "ส่งอีเมลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", fail: "เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
-    name: "ชื่อนี้ใช้ไม่ได้ กรุณาใช้ไม่เกิน 50 ตัวอักษร", saved: "บันทึกแล้ว", mismatch: "อีเมลไม่ตรงกับบัญชีนี้",
+    name: "ชื่อนี้ใช้ไม่ได้ กรุณาใช้ไม่เกิน 50 ตัวอักษร", saved: "บันทึกแล้ว", cleared: "ล้างประวัติแล้ว", mismatch: "อีเมลไม่ตรงกับบัญชีนี้",
     resend: "ส่งรหัสอีกครั้ง", wait: function (s) { return "ส่งรหัสอีกครั้งได้ใน " + s + " วินาที"; }
   } : {
     email: "Enter a valid email address.", code: "That code is wrong or has expired. Try again or request a new one.", digits: "Enter all 6 digits.",
     limit: "Too many attempts. Wait a while and try again.", mail: "We could not send the email. Please try again.", fail: "Could not connect. Please try again.",
-    name: "This name cannot be used. Keep it to 50 characters or fewer.", saved: "Saved", mismatch: "That is not this account's email.",
+    name: "This name cannot be used. Keep it to 50 characters or fewer.", saved: "Saved", cleared: "History cleared", mismatch: "That is not this account's email.",
     resend: "Send a new code", wait: function (s) { return "Send a new code in " + s + "s"; }
   };
   var errs = { invalid_email: L.email, invalid_code: L.code, rate_limited: L.limit, email_unavailable: L.mail, invalid_name: L.name, email_mismatch: L.mismatch };
@@ -104,7 +104,7 @@
       user = u; kzUser.set(u);
       head(u.display_name, u.avatar_color);
       $("[data-email]").textContent = u.email;
-      f.display_name.value = u.display_name || ""; f.avatar_color.value = u.avatar_color; f.newsletter.value = u.newsletter;
+      f.display_name.value = u.display_name || ""; f.avatar_color.value = u.avatar_color; f.newsletter.value = u.newsletter; f.personalize.checked = u.personalize;
     }
     call("GET", "/me").then(function (j) {
       if (!j.user) return gone();
@@ -115,12 +115,21 @@
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       fault(f.display_name); saved.textContent = ""; busy(f, true);
-      call("PATCH", "/me", { display_name: f.display_name.value, avatar_color: f.avatar_color.value, newsletter: f.newsletter.value }).then(function (j) {
+      call("PATCH", "/me", { display_name: f.display_name.value, avatar_color: f.avatar_color.value, newsletter: f.newsletter.value, personalize: f.personalize.checked }).then(function (j) {
+        if (j.user.personalize) try { localStorage.removeItem("kz-rec"); } catch (e) {}
         show(j.user); saved.textContent = L.saved;
       }).catch(function (x) {
         if (x.status === 401) return gone();
         if (x.message === "invalid_name") fault(f.display_name, x.text); else saved.textContent = x.text || L.fail;
       }).then(function () { busy(f, false); });
+    });
+    $("[data-clear-reads]").addEventListener("click", function () {
+      var b = this, m = $("[data-cleared]");
+      b.disabled = true; m.textContent = "";
+      call("DELETE", "/me/reads").then(function () {
+        try { localStorage.removeItem("kz-hist"); } catch (e) {}
+        m.textContent = L.cleared;
+      }).catch(function (x) { if (x.status === 401) return gone(); m.textContent = x.text || L.fail; }).then(function () { b.disabled = false; });
     });
     root.querySelectorAll("[data-logout]").forEach(function (b) {
       b.addEventListener("click", function () {

@@ -110,6 +110,7 @@ pub struct Limits {
     pub login_code: Policy,
     pub login_verify: Policy,
     pub account: Policy,
+    pub recommend: Policy,
 }
 
 impl Default for Limits {
@@ -125,6 +126,7 @@ impl Default for Limits {
             login_code: Policy::new(10, 40, HOUR),
             login_verify: Policy::new(10, 40, MIN),
             account: Policy::new(60, 240, MIN),
+            recommend: Policy::new(60, 240, MIN),
         }
     }
 }
@@ -140,6 +142,7 @@ impl Limits {
             &self.login_code,
             &self.login_verify,
             &self.account,
+            &self.recommend,
         ] {
             p.sweep();
         }

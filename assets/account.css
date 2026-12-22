@@ -20,6 +20,9 @@
 .acct .link:disabled{text-decoration:none;color:var(--c-text-muted);opacity:1}
 .acct .fine{margin:32px 0 0;padding-top:16px;border-top:1px solid var(--c-border);font-size:13px;line-height:1.65;color:var(--c-text-muted)}
 .acct .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
+.acct .check{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0 0;font-weight:400;font-size:16px;cursor:pointer}
+.acct .check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--c-accent)}
+.acct .check+.hint{margin-top:4px}
 .acct .msg{font-size:14px;color:var(--c-text-muted)}
 .acct fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}
 .who{display:flex;align-items:center;gap:16px;margin-top:24px}

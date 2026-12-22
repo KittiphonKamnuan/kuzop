@@ -41,6 +41,7 @@
 {%- set preloads = ["ibm-plex-sans-thai-thai-600-normal", "ibm-plex-sans-thai-thai-400-normal"] if lang == "th" else ["ibm-plex-sans-thai-latin-600-normal", "ibm-plex-sans-thai-latin-400-normal"] -%}
 {%- set show_progress = true -%}
 {%- set article_tools = true -%}
+{%- set recommend = true -%}
 {%- if lang == "th" -%}
 {%- set lt_th = page.path -%}
 {%- if twin %}{% set lt_en = twin.permalink | replace(from=config.base_url, to="") %}{% else %}{% set lt_en = "/en/" %}{% set lt_en_title = trans(key="no_twin", lang="en") %}{% endif -%}
@@ -142,7 +143,7 @@
 {%- set_global body = body | regex_replace(pattern=`<h([34]) id="([^"]+)">`, rep=`<h$1 id="$2"><a class="anchor" href="#$2" aria-label="` ~ trans(key="anchor", lang=lang) ~ `" data-pagefind-ignore>#</a>`) -%}
 {%- set_global body = body | regex_replace(pattern=`<iframe src="https://www[.]youtube[.]com/embed/([A-Za-z0-9_-]+)[^"]*"[^>]*></iframe>`, rep=`<a class="yt" data-yt="$1" href="https://www.youtube.com/watch?v=$1" rel="noopener"><span class="yt-play" aria-hidden="true"></span><span class="yt-label">` ~ trans(key="video", lang=lang) ~ `</span></a>`) -%}
 
-<article class="art" data-pagefind-body data-story="{{ page.slug }}">
+<article class="art" data-pagefind-body data-story="{{ page.slug }}" data-min="{{ page.extra.reading_minutes | default(value=1) }}">
 <header class="art-head wrap" data-canonical="{{ page.permalink }}">
 <nav class="breadcrumb" aria-label="{{ trans(key="breadcrumb", lang=lang) }}" data-pagefind-ignore>
 <ol>
@@ -242,7 +243,7 @@
 {%- endfor -%}
 {%- set picks = [(c | split(pat="|") | last) for c in (cand | sort)][:3] -%}
 {%- if picks | length > 0 %}
-<section class="box" aria-labelledby="related-h">
+<section class="box" aria-labelledby="related-h" data-related="{{ trans(key="recommended", lang=lang) }}">
 <h2 id="related-h">{{ trans(key="related", lang=lang) }}</h2>
 <ul class="cards">
 {%- for path in picks %}{% for p in sec.pages %}{% if p.path == path %}

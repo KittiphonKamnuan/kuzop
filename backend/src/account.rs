@@ -16,6 +16,7 @@ use crate::AppState;
 use crate::crypto;
 use crate::mailer::{self, SendOutcome};
 use crate::ratelimit::Policy;
+use crate::recommend;
 use crate::routes::{
     ApiError, ApiResult, body_error, normalize_email, rate_keys, require_same_origin,
 };
@@ -142,6 +143,8 @@ pub struct User {
     pub avatar_color: String,
     /// `th` or `en` when the address is a confirmed newsletter subscriber.
     pub newsletter: Option<String>,
+    /// Keep reading history and use it for recommendations.
+    pub personalize: bool,
 }
 
 impl User {
@@ -151,6 +154,7 @@ impl User {
             "display_name": self.display_name,
             "avatar_color": self.avatar_color,
             "newsletter": self.newsletter.as_deref().unwrap_or("off"),
+            "personalize": self.personalize,
         })
     }
 }
@@ -281,7 +285,8 @@ async fn user_by_session(
     token_hash: &[u8; 32],
 ) -> Result<Option<User>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT u.id, u.email, u.email_norm, u.display_name, u.avatar_color, n.lang AS newsletter
+        "SELECT u.id, u.email, u.email_norm, u.display_name, u.avatar_color, n.lang AS newsletter,
+                u.personalize
            FROM sessions s
            JOIN users u ON u.id = s.user_id
            LEFT JOIN subscribers n ON n.email_norm = u.email_norm AND n.status = 'confirmed'
@@ -331,6 +336,14 @@ pub async fn cleanup(pool: &PgPool) -> Result<(u64, u64), sqlx::Error> {
 }
 
 // ---- handlers ----
+
+/// The signed-in user, if any.
+pub(crate) async fn current_user(st: &AppState, headers: &HeaderMap) -> ApiResult<Option<User>> {
+    let Some(token) = session_token(st, headers) else {
+        return Ok(None);
+    };
+    Ok(user_by_session(&st.db, &crypto::token_hash(&token)).await?)
+}
 
 /// The signed-in user, or 401.
 async fn require_user(st: &AppState, headers: &HeaderMap) -> ApiResult<(User, [u8; 32])> {
@@ -493,6 +506,8 @@ struct ProfileBody {
     avatar_color: Option<String>,
     /// `off`, `th` or `en`.
     newsletter: Option<String>,
+    /// Turning this off also deletes the stored reading history.
+    personalize: Option<bool>,
 }
 
 async fn patch_me(
@@ -525,15 +540,20 @@ async fn patch_me(
     let mut tx = st.db.begin().await?;
     sqlx::query(
         "UPDATE users SET display_name = CASE WHEN $2 THEN $3 ELSE display_name END,
-                          avatar_color = COALESCE($4, avatar_color)
+                          avatar_color = COALESCE($4, avatar_color),
+                          personalize = COALESCE($5, personalize)
           WHERE id = $1",
     )
     .bind(user.id)
     .bind(name.is_some())
     .bind(name.flatten())
     .bind(body.avatar_color)
+    .bind(body.personalize)
     .execute(&mut *tx)
     .await?;
+    if body.personalize == Some(false) {
+        recommend::clear_reads(&mut *tx, user.id).await?;
+    }
     match body.newsletter.as_deref() {
         None => {}
         Some("off") => {
@@ -579,7 +599,7 @@ struct DeleteBody {
     email: String,
 }
 
-/// Deletes the account, all its sessions and its newsletter subscription.
+/// Deletes the account, all its sessions, its reading history and its newsletter subscription.
 async fn delete_me(
     State(st): State<AppState>,
     headers: HeaderMap,

@@ -39,6 +39,10 @@
 <option value="th">{{ "รับ ฉบับภาษาไทย" if th else "On, in Thai" }}</option>
 <option value="en">{{ "รับ ฉบับภาษาอังกฤษ" if th else "On, in English" }}</option>
 </select>
+<h2>{{ "บทความแนะนำ" if th else "Recommendations" }}</h2>
+<label class="check"><input type="checkbox" name="personalize" aria-describedby="ac-rec-hint"><span>{{ "แนะนำบทความจากสิ่งที่ฉันอ่าน" if th else "Recommend stories based on what I read" }}</span></label>
+<p class="hint" id="ac-rec-hint">{{ "เราเก็บว่าคุณอ่านบทความไหนและอ่านไปแค่ไหน ไว้กับบัญชีนี้เพื่อเลือกบทความให้คุณเท่านั้น เมื่อปิดแล้วบันทึก ประวัตินี้จะถูกลบ" if th else "We keep which stories you read, and how far, with this account, only to pick stories for you. Turning this off and saving deletes that history." }}</p>
+<div class="row"><button class="btn-ghost" type="button" data-clear-reads>{{ "ล้างประวัติการอ่าน" if th else "Clear reading history" }}</button><span class="msg" data-cleared role="status"></span></div>
 <div class="row"><button class="btn" type="submit">{{ "บันทึก" if th else "Save" }}</button><span class="msg" data-saved role="status"></span></div>
 </form>
 
@@ -51,7 +55,7 @@
 <details class="danger">
 <summary>{{ "ลบบัญชี" if th else "Delete account" }}</summary>
 <form data-delete novalidate>
-<p class="hint">{{ "ลบโปรไฟล์ การเข้าสู่ระบบทุกอุปกรณ์ และการรับบทความทางอีเมลอย่างถาวร กู้คืนไม่ได้ พิมพ์อีเมลของบัญชีนี้เพื่อยืนยัน" if th else "Permanently deletes your profile, all sessions and your email subscription. This cannot be undone. Type this account's email to confirm." }}</p>
+<p class="hint">{{ "ลบโปรไฟล์ ประวัติการอ่าน การเข้าสู่ระบบทุกอุปกรณ์ และการรับบทความทางอีเมลอย่างถาวร กู้คืนไม่ได้ พิมพ์อีเมลของบัญชีนี้เพื่อยืนยัน" if th else "Permanently deletes your profile, reading history, all sessions and your email subscription. This cannot be undone. Type this account's email to confirm." }}</p>
 <label for="ac-del">{{ "อีเมลของบัญชีนี้" if th else "This account's email" }}</label>
 <input id="ac-del" type="email" name="email" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="ac-del-err">
 <p class="err" id="ac-del-err" role="alert"></p>

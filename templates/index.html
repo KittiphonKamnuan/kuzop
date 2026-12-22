@@ -11,6 +11,7 @@
 {%- set doc_desc | trim %}{{ bio }}{% if pg > 1 %} ({{ trans(key="page", lang=lang) }} {{ pg }}){% endif %}{% endset -%}
 {#- home uses only the sans family (Plex): preload the two faces above the fold -#}
 {%- set preloads = ["ibm-plex-sans-thai-thai-600-normal", "ibm-plex-sans-thai-thai-400-normal"] if lang == "th" else ["ibm-plex-sans-thai-latin-600-normal", "ibm-plex-sans-thai-latin-400-normal"] -%}
+{%- if pg == 1 %}{% set recommend = true %}{% endif -%}
 {% include "partials/head.html" %}
 
 {%- set self_url = paginator.first if pg == 1 else paginator.first ~ "page/" ~ pg ~ "/" -%}
@@ -82,6 +83,7 @@
 {%- endif %}
 <div class="tabs" role="tablist" aria-label="{{ trans(key="sort_label", lang=lang) }}">
 <button type="button" role="tab" id="tab-latest" aria-selected="true" aria-controls="feed" data-sort="latest">{{ trans(key="sort_latest", lang=lang) }}</button>
+{%- if pg == 1 %}<button type="button" role="tab" id="tab-foryou" aria-selected="false" aria-controls="foryou" data-sort="foryou" hidden>{{ trans(key="sort_foryou", lang=lang) }}</button>{% endif %}
 <button type="button" role="tab" id="tab-popular" aria-selected="false" aria-controls="pop" data-sort="popular" hidden>{{ trans(key="sort_popular", lang=lang) }}</button>
 </div>
 <div class="feed" id="feed" role="tabpanel" aria-labelledby="tab-latest">
@@ -110,6 +112,7 @@
 {%- endif -%}
 {%- endfor %}
 </div>
+{% if pg == 1 %}<div class="foryou" id="foryou" role="tabpanel" aria-labelledby="tab-foryou" hidden></div>{% endif %}
 <div class="pop" id="pop" role="tabpanel" aria-labelledby="tab-popular" hidden data-empty="{{ trans(key="pop_empty", lang=lang) }}" data-rt-a="{{ rta }}" data-rt-b="{{ rtb }}"></div>
 {%- if paginator.number_pagers > 1 %}
 <nav class="pager" aria-label="{{ trans(key="pagination", lang=lang) }}">

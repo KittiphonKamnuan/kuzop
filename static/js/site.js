@@ -213,8 +213,9 @@
   w.kzUser = {
     initial: function (u) { var n = u.display_name || u.email; return (n.match(/[\u0E01-\u0E2Ea-z0-9]/i) || Array.from(n))[0].toUpperCase(); },
     paint: function (el, u) { el.textContent = this.initial(u); el.setAttribute("data-c", u.avatar_color); },
-    set: function (u) { store.set("kz-user", JSON.stringify({ i: this.initial(u), c: u.avatar_color })); header(); },
-    clear: function () { try { localStorage.removeItem("kz-user"); } catch (e) {} header(); }
+    set: function (u) { store.set("kz-user", JSON.stringify({ i: this.initial(u), c: u.avatar_color })); if (u.personalize === false) { store.set("kz-rec", "off"); try { localStorage.removeItem("kz-hist"); } catch (e) {} } header(); },
+    /* Signing out also forgets this browser's reading history, so the next account here does not inherit it. */
+    clear: function () { try { if (store.get("kz-user")) localStorage.removeItem("kz-hist"); localStorage.removeItem("kz-user"); } catch (e) {} header(); }
   };
   function header() {
     if (!acct) return;
@@ -290,18 +291,21 @@
 
     var popTab = $('[data-sort="popular"]');
     if (popTab) {
-      var latTab = $('[data-sort="latest"]'), feed = $("#feed"), pop = $("#pop"), lang = de.lang, top, built = 0;
-      var show = function (p) {
-        latTab.setAttribute("aria-selected", !p); popTab.setAttribute("aria-selected", p);
-        feed.hidden = p; pop.hidden = !p;
-        $$(".pager").forEach(function (x) { x.hidden = p; });
+      var latTab = $('[data-sort="latest"]'), pop = $("#pop"), lang = de.lang, top, built = 0;
+      var show = w.kzTab = function (name) {
+        $$(".tabs [data-sort]").forEach(function (b) {
+          var on = b.getAttribute("data-sort") === name;
+          b.setAttribute("aria-selected", on);
+          d.getElementById(b.getAttribute("aria-controls")).hidden = !on;
+        });
+        $$(".pager").forEach(function (x) { x.hidden = name !== "latest"; });
       };
       req("/stats/popular?lang=" + lang + "&window=30d&limit=20").then(function (j) {
         if (Array.isArray(j) && j.length >= 3) { top = j; popTab.hidden = false; }
       }).catch(function () {});
-      latTab.addEventListener("click", function () { show(false); });
+      latTab.addEventListener("click", function () { show("latest"); });
       popTab.addEventListener("click", function () {
-        show(true);
+        show("popular");
         if (built) return;
         built = 1;
         fetch("/stories.json").then(function (r) { return r.json(); }).then(function (sj) {
@@ -317,7 +321,7 @@
             li.appendChild(a); li.appendChild(m2); ol.appendChild(li);
           });
           pop.textContent = ""; pop.appendChild(ol);
-        }).catch(function () { built = 0; show(false); popTab.hidden = true; });
+        }).catch(function () { built = 0; show("latest"); popTab.hidden = true; });
       });
     }
 
