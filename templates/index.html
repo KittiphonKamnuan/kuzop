@@ -11,6 +11,7 @@
 {%- set doc_desc | trim %}{{ bio }}{% if pg > 1 %} ({{ trans(key="page", lang=lang) }} {{ pg }}){% endif %}{% endset -%}
 {#- home uses only the sans family (Plex): preload the two faces above the fold -#}
 {%- set preloads = ["ibm-plex-sans-thai-thai-600-normal", "ibm-plex-sans-thai-thai-400-normal"] if lang == "th" else ["ibm-plex-sans-thai-latin-600-normal", "ibm-plex-sans-thai-latin-400-normal"] -%}
+{%- if pg == 1 %}{% set recommend = true %}{% endif -%}
 {% include "partials/head.html" %}
 
 {%- set self_url = paginator.first if pg == 1 else paginator.first ~ "page/" ~ pg ~ "/" -%}
@@ -69,38 +70,54 @@
 {%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
 {%- set sec = get_section(path="posts/_index.md", lang=lang) -%}
 {%- set tax = get_taxonomy(kind="tags", lang=lang) -%}
-{%- set top_tags = (tax.items | sort(attribute="page_count") | reverse) -%}
+{%- set names = config.extra.tag_names -%}
+{#- "ai" and "artificial-intelligence" are the same topic to a reader: list only the bigger one -#}
+{%- set top_tags = [t for t in (tax.items | sort(attribute="page_count") | reverse) if t.name != "ai"] -%}
+{%- set rest_from = 4 if pg == 1 else 0 -%}
 <div class="home">
-<div class="home-main">
 {%- if pg == 1 %}
-<section class="intro intro-sm">
-<h1>{{ config.extra.author }}</h1>
-<p>{{ bio }}</p>
+<section class="intro intro-home">
+<h1>{{ trans(key="tagline", lang=lang) }}</h1>
+<p>{{ trans(key="by", lang=lang) }} {{ config.extra.author }}</p>
 </section>
 {%- else %}
-<header class="page-head"><h1>{{ config.extra.author }}</h1><p>{{ trans(key="page", lang=lang) }} {{ pg }} / {{ paginator.number_pagers }}</p></header>
+<header class="page-head"><h1>{{ trans(key="tagline", lang=lang) }}</h1><p>{{ trans(key="page", lang=lang) }} {{ pg }} / {{ paginator.number_pagers }}</p></header>
 {%- endif %}
+<nav class="topics" aria-label="{{ trans(key="topics", lang=lang) }}">
+{%- for t in config.extra.nav_topics %}<a href="{{ home }}tags/{{ t }}/">{{ names?[t] or t }}</a>{% endfor %}<a href="{{ home }}posts/">{{ trans(key="archive", lang=lang) }}</a>
+</nav>
 <div class="tabs" role="tablist" aria-label="{{ trans(key="sort_label", lang=lang) }}">
-<button type="button" role="tab" id="tab-latest" aria-selected="true" aria-controls="feed" data-sort="latest">{{ trans(key="sort_latest", lang=lang) }}</button>
+<button type="button" role="tab" id="tab-latest" aria-selected="true" aria-controls="{% if pg == 1 %}front {% endif %}feed" data-sort="latest">{{ trans(key="sort_latest", lang=lang) }}</button>
+{%- if pg == 1 %}<button type="button" role="tab" id="tab-foryou" aria-selected="false" aria-controls="foryou" data-sort="foryou" hidden>{{ trans(key="sort_foryou", lang=lang) }}</button>{% endif %}
 <button type="button" role="tab" id="tab-popular" aria-selected="false" aria-controls="pop" data-sort="popular" hidden>{{ trans(key="sort_popular", lang=lang) }}</button>
 </div>
+{%- set_global shown = [p.path for p in paginator.pages] -%}
+{%- if pg == 1 %}
+<div class="front" id="front" role="tabpanel" aria-labelledby="tab-latest">
+{%- for p in paginator.pages[:1] %}
+{{<feedcard p={p} kind="lead" lang={lang} months={months} offset={off} rta={rta} rtb={rtb} base={base} names={names} eager={true} />}}
+{%- endfor %}
+<div class="front-side">
+{%- for p in paginator.pages[1:4] %}
+{{<feedcard p={p} kind="side" lang={lang} months={months} offset={off} rta={rta} rtb={rtb} base={base} names={names} />}}
+{%- endfor %}
+</div>
+</div>
+{%- endif %}
+<div class="home-cols">
+<div class="home-main">
 <div class="feed" id="feed" role="tabpanel" aria-labelledby="tab-latest">
-{%- set_global shown = [] -%}
-{%- for p in paginator.pages -%}
+{%- for p in paginator.pages[rest_from:] -%}
 {%- set i = loop.index0 -%}
-{%- if pg == 1 and i == 0 %}{% set kind = "lead" %}
-{%- elif (pg == 1 and i <= 4) or (pg > 1 and i <= 3) %}{% set kind = "medium" %}
-{%- elif ((i - 5) % 4) == 0 %}{% set kind = "wide" %}
-{%- else %}{% set kind = "compact" %}{% endif -%}
-{%- set_global shown = [...shown, p.path] -%}
-{{<feedcard p={p} kind={kind} lang={lang} months={months} offset={off} rta={rta} rtb={rtb} base={base} eager={pg == 1 and i == 0} />}}
-{%- if pg == 1 and i == 4 -%}
+{%- set kind = "medium" if pg == 1 and (i < 2 or i == 6 or i == 7) else "row" -%}
+{{<feedcard p={p} kind={kind} lang={lang} months={months} offset={off} rta={rta} rtb={rtb} base={base} names={names} />}}
+{%- if pg == 1 and i == 5 -%}
 {%- for t in top_tags[:config.extra.home_clusters] -%}
-{%- set term = get_taxonomy_term(kind="tags", term=t.name, lang=lang) -%}
-{%- set rest = [q for q in term.pages if q.path not in shown][:3] -%}
+{%- set more = get_taxonomy_term(kind="tags", term=t.name, lang=lang) -%}
+{%- set rest = [q for q in more.pages if q.path not in shown][:3] -%}
 {%- if rest | length > 0 %}
-<section class="fc fc-cluster" aria-labelledby="cl-{{ loop.index }}">
-<h2 class="cl-h" id="cl-{{ loop.index }}">{{ trans(key="tag_more", lang=lang) }} <a class="chip" href="{{ t.path }}">{{ t.name }}</a> <small>{{ t.page_count }}</small></h2>
+<section class="fc-cluster" aria-labelledby="cl-{{ loop.index }}">
+<h2 class="cl-h" id="cl-{{ loop.index }}">{{ trans(key="tag_more", lang=lang) }} <a href="{{ t.path }}">{{ names?[t.name] or t.name }}</a></h2>
 <ul>
 {%- for q in rest %}<li data-story="{{ q.slug }}"><a href="{{ q.path }}">{{ q.extra.headline or q.title }}</a><span class="meta">{% if q.extra.reading_minutes %}{{ rta }}{{ q.extra.reading_minutes }}{{ rtb }}{% endif %}<span class="stat" data-stat hidden></span></span></li>{% endfor %}
 </ul>
@@ -110,7 +127,8 @@
 {%- endif -%}
 {%- endfor %}
 </div>
-<div class="pop" id="pop" role="tabpanel" aria-labelledby="tab-popular" hidden data-empty="{{ trans(key="pop_empty", lang=lang) }}" data-rt-a="{{ rta }}" data-rt-b="{{ rtb }}"></div>
+{% if pg == 1 %}<div class="foryou" id="foryou" role="tabpanel" aria-labelledby="tab-foryou" hidden></div>{% endif %}
+<div class="pop" id="pop" role="tabpanel" aria-labelledby="tab-popular" hidden></div>
 {%- if paginator.number_pagers > 1 %}
 <nav class="pager" aria-label="{{ trans(key="pagination", lang=lang) }}">
 {% if paginator.previous %}<a href="{{ paginator.previous | replace(from=base, to="") }}" rel="prev">&larr; {{ trans(key="newer", lang=lang) }}</a>{% else %}<span></span>{% endif %}
@@ -125,7 +143,7 @@
 <h2 class="list-head" id="more-in-thai">{{ trans(key="more_thai", lang=lang) }}</h2>
 <div class="feed feed-th">
 {%- for p in th_only[:8] %}
-{{<feedcard p={p} kind="compact" lang={lang} months={months} offset={off} rta={rta} rtb={rtb} base={base} plang="th" />}}
+{{<feedcard p={p} kind="row" lang={lang} months={months} offset={off} rta={rta} rtb={rtb} base={base} names={names} plang="th" />}}
 {%- endfor %}
 </div>
 <p class="more-link"><a href="/posts/" hreflang="th" lang="th">บทความภาษาไทยทั้งหมด</a></p>
@@ -133,21 +151,7 @@
 {%- endif %}
 </div>
 <aside class="home-side" aria-label="{{ trans(key="about", lang=lang) }}">
-<section class="side-box">
-<h2>{{ trans(key="about", lang=lang) }}</h2>
-<p>{{ trans(key="about_text", lang=lang) }}</p>
-<p class="links"><a href="{{ config.extra.medium_profile }}" rel="noopener me">Medium</a><a href="{{ home }}atom.xml">RSS</a><a href="{{ home }}posts/">{{ trans(key="archive", lang=lang) }}</a>{% if lang == "th" %}<a href="/en/" hreflang="en" lang="en">English</a>{% else %}<a href="/" hreflang="th" lang="th">ภาษาไทย</a>{% endif %}</p>
-</section>
-{%- if top_tags | length > 0 %}
-<section class="side-box">
-<h2>{{ trans(key="popular_tags", lang=lang) }}</h2>
-<ul class="side-tags">
-{%- for t in top_tags[:12] %}<li><a class="chip" href="{{ t.path }}" rel="tag"><span>{{ t.name }}</span> <small>{{ t.page_count }}</small></a></li>{% endfor %}
-</ul>
-<p class="more-link"><a href="{{ home }}tags/">{{ trans(key="all_tags", lang=lang) }}</a></p>
-</section>
-{%- endif %}
-{%- set quick = [q for q in sec.pages if q.extra.reading_minutes and q.extra.reading_minutes <= config.extra.home_quick_max][:6] -%}
+{%- set quick = [q for q in sec.pages if q.extra.reading_minutes and q.extra.reading_minutes <= config.extra.home_quick_max and q.path not in shown][:5] -%}
 {%- if quick | length > 0 %}
 <section class="side-box">
 <h2>{{ trans(key="quick_reads", lang=lang) }}</h2>
@@ -157,7 +161,21 @@
 </section>
 {%- endif %}
 {% include "partials/newsletter.html" %}
+{%- if top_tags | length > 0 %}
+<section class="side-box">
+<h2>{{ trans(key="topics", lang=lang) }}</h2>
+<ul class="side-tags">
+{%- for t in top_tags[:8] %}<li><a href="{{ t.path }}" rel="tag"><span>{{ names?[t.name] or t.name }}</span><small>{{ t.page_count }}</small></a></li>{% endfor %}
+</ul>
+<p class="more-link"><a href="{{ home }}tags/">{{ trans(key="all_tags", lang=lang) }}</a></p>
+</section>
+{%- endif %}
+<section class="side-box">
+<h2>{{ trans(key="about", lang=lang) }}</h2>
+<p>{{ trans(key="about_text", lang=lang) }}</p>
+</section>
 </aside>
+</div>
 </div>
 
 {% include "partials/foot.html" %}

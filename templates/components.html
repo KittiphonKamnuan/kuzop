@@ -11,7 +11,7 @@
 
 {%- component readtime(n, a, b) -%}{{ a }}{{ n }}{{ b }}{%- endcomponent readtime -%}
 
-{%- component card(p, lang, months, offset, rta, rtb, heading="h2", plang="") -%}
+{%- component card(p, lang, months, offset, rta, rtb, heading="h2", plang="", sizes="(min-width: 552px) 160px, 112px") -%}
 {%- set cover = p.extra.cover | default(value="") -%}
 <li class="card{% if not cover %} no-thumb{% endif %}" data-story="{{ p.slug }}"{% if plang %} lang="{{ plang }}"{% endif %}>
 <div>
@@ -23,41 +23,41 @@
 {%- set src = p.colocated_path ~ cover -%}
 {%- set t1 = resize_image(path=src, width=160, height=107, op="fill", format="webp", quality=80) -%}
 {%- set t2 = resize_image(path=src, width=320, height=214, op="fill", format="webp", quality=75) -%}
-<a class="thumb" href="{{ p.path }}" tabindex="-1" aria-hidden="true"><img src="{{ t1.url | replace(from="https://kuzop.com", to="") }}" srcset="{{ t1.url | replace(from="https://kuzop.com", to="") }} 160w, {{ t2.url | replace(from="https://kuzop.com", to="") }} 320w" sizes="(min-width: 1080px) 160px, (min-width: 552px) 112px, 80px" width="160" height="107" alt="" loading="lazy" decoding="async"></a>
+{%- set t3 = resize_image(path=src, width=640, height=427, op="fill", format="webp", quality=72) -%}
+<a class="thumb" href="{{ p.path }}" tabindex="-1" aria-hidden="true"><img src="{{ t2.url | replace(from="https://kuzop.com", to="") }}" srcset="{{ t1.url | replace(from="https://kuzop.com", to="") }} 160w, {{ t2.url | replace(from="https://kuzop.com", to="") }} 320w, {{ t3.url | replace(from="https://kuzop.com", to="") }} 640w" sizes="{{ sizes }}" width="160" height="107" alt="" loading="lazy" decoding="async"></a>
 {%- endif -%}
 </li>
 {%- endcomponent card -%}
 
-{#- Home feed card. kind: lead | medium | wide | compact. Titles are never clamped (Thai tone marks). -#}
-{%- component feedcard(p, kind, lang, months, offset, rta, rtb, base, eager=false, plang="") -%}
+{#- Home story. kind: lead (big), side (next to the lead), medium (image on top), row (text, thumbnail right).
+    Titles are never clamped (Thai tone marks). names = config.extra.tag_names. -#}
+{%- component feedcard(p, kind, lang, months, offset, rta, rtb, base, names, eager=false, plang="") -%}
 {%- set cover = p.extra.cover | default(value="") -%}
-{%- set k = kind if cover else "compact" -%}
+{%- set k = kind if cover or kind != "medium" else "row" -%}
 {%- set ptags = p.taxonomies?.tags or [] -%}
 {%- set tag = ptags | first -%}
-<article class="fc fc-{{ k }}" data-story="{{ p.slug }}"{% if plang %} lang="{{ plang }}"{% endif %}>
-{%- if k == "lead" or k == "medium" -%}
-{%- set src = p.colocated_path ~ cover -%}
+{%- if cover -%}{%- set src = p.colocated_path ~ cover -%}{%- endif -%}
+<article class="fc fc-{{ k }}{% if not cover %} no-thumb{% endif %}" data-story="{{ p.slug }}"{% if plang %} lang="{{ plang }}"{% endif %}>
+{%- if cover -%}
 {%- if k == "lead" -%}
 {%- set a = resize_image(path=src, width=720, height=405, op="fill", format="webp", quality=80) -%}
 {%- set b = resize_image(path=src, width=1080, height=608, op="fill", format="webp", quality=78) -%}
-<a class="fc-img" href="{{ p.path }}" tabindex="-1" aria-hidden="true"><img src="{{ a.url | replace(from=base, to="") }}" srcset="{{ a.url | replace(from=base, to="") }} 720w, {{ b.url | replace(from=base, to="") }} 1080w" sizes="(min-width: 1080px) 440px, (min-width: 728px) 54vw, 100vw" width="720" height="405" alt=""{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async"></a>
-{%- else -%}
+<a class="fc-img" href="{{ p.path }}" tabindex="-1" aria-hidden="true"><img src="{{ a.url | replace(from=base, to="") }}" srcset="{{ a.url | replace(from=base, to="") }} 720w, {{ b.url | replace(from=base, to="") }} 1080w" sizes="(min-width: 1080px) 660px, 100vw" width="720" height="405" alt=""{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async"></a>
+{%- elif k == "medium" -%}
 {%- set a = resize_image(path=src, width=400, height=225, op="fill", format="webp", quality=78) -%}
 {%- set b = resize_image(path=src, width=720, height=405, op="fill", format="webp", quality=75) -%}
-<a class="fc-img" href="{{ p.path }}" tabindex="-1" aria-hidden="true"><img src="{{ a.url | replace(from=base, to="") }}" srcset="{{ a.url | replace(from=base, to="") }} 400w, {{ b.url | replace(from=base, to="") }} 720w" sizes="(min-width: 1080px) 400px, (min-width: 728px) 50vw, 100vw" width="400" height="225" alt="" loading="lazy" decoding="async"></a>
+<a class="fc-img" href="{{ p.path }}" tabindex="-1" aria-hidden="true"><img src="{{ a.url | replace(from=base, to="") }}" srcset="{{ a.url | replace(from=base, to="") }} 400w, {{ b.url | replace(from=base, to="") }} 720w" sizes="(min-width: 1080px) 380px, (min-width: 728px) 50vw, 100vw" width="400" height="225" alt="" loading="lazy" decoding="async"></a>
+{%- else -%}
+{%- set t1 = resize_image(path=src, width=160, height=107, op="fill", format="webp", quality=80) -%}
+{%- set t2 = resize_image(path=src, width=320, height=214, op="fill", format="webp", quality=75) -%}
+<a class="thumb" href="{{ p.path }}" tabindex="-1" aria-hidden="true"><img src="{{ t2.url | replace(from=base, to="") }}" srcset="{{ t1.url | replace(from=base, to="") }} 160w, {{ t2.url | replace(from=base, to="") }} 320w" sizes="(min-width: 552px) 160px, 112px" width="160" height="107" alt="" loading="lazy" decoding="async"></a>
 {%- endif -%}
 {%- endif %}
 <div class="fc-body">
-{%- if tag %}<a class="chip" href="{{ get_taxonomy_url(kind="tags", term=tag, lang=(plang or lang)) | replace(from=base, to="") }}"{% if plang %} lang="{{ lang }}"{% endif %}>{{ tag }}</a>{% endif %}
+{%- if tag %}<a class="label" href="{{ get_taxonomy_url(kind="tags", term=tag, lang=(plang or lang)) | replace(from=base, to="") }}"{% if plang %} lang="{{ lang }}"{% endif %}>{{ names?[tag] or (tag | replace(from="-", to=" ") | title) }}</a>{% endif %}
 <h2 class="fc-t"><a href="{{ p.path }}"{% if plang %} hreflang="{{ plang }}"{% endif %}>{{ p.extra.headline or p.title }}</a></h2>
-{%- if p.description and k != "compact" %}<p class="fc-d">{{ p.description }}</p>{% endif %}
-<p class="meta"{% if plang %} lang="{{ lang }}"{% endif %}><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={offset} />}}</time>{% if p.extra.reading_minutes %} · {{ rta }}{{ p.extra.reading_minutes }}{{ rtb }}{% endif %}{% if p.translations | length > 1 %} · <span class="tw">TH/EN</span>{% endif %}<span class="stat" data-stat hidden></span></p>
+{%- if p.description and k != "side" %}<p class="fc-d">{{ p.description }}</p>{% endif %}
+<p class="meta"{% if plang %} lang="{{ lang }}"{% endif %}><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={offset} />}}</time>{% if p.extra.reading_minutes %} · {{ rta }}{{ p.extra.reading_minutes }}{{ rtb }}{% endif %}<span class="stat" data-stat hidden></span></p>
 </div>
-{%- if k == "wide" -%}
-{%- set src = p.colocated_path ~ cover -%}
-{%- set t1 = resize_image(path=src, width=160, height=107, op="fill", format="webp", quality=80) -%}
-{%- set t2 = resize_image(path=src, width=320, height=214, op="fill", format="webp", quality=75) -%}
-<a class="thumb" href="{{ p.path }}" tabindex="-1" aria-hidden="true"><img src="{{ t1.url | replace(from=base, to="") }}" srcset="{{ t1.url | replace(from=base, to="") }} 160w, {{ t2.url | replace(from=base, to="") }} 320w" sizes="(min-width: 1080px) 160px, (min-width: 552px) 112px, 80px" width="160" height="107" alt="" loading="lazy" decoding="async"></a>
-{%- endif %}
 </article>
 {%- endcomponent feedcard -%}

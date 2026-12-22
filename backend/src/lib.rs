@@ -1,5 +1,6 @@
-//! kuzop-api: engagement backend (views, claps, newsletter) for kuzop.com.
+//! kuzop-api: engagement backend (views, claps, newsletter, accounts, recommendations) for kuzop.com.
 
+pub mod account;
 pub mod config;
 pub mod crypto;
 pub mod db;
@@ -8,6 +9,7 @@ pub mod newsletter;
 pub mod origin;
 pub mod popular;
 pub mod ratelimit;
+pub mod recommend;
 pub mod routes;
 pub mod stories;
 pub mod visitor;
@@ -79,6 +81,13 @@ pub fn spawn_maintenance(state: &AppState) {
                     tracing::info!(view_rows = v, pending_subscribers = s, "cleanup done")
                 }
                 Err(e) => tracing::error!(error = %e, "cleanup failed"),
+            }
+            match account::cleanup(&pool).await {
+                Ok((s, c)) => tracing::info!(sessions = s, login_codes = c, "account cleanup done"),
+                Err(e) => tracing::error!(error = %e, "account cleanup failed"),
+            }
+            if let Err(e) = recommend::cleanup(&pool).await {
+                tracing::error!(error = %e, "reading history cleanup failed");
             }
         }
     });

@@ -7,6 +7,8 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
+use crate::recommend::Model;
+
 pub const MAX_ID_LEN: usize = 200;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -16,6 +18,21 @@ pub struct StoryMeta {
     pub title_en: Option<String>,
     pub url_th: Option<String>,
     pub url_en: Option<String>,
+    pub desc_th: Option<String>,
+    pub desc_en: Option<String>,
+    pub tags: Vec<String>,
+    /// Publication time, unix seconds.
+    pub date: Option<i64>,
+    pub minutes: Option<u32>,
+    /// Cover thumbnails, 160, 320 and 640 px wide.
+    pub thumb: Vec<String>,
+}
+
+/// The stories and the similarity model built from them, always replaced together.
+#[derive(Debug, Default)]
+pub struct Catalog {
+    pub stories: HashMap<String, StoryMeta>,
+    pub model: Model,
 }
 
 /// Syntactic check applied before any lookup: `[A-Za-z0-9][A-Za-z0-9_-]{0,199}`.
@@ -49,12 +66,20 @@ impl Localized {
 
 #[derive(Deserialize)]
 #[serde(untagged)]
+#[allow(clippy::large_enum_variant)] // short-lived parse result, a few dozen items
 enum Item {
     Id(String),
     Obj {
         id: String,
         title: Option<Localized>,
         url: Option<Localized>,
+        desc: Option<Localized>,
+        #[serde(default)]
+        tags: Vec<String>,
+        date: Option<i64>,
+        minutes: Option<u32>,
+        #[serde(default)]
+        thumb: Vec<String>,
     },
 }
 
@@ -80,15 +105,31 @@ pub fn parse(json: &str) -> Result<HashMap<String, StoryMeta>, String> {
                 id,
                 ..Default::default()
             },
-            Item::Obj { id, title, url } => {
+            Item::Obj {
+                id,
+                title,
+                url,
+                desc,
+                tags,
+                date,
+                minutes,
+                thumb,
+            } => {
                 let (title_th, title_en) = title.map(Localized::split).unwrap_or_default();
                 let (url_th, url_en) = url.map(Localized::split).unwrap_or_default();
+                let (desc_th, desc_en) = desc.map(Localized::split).unwrap_or_default();
                 StoryMeta {
                     id,
                     title_th,
                     title_en,
                     url_th,
                     url_en,
+                    desc_th,
+                    desc_en,
+                    tags,
+                    date,
+                    minutes,
+                    thumb,
                 }
             }
         };
@@ -107,18 +148,24 @@ pub fn load_file(path: &Path) -> Result<HashMap<String, StoryMeta>, String> {
     parse(&s)
 }
 
+fn load_catalog(path: &Path) -> Result<Arc<Catalog>, String> {
+    let stories = load_file(path)?;
+    // STORIES_FILE sits at the root of the published site, next to the article pages.
+    let model = Model::build(&stories, path.parent());
+    Ok(Arc::new(Catalog { stories, model }))
+}
+
 #[derive(Clone)]
 pub struct StoryStore {
     path: Option<PathBuf>,
-    inner: Arc<RwLock<Arc<HashMap<String, StoryMeta>>>>,
+    inner: Arc<RwLock<Arc<Catalog>>>,
 }
 
 impl StoryStore {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let map = load_file(path)?;
         Ok(Self {
             path: Some(path.to_path_buf()),
-            inner: Arc::new(RwLock::new(Arc::new(map))),
+            inner: Arc::new(RwLock::new(load_catalog(path)?)),
         })
     }
 
@@ -136,33 +183,39 @@ impl StoryStore {
                 )
             })
             .collect();
+        Self::from_stories(map)
+    }
+
+    /// A fixed list without article text (tests).
+    pub fn from_stories(stories: HashMap<String, StoryMeta>) -> Self {
+        let model = Model::build(&stories, None);
         Self {
             path: None,
-            inner: Arc::new(RwLock::new(Arc::new(map))),
+            inner: Arc::new(RwLock::new(Arc::new(Catalog { stories, model }))),
         }
     }
 
-    fn snapshot(&self) -> Arc<HashMap<String, StoryMeta>> {
+    pub fn catalog(&self) -> Arc<Catalog> {
         self.inner.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub fn contains(&self, id: &str) -> bool {
-        valid_id(id) && self.snapshot().contains_key(id)
+        valid_id(id) && self.catalog().stories.contains_key(id)
     }
 
     pub fn get(&self, id: &str) -> Option<StoryMeta> {
-        self.snapshot().get(id).cloned()
+        self.catalog().stories.get(id).cloned()
     }
 
     /// All known story ids, sorted.
     pub fn ids(&self) -> Vec<String> {
-        let mut v: Vec<String> = self.snapshot().keys().cloned().collect();
+        let mut v: Vec<String> = self.catalog().stories.keys().cloned().collect();
         v.sort();
         v
     }
 
     pub fn len(&self) -> usize {
-        self.snapshot().len()
+        self.catalog().stories.len()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -174,9 +227,9 @@ impl StoryStore {
         let Some(path) = &self.path else {
             return Ok(self.len());
         };
-        let map = load_file(path)?;
-        let n = map.len();
-        *self.inner.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(map);
+        let catalog = load_catalog(path)?;
+        let n = catalog.stories.len();
+        *self.inner.write().unwrap_or_else(|e| e.into_inner()) = catalog;
         Ok(n)
     }
 

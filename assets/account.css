@@ -1,0 +1,50 @@
+/* Sign-in and settings pages (templates/login.html, settings.html). */
+.acct{padding-top:40px;font-family:var(--font-sans)}
+@media (min-width:728px){.acct{padding-top:64px}}
+.acct-narrow{max-width:calc(420px + 2*var(--gutter))}
+.acct h1{font:600 28px/var(--lh-title) var(--font-sans);margin:0}
+.acct h2{font:600 18px/1.4 var(--font-sans);margin:40px 0 0}
+.acct form>label,.acct legend{display:block;margin:20px 0 6px;padding:0;font:600 14px/1.5 var(--font-sans)}
+.acct input:not([type=radio]),.acct select{display:block;width:100%;height:44px;padding:0 12px;font:16px var(--font-sans);color:var(--c-text);background:var(--c-bg);border:1px solid var(--c-control);border-radius:var(--r)}
+.acct select{margin-top:12px}
+.acct input[aria-invalid=true]{border-color:var(--c-accent)}
+.acct .code{font:600 24px/1 var(--font-mono);letter-spacing:.35em}
+.acct .hint{margin:12px 0 0;font-size:15px;line-height:1.65;color:var(--c-text-muted)}
+.acct .hint strong{color:var(--c-text);font-weight:600}
+.acct .err{margin:6px 0 0;font-size:14px;line-height:1.6;color:var(--c-accent)}
+.acct .err:empty{display:none}
+.acct form>.btn,.acct form>.btn-ghost{margin-top:16px}
+.acct button:disabled{opacity:.6;cursor:default}
+.acct .alt{display:flex;flex-wrap:wrap;gap:4px 24px;margin:12px 0 0}
+.acct .link{border:0;background:none;padding:10px 0;font:14px/1.4 var(--font-sans);color:var(--c-text);text-decoration:underline 1px var(--c-link-line);text-underline-offset:.3em;cursor:pointer}
+.acct .link:disabled{text-decoration:none;color:var(--c-text-muted);opacity:1}
+.acct .fine{margin:32px 0 0;padding-top:16px;border-top:1px solid var(--c-border);font-size:13px;line-height:1.65;color:var(--c-text-muted)}
+.acct .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
+.acct .check{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0 0;font-weight:400;font-size:16px;cursor:pointer}
+.acct .check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--c-accent)}
+.acct .check+.hint{margin-top:4px}
+.acct .msg{font-size:14px;color:var(--c-text-muted)}
+.acct fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}
+.who{display:flex;align-items:center;gap:16px;margin-top:24px}
+.who .u-av{width:56px;height:56px;font-size:24px}
+.who div{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;overflow-wrap:anywhere}
+.who strong{font:600 18px/1.4 var(--font-sans)}
+.who div span{font-size:14px;color:var(--c-text-muted)}
+.acct legend{margin-top:0}
+.swatches{display:flex;flex-wrap:wrap;gap:12px}
+.swatches label{position:relative;cursor:pointer}
+.swatches .u-av{width:40px;height:40px}
+.swatches input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.swatches input:checked+.u-av{box-shadow:0 0 0 2px var(--c-bg),0 0 0 4px var(--c-text)}
+.swatches input:focus-visible+.u-av{outline:2px solid var(--c-focus);outline-offset:6px}
+.danger{margin-top:40px;padding-top:16px;border-top:1px solid var(--c-border)}
+.danger summary{padding:8px 0;font:600 14px/1.5 var(--font-sans);color:var(--c-text-muted);cursor:pointer}
+/* Sections read as separate blocks; sign-in is one quiet card. */
+.acct form>h2,.acct section>h2{margin-top:32px;padding-top:32px;border-top:1px solid var(--c-border);font-size:20px}
+.acct form>h2:first-child{margin-top:28px}
+.acct-narrow{padding-block:0}
+.acct-narrow form{margin-top:24px;padding:28px 24px;border-radius:12px;background:var(--c-surface)}
+.acct-narrow form>.hint:first-child{margin-top:0}
+.acct-narrow form>.btn{width:100%}
+.acct-narrow h1{padding-top:40px}
+@media (min-width:728px){.acct-narrow h1{padding-top:72px}}
