@@ -1,0 +1,34 @@
+{%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
+{%- set doc_title | trim %}{{ section.title }} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc | trim %}{{ section.description }}{% endset -%}
+{%- set lt_th = "/series/" -%}
+{%- set lt_en = "/en/series/" -%}
+{% include "partials/head.html" %}
+
+<link rel="canonical" href="{{ section.permalink }}">
+<link rel="alternate" hreflang="th" href="{{ config.base_url }}/series/">
+<link rel="alternate" hreflang="en" href="{{ config.base_url }}/en/series/">
+<link rel="alternate" hreflang="x-default" href="{{ config.base_url }}/series/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ doc_title }}">
+<meta property="og:description" content="{{ doc_desc }}">
+<meta property="og:url" content="{{ section.permalink }}">
+<meta property="og:image" content="{{ config.base_url }}/og-default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ config.base_url }}/og-default.png">
+
+{% include "partials/top.html" %}
+
+<div class="wrap">
+<header class="page-head"><h1>{{ section.title }}</h1><p>{{ section.description }}</p></header>
+<ul class="series-list">
+{%- for s in section.pages %}
+{%- set src = get_page(path="series/" ~ s.slug ~ ".md", lang=config.default_language) %}
+<li><h2><a href="{{ s.path }}">{{ s.title }}</a></h2><p>{{ s.description }}</p><p class="meta">{{ src.extra.posts | length }} {{ trans(key="stories", lang=lang) }}</p></li>
+{%- endfor %}
+</ul>
+</div>
+
+{% include "partials/foot.html" %}

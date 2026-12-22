@@ -364,6 +364,58 @@
     });
   }
 
+  /* Offline reading (static/sw.js). Saved stories: cache "kz-saved" + localStorage["kz-saved"] = [{path, lang, title, assets}]. */
+  if ("serviceWorker" in navigator && w.caches) {
+    if (d.body.hasAttribute("data-sw")) {
+      w.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+      w.addEventListener("offline", function () { toast(th ? "ออฟไลน์อยู่ ยังอ่านบทความที่เก็บไว้ได้" : "You are offline. Stories kept on this device still open."); });
+      var sList = function () { try { var a = JSON.parse(store.get("kz-saved") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+      w.kzOffline = {
+        has: function (path) { return caches.match(path, { cacheName: "kz-saved", ignoreVary: true }).then(function (r) { return !!r; }); },
+        remove: function (path) {
+          var all = sList(), gone = all.filter(function (x) { return x.path === path; })[0];
+          var rest = all.filter(function (x) { return x.path !== path; }), used = {};
+          rest.forEach(function (x) { x.assets.forEach(function (u) { used[u] = 1; }); });
+          return caches.open("kz-saved").then(function (c) {
+            return Promise.all([path].concat(gone ? gone.assets : []).filter(function (u) { return !used[u]; }).map(function (u) { return c.delete(u, { ignoreVary: true }); }));
+          }).then(function () { store.set("kz-saved", JSON.stringify(rest)); });
+        },
+        save: function (path, lang, title) {
+          return caches.open("kz-saved").then(function (c) {
+            return fetch(path).then(function (r) {
+              if (!r.ok || r.redirected) throw new Error(r.status);
+              return r.clone().text().then(function (html) {
+                var doc = new DOMParser().parseFromString(html, "text/html"), get = [], alias = {};
+                $$("script[src]", doc).forEach(function (s) { get.push(s.getAttribute("src")); });
+                (html.match(/\/fonts\/[^"')>\s]+/g) || []).forEach(function (u) { get.push(u); });
+                var want = Math.min(680, w.innerWidth) * (w.devicePixelRatio || 1);
+                $$(".prose img", doc).forEach(function (im) {
+                  var own = new URL(im.getAttribute("src"), location.origin + path).pathname, set = [];
+                  (im.getAttribute("srcset") || "").split(",").forEach(function (x) { var p = x.trim().split(/\s+/); if (p[0]) set.push([p[0], parseInt(p[1], 10)]); });
+                  set.sort(function (a, b) { return a[1] - b[1]; });
+                  var best = (set.filter(function (x) { return x[1] >= want; })[0] || set[set.length - 1] || [own])[0];
+                  get.push(best);
+                  set.concat([[own]]).forEach(function (x) { if (x[0] !== best) alias[x[0]] = best; });
+                });
+                get = get.filter(function (u, i) { return u.charAt(0) === "/" && u.charAt(1) !== "/" && get.indexOf(u) === i; });
+                return c.addAll(get).then(function () {
+                  return Promise.all(Object.keys(alias).map(function (u) { return c.put(u, new Response("", { headers: { "x-kz-alias": alias[u] } })); }));
+                }).then(function () { return c.put(path, r); }).then(function () {
+                  var rest = sList().filter(function (x) { return x.path !== path; });
+                  rest.unshift({ path: path, lang: lang, title: title, assets: get.concat(Object.keys(alias)) });
+                  localStorage.setItem("kz-saved", JSON.stringify(rest));
+                });
+              });
+            });
+          });
+        }
+      };
+    } else {
+      navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
+      caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf("kz-") === 0) caches.delete(k); }); }).catch(function () {});
+    }
+  }
+
   if (d.body.hasAttribute("data-yt-embed")) {
     $$("a.yt[data-yt]").forEach(function (a) {
       a.addEventListener("click", function (e) {

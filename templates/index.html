@@ -138,6 +138,18 @@
 <p>{{ trans(key="about_text", lang=lang) }}</p>
 <p class="links"><a href="{{ config.extra.medium_profile }}" rel="noopener me">Medium</a><a href="{{ home }}atom.xml">RSS</a><a href="{{ home }}posts/">{{ trans(key="archive", lang=lang) }}</a>{% if lang == "th" %}<a href="/en/" hreflang="en" lang="en">English</a>{% else %}<a href="/" hreflang="th" lang="th">ภาษาไทย</a>{% endif %}</p>
 </section>
+{%- set ser_sec = get_section(path="series/_index.md", lang=lang) -%}
+{%- if ser_sec.pages | length > 0 %}
+<section class="side-box">
+<h2>{{ trans(key="series", lang=lang) }}</h2>
+<ul class="side-series">
+{%- for s in ser_sec.pages %}
+{%- set ssrc = get_page(path="series/" ~ s.slug ~ ".md", lang=config.default_language) %}
+<li><a href="{{ s.path }}">{{ s.title }}</a><span class="meta">{{ ssrc.extra.posts | length }} {{ trans(key="stories", lang=lang) }}</span></li>
+{%- endfor %}
+</ul>
+</section>
+{%- endif %}
 {%- if top_tags | length > 0 %}
 <section class="side-box">
 <h2>{{ trans(key="popular_tags", lang=lang) }}</h2>

@@ -1,0 +1,75 @@
+{#- One series. The Thai page owns the ordered list (extra.posts); the English page reads it from there. -#}
+{%- set months = config.extra.th_months -%}
+{%- set off = config.extra.th_year_offset -%}
+{%- set rta = trans(key="readtime_a", lang=lang) -%}
+{%- set rtb = trans(key="readtime_b", lang=lang) -%}
+{%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
+{%- set src = get_page(path="series/" ~ page.slug ~ ".md", lang=config.default_language) -%}
+{%- set_global parts = [] -%}
+{%- set_global mins = 0 -%}
+{%- for s in src.extra.posts -%}
+{%- set p = get_page(path="posts/" ~ s ~ "/index.md", lang=lang) -%}
+{%- set_global parts = [...parts, p] -%}
+{%- set_global mins = mins + (p.extra.reading_minutes | default(value=0)) -%}
+{%- endfor -%}
+{%- set doc_title | trim %}{{ page.title }} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc | trim %}{{ page.description }}{% endset -%}
+{%- set lt_th = "/series/" ~ page.slug ~ "/" -%}
+{%- set lt_en = "/en/series/" ~ page.slug ~ "/" -%}
+{% include "partials/head.html" %}
+
+<link rel="canonical" href="{{ page.permalink }}">
+<link rel="alternate" hreflang="th" href="{{ config.base_url }}/series/{{ page.slug }}/">
+<link rel="alternate" hreflang="en" href="{{ config.base_url }}/en/series/{{ page.slug }}/">
+<link rel="alternate" hreflang="x-default" href="{{ config.base_url }}/series/{{ page.slug }}/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ doc_title }}">
+<meta property="og:description" content="{{ doc_desc }}">
+<meta property="og:url" content="{{ page.permalink }}">
+<meta property="og:image" content="{{ config.base_url }}/og-default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ config.base_url }}/og-default.png">
+{%- set_global items = [] -%}
+{%- for p in parts -%}
+{%- set_global items = [...items, {"@type": "ListItem", "position": loop.index, "url": p.permalink, "name": p.extra.headline or p.title}] -%}
+{%- endfor -%}
+{%- set ld = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "@id": page.permalink,
+  "url": page.permalink,
+  "name": page.title,
+  "description": page.description,
+  "inLanguage": lang,
+  "about": {"@type": "CreativeWorkSeries", "@id": page.permalink ~ "#series", "name": page.title, "url": page.permalink},
+  "mainEntity": {"@type": "ItemList", "itemListOrder": "https://schema.org/ItemListOrderAscending", "numberOfItems": parts | length, "itemListElement": items}
+} -%}
+{%- set crumbs = [
+  {"@type": "ListItem", "position": 1, "name": trans(key="home", lang=lang), "item": config.base_url ~ home},
+  {"@type": "ListItem", "position": 2, "name": trans(key="series", lang=lang), "item": config.base_url ~ home ~ "series/"},
+  {"@type": "ListItem", "position": 3, "name": page.title, "item": page.permalink}
+] %}
+<script type="application/ld+json">{{ ld | json_encode | safe }}</script>
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs} | json_encode | safe }}</script>
+
+{% include "partials/top.html" %}
+
+<div class="wrap">
+<nav class="breadcrumb" aria-label="{{ trans(key="breadcrumb", lang=lang) }}">
+<ol>
+<li><a href="{{ home }}">{{ trans(key="home", lang=lang) }}</a></li>
+<li><a href="{{ home }}series/">{{ trans(key="series", lang=lang) }}</a></li>
+</ol>
+</nav>
+<header class="page-head series-head"><h1>{{ page.title }}</h1><p>{{ page.description }}</p><p>{{ parts | length }} {{ trans(key="stories", lang=lang) }} · {{ mins }}{{ trans(key="series_min", lang=lang) }}</p></header>
+<ol class="cards series-cards">
+{%- for p in parts %}
+{{<card p={p} lang={lang} months={months} offset={off} rta={rta} rtb={rtb} />}}
+{%- endfor %}
+</ol>
+<p class="more-link"><a href="{{ home }}series/">{{ trans(key="series_all", lang=lang) }}</a></p>
+</div>
+
+{% include "partials/foot.html" %}

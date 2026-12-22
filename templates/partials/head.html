@@ -22,6 +22,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="{{ "/manifest.webmanifest" if lang == "th" else "/en/manifest.webmanifest" }}">
 <link rel="alternate" type="application/atom+xml" title="kuzop ({{ lang }})" href="{{ get_url(path="atom.xml", lang=lang, trailing_slash=false) }}">
 <link rel="alternate" type="application/rss+xml" title="kuzop RSS ({{ lang }})" href="{{ get_url(path="rss.xml", lang=lang, trailing_slash=false) }}">
 <meta property="og:site_name" content="{{ config.extra.site_name }}">

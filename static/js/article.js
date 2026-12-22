@@ -8,12 +8,12 @@
   var th = de.lang === "th";
   var L = th ? {
     linkCopied: "คัดลอกลิงก์แล้ว", quoteCopied: "คัดลอกข้อความพร้อมลิงก์แล้ว", cont: "อ่านต่อจาก: ", contAny: "อ่านต่อจากที่ค้างไว้",
-    dismiss: "ปิด", keys: "คีย์ลัด", off: "ปิดคีย์ลัดตัวอักษร", quote: "คัดลอกพร้อมลิงก์", share: "แชร์", sel: "แชร์ข้อความที่เลือก",
+    dismiss: "ปิด", saved: "บันทึกไว้อ่านออฟไลน์แล้ว", unsaved: "ลบออกจากเครื่องแล้ว", saveErr: "บันทึกไม่สำเร็จ", keys: "คีย์ลัด", off: "ปิดคีย์ลัดตัวอักษร", quote: "คัดลอกพร้อมลิงก์", share: "แชร์", sel: "แชร์ข้อความที่เลือก",
     k: [["/", "Ctrl K", "ค้นหา"], ["j", "k", "หัวข้อถัดไป / ก่อนหน้า"], ["n", "p", "บทความถัดไป / ก่อนหน้า"], ["t", "", "สารบัญ"], ["a", "", "ขนาดตัวอักษร"],
       ["s", "", "แชร์"], ["l", "", "อีกภาษา"], ["d", "", "สลับธีม"], ["?", "", "คีย์ลัดทั้งหมด"], ["Esc", "", "ปิด"]]
   } : {
     linkCopied: "Link copied", quoteCopied: "Quote copied with link", cont: "Continue: ", contAny: "Continue from where you left off",
-    dismiss: "Dismiss", keys: "Keyboard shortcuts", off: "Turn off single-key shortcuts", quote: "Copy quote", share: "Share", sel: "Share selection",
+    dismiss: "Dismiss", saved: "Saved for offline reading", unsaved: "Removed from this device", saveErr: "Could not save", keys: "Keyboard shortcuts", off: "Turn off single-key shortcuts", quote: "Copy quote", share: "Share", sel: "Share selection",
     k: [["/", "Ctrl K", "Search"], ["j", "k", "Next / previous section"], ["n", "p", "Next / previous story"], ["t", "", "Contents"], ["a", "", "Text size"],
       ["s", "", "Share"], ["l", "", "Other language"], ["d", "", "Switch theme"], ["?", "", "This help"], ["Esc", "", "Close"]]
   };
@@ -106,6 +106,22 @@
     b.addEventListener("click", function () { closePop(); copyText(url).then(function () { toast(L.linkCopied); }, function () {}); });
   });
   var more = $("[data-more]"); if (more) popover(more);
+
+  /* Save for offline (kzOffline in site.js, static/sw.js) */
+  var sv = $("[data-save]"), off = w.kzOffline;
+  if (sv && off) {
+    var here = location.pathname, busy = false;
+    var setSv = function (on) { sv.setAttribute("aria-pressed", on); };
+    off.has(here).then(function (on) { setSv(on); sv.hidden = false; }, function () {});
+    sv.addEventListener("click", function () {
+      if (busy) return;
+      busy = true; sv.setAttribute("aria-busy", "true");
+      var on = sv.getAttribute("aria-pressed") === "true";
+      (on ? off.remove(here) : off.save(here, lang, title.trim())).then(function () {
+        setSv(!on); toast(on ? L.unsaved : L.saved);
+      }, function () { toast(L.saveErr); }).then(function () { busy = false; sv.removeAttribute("aria-busy"); });
+    });
+  }
 
   /* F8 continue reading: localStorage["kz-progress"] = [{id, lang, p, h, ts, url, title}], newest first */
   var KEY = "kz-progress", MAX = 20, AGE = 30 * 864e5;

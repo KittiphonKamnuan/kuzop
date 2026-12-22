@@ -30,6 +30,19 @@
 {%- set og_url = config.base_url ~ "/og-default.png" -%}
 {%- endif -%}
 {%- set updated = page.updated or page.date -%}
+{#- Series: the first series (content/series, by weight) whose extra.posts lists this story. -#}
+{%- set_global ser = "" -%}
+{%- set_global ser_posts = [] -%}
+{%- set_global ser_i = 0 -%}
+{%- set ser_dir = page.colocated_path | replace(from="posts/", to="") | replace(from="/", to="") -%}
+{%- set ser_sec = get_section(path="series/_index.md", lang=config.default_language) -%}
+{%- for s in ser_sec.pages -%}
+{%- if not ser and ser_dir in s.extra.posts -%}
+{%- set_global ser = get_page(path="series/" ~ s.slug ~ ".md", lang=lang) -%}
+{%- set_global ser_posts = s.extra.posts -%}
+{%- for q in s.extra.posts %}{% if q == ser_dir %}{% set_global ser_i = loop.index %}{% endif %}{% endfor -%}
+{%- endif -%}
+{%- endfor -%}
 
 
 
@@ -105,6 +118,7 @@
   "isPartOf": {"@type": "Blog", "@id": config.base_url ~ "/#blog", "name": config.extra.site_name, "url": home_abs},
   "sameAs": page.permalink if is_tr else ex.medium_url | default(value=page.permalink)
 } -%}
+{%- if ser %}{% set ld_post = {...ld_post, "position": ser_i, "isPartOf": [ld_post.isPartOf, {"@type": "CreativeWorkSeries", "@id": ser.permalink ~ "#series", "name": ser.title, "url": ser.permalink}]} %}{% endif -%}
 {%- if twin and is_tr %}{% set ld_post = {...ld_post, "translationOfWork": {"@type": "BlogPosting", "@id": twin.permalink ~ "#article", "url": twin.permalink, "inLanguage": twin.lang}} %}
 {%- elif twin %}{% set ld_post = {...ld_post, "workTranslation": {"@type": "BlogPosting", "@id": twin.permalink ~ "#article", "url": twin.permalink, "inLanguage": twin.lang}} %}{% endif -%}
 {%- set crumbs = [{"@type": "ListItem", "position": 1, "name": trans(key="home", lang=lang), "item": home_abs}] -%}
@@ -153,6 +167,9 @@
 <li aria-current="page"><span>{{ ptitle }}</span></li>
 </ol>
 </nav>
+{%- if ser %}
+<p class="series-tag" data-pagefind-ignore><a href="{{ ser.path }}">{{ trans(key="series", lang=lang) }}: {{ ser.title }}</a> <span>{{ trans(key="series_part_a", lang=lang) }}{{ ser_i }}{{ trans(key="series_part_b", lang=lang) }}{{ ser_posts | length }}{{ trans(key="series_part_c", lang=lang) }}</span></p>
+{%- endif %}
 <h1 class="title" data-pagefind-meta="title">{{ ptitle }}</h1>
 {%- if page.description %}
 <p class="deck-lg">{{ page.description }}</p>
@@ -225,6 +242,25 @@
 </div>
 {%- if twin %}
 <a class="twin-card" href="{{ twin.permalink | replace(from=config.base_url, to="") }}" hreflang="{{ twin.lang }}" lang="{{ twin.lang }}"><small>{{ trans(key="twin_card", lang=twin.lang) }}</small><span>{{ twin_title }}</span></a>
+{%- endif %}
+
+{%- if ser %}
+<section class="series-box" aria-labelledby="ser-h">
+<h2 id="ser-h"><small>{{ trans(key="series", lang=lang) }} · {{ trans(key="series_part_a", lang=lang) }}{{ ser_i }}{{ trans(key="series_part_b", lang=lang) }}{{ ser_posts | length }}{{ trans(key="series_part_c", lang=lang) }}</small><a href="{{ ser.path }}">{{ ser.title }}</a></h2>
+{%- if ser_i < ser_posts | length %}
+{%- set np = get_page(path="posts/" ~ ser_posts[ser_i] ~ "/index.md", lang=lang) %}
+<a class="series-next" href="{{ np.path }}"><small>{{ trans(key="series_next", lang=lang) }}</small><span>{{ np.extra.headline or np.title }}</span></a>
+{%- endif %}
+<details>
+<summary>{{ trans(key="series_list", lang=lang) }}</summary>
+<ol>
+{%- for q in ser_posts %}
+{%- set sp = get_page(path="posts/" ~ q ~ "/index.md", lang=lang) %}
+<li>{% if loop.index == ser_i %}<span aria-current="page">{{ sp.extra.headline or sp.title }}</span>{% else %}<a href="{{ sp.path }}">{{ sp.extra.headline or sp.title }}</a>{% endif %}</li>
+{%- endfor %}
+</ol>
+</details>
+</section>
 {%- endif %}
 
 {% set at = "end" %}{% include "partials/article-tools.html" %}

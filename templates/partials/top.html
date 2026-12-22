@@ -4,7 +4,7 @@
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ config.extra.cf_beacon_token }}"}'></script>
 {%- endif %}
 </head>
-<body data-api="{{ config.extra.api_base if config.extra.api_enabled else "" }}" data-cap="{{ config.extra.claps_cap }}"{% if config.extra.youtube_embed %} data-yt-embed{% endif %}>
+<body data-api="{{ config.extra.api_base if config.extra.api_enabled else "" }}" data-cap="{{ config.extra.claps_cap }}"{% if config.extra.pwa_enabled %} data-sw{% endif %}{% if config.extra.youtube_embed %} data-yt-embed{% endif %}>
 <a class="skip" href="#main">{{ trans(key="skip", lang=lang) }}</a>
 {% if show_progress %}<div class="progress" aria-hidden="true"></div>{% endif %}
 <header class="site-header">

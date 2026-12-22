@@ -40,6 +40,9 @@
 </div>
 </div>
 </div>
+{%- if config.extra.pwa_enabled %}
+<button class="icon-btn save-btn" type="button" data-save hidden aria-pressed="false" aria-label="{{ "บันทึกไว้อ่านออฟไลน์" if th else "Save for offline" }}" title="{{ "บันทึกไว้อ่านออฟไลน์" if th else "Save for offline" }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4.5L6 20V5a1 1 0 0 1 1-1z"/></svg></button>
+{%- endif %}
 {%- elif at == "end" %}
 <div class="share share-end" role="group" aria-labelledby="share-h" data-pagefind-ignore>
 <p class="lbl" id="share-h">{{ "แชร์บทความนี้" if th else "Share this story" }}</p>

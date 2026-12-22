@@ -140,3 +140,15 @@ scripts/sync.sh --no-push --no-publish   # ทดสอบบน clone ทิ้
 - ภาพ OG ต่อบทความ (1200x630 PNG) สร้างตอน build ด้วย `tools/og/build.sh --root <site> --cache <dir>`
   ก่อน `zola build` ไฟล์อยู่ที่ `static/og/{th,en}/<slug>-<hash>.png` และ `static/og/manifest.json` (ไม่เก็บใน git)
   เทมเพลตคือ `design/og-template.svg` คำที่ห้ามตัดบรรทัดอยู่ใน `extra.og_nobreak`
+
+## ซีรีส์บทความ
+
+- หนึ่งซีรีส์คือ `content/series/<id>.md` (ไทย) กับ `<id>.en.md` (อังกฤษ) ลำดับตอนอยู่ใน `extra.posts` ของไฟล์ไทยไฟล์เดียว
+  ใช้ชื่อโฟลเดอร์ใน `content/posts/` ทุกเรื่องต้องมีทั้งสองภาษา ถ้าพิมพ์ชื่อผิด build จะล้มเหลว
+- บทความใหม่จาก sync ไม่ถูกเพิ่มเข้าซีรีส์อัตโนมัติ ต้องเพิ่มเอง ถ้าเรื่องเดียวอยู่หลายซีรีส์ หน้าบทความจะแสดงซีรีส์ที่ `weight` น้อยสุด
+
+## อ่านออฟไลน์ (PWA)
+
+- `static/sw.js` เก็บหน้าที่เพิ่งอ่าน 30 หน้าอัตโนมัติ และเก็บบทความที่ผู้อ่านกดบันทึกพร้อมรูป ไม่ cache `/api`, หน้าค้นหา และ newsletter
+- ปิดได้ด้วย `extra.pwa_enabled = false` แล้ว publish: ผู้อ่านที่เข้าเว็บครั้งถัดไปจะถูกถอน service worker และลบ cache
+  ห้ามลบ `static/sw.js` แทนการตั้งค่านี้

@@ -116,6 +116,19 @@ about = "About kuzop"
 about_text = "Long-form notes on AI, software and technology by Kittiphon Kamnuan, in Thai and English. Originally published on Medium."
 tag_more = "More in"
 pop_empty = "Popular stories are unavailable right now."
+series = "Series"
+series_part_a = "Part "
+series_part_b = " of "
+series_part_c = ""
+series_next = "Next in this series"
+series_all = "All series"
+series_list = "All parts"
+series_min = " min in total"
+offline_saved = "Saved for offline"
+offline_read = "Recently read"
+offline_none = "No stories are kept on this device yet. When you are online, open a story and press Save for offline."
+offline_remove = "Remove"
+offline_nojs = "Offline reading needs JavaScript"
 
 [translations]
 skip = "ข้ามไปยังเนื้อหา"
@@ -194,6 +207,19 @@ about = "เกี่ยวกับ kuzop"
 about_text = "บันทึกเรื่อง AI ซอฟต์แวร์ และเทคโนโลยี โดย Kittiphon Kamnuan ทั้งภาษาไทยและอังกฤษ เผยแพร่ครั้งแรกบน Medium"
 tag_more = "เพิ่มเติมใน"
 pop_empty = "ยังแสดงบทความยอดนิยมไม่ได้ในขณะนี้"
+series = "ซีรีส์"
+series_part_a = "ตอนที่ "
+series_part_b = " จาก "
+series_part_c = " ตอน"
+series_next = "ตอนต่อไป"
+series_all = "ซีรีส์ทั้งหมด"
+series_list = "ทุกตอนในซีรีส์"
+series_min = " นาที รวมทั้งซีรีส์"
+offline_saved = "บันทึกไว้อ่านออฟไลน์"
+offline_read = "เพิ่งอ่านไป"
+offline_none = "ยังไม่มีบทความเก็บไว้ในเครื่องนี้ ตอนที่ออนไลน์ ให้เปิดบทความแล้วกดบันทึกไว้อ่านออฟไลน์"
+offline_remove = "ลบออก"
+offline_nojs = "ต้องเปิด JavaScript เพื่ออ่านออฟไลน์"
 
 [extra]
 site_name = "kuzop"
@@ -241,6 +267,9 @@ home_clusters = 1
 api_enabled = true
 api_base = "/api"
 claps_cap = 50
+
+# Offline reading (static/sw.js). false -> the next visit unregisters the service worker and deletes its caches.
+pwa_enabled = true
 
 # YouTube embeds: false -> click opens youtube.com (works with the current CSP).
 # true -> click loads the player inline from youtube-nocookie.com; CSP needs frame-src https://www.youtube-nocookie.com

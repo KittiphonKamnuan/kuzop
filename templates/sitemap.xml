@@ -9,6 +9,15 @@
 {%- set pre = config.base_url ~ ("/" if l == config.default_language else "/" ~ l ~ "/") -%}
 {%- set_global lm = [...lm, pre ~ "|" ~ d, pre ~ "posts/|" ~ d, pre ~ "tags/|" ~ d] -%}
 {%- endif -%}
+{%- set_global smax = "" -%}
+{%- set ser_sec = get_section(path="series/_index.md", lang=config.default_language) -%}
+{%- for s in ser_sec.pages -%}
+{%- set_global md = "" -%}
+{%- for q in s.extra.posts -%}{%- set p = get_page(path="posts/" ~ q ~ "/index.md", lang=l) -%}{%- set pd = (p.updated or p.date) | date(format="%Y-%m-%d") -%}{%- if pd > md %}{% set_global md = pd %}{% endif -%}{%- endfor -%}
+{%- set_global lm = [...lm, config.base_url ~ ("/" if l == config.default_language else "/" ~ l ~ "/") ~ "series/" ~ s.slug ~ "/|" ~ md] -%}
+{%- if md > smax %}{% set_global smax = md %}{% endif -%}
+{%- endfor -%}
+{%- if smax %}{% set_global lm = [...lm, config.base_url ~ ("/" if l == config.default_language else "/" ~ l ~ "/") ~ "series/|" ~ smax] %}{% endif -%}
 {%- set tax = get_taxonomy(kind="tags", lang=l) -%}
 {%- for t in tax.items -%}
 {%- set_global md = "" -%}
@@ -18,7 +27,7 @@
 {%- endfor %}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {%- for e in entries %}
-{%- if "/search/" not in e.permalink and "/newsletter/" not in e.permalink and "/page/" not in e.permalink %}
+{%- if "/search/" not in e.permalink and "/newsletter/" not in e.permalink and "/offline/" not in e.permalink and "/page/" not in e.permalink %}
 {%- set hit = [x for x in lm if x is starting_with(pat=e.permalink ~ "|")] | first %}
 {%- set mod = e.updated or ((hit | split(pat="|") | last) if hit else "") %}
 <url><loc>{{ e.permalink | escape_xml | safe }}</loc>{% if mod %}<lastmod>{{ mod }}</lastmod>{% endif %}</url>

@@ -1,0 +1,23 @@
+{#- Fallback the service worker (static/sw.js) serves when a page is unreachable. static/js/offline.js fills the lists. -#}
+{%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
+{%- set doc_title | trim %}{{ page.title }} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc | trim %}{{ page.description }}{% endset -%}
+{%- set doc_robots = "noindex, follow" -%}
+{%- set extra_script = "js/offline.js" -%}
+{%- set lt_th = "/offline/" -%}
+{%- set lt_en = "/en/offline/" -%}
+{% include "partials/head.html" %}
+<link rel="canonical" href="{{ page.permalink }}">
+{% include "partials/top.html" %}
+
+<div class="wrap msg-page" data-offline data-remove="{{ trans(key="offline_remove", lang=lang) }}">
+<h1>{{ page.title }}</h1>
+<p>{{ page.description }}</p>
+<section data-off-saved hidden><h2 class="year">{{ trans(key="offline_saved", lang=lang) }}</h2><ul class="arch"></ul></section>
+<section data-off-read hidden><h2 class="year">{{ trans(key="offline_read", lang=lang) }}</h2><ul class="arch"></ul></section>
+<p data-off-none hidden>{{ trans(key="offline_none", lang=lang) }}</p>
+<noscript><p>{{ trans(key="offline_nojs", lang=lang) }}</p></noscript>
+<p class="links"><a href="{{ home }}">{{ trans(key="home", lang=lang) }}</a></p>
+</div>
+
+{% include "partials/foot.html" %}
