@@ -104,7 +104,7 @@
       user = u; kzUser.set(u);
       head(u.display_name, u.avatar_color);
       $("[data-email]").textContent = u.email;
-      f.display_name.value = u.display_name || ""; f.avatar_color.value = u.avatar_color; f.newsletter.value = u.newsletter; f.personalize.checked = u.personalize;
+      f.display_name.value = u.display_name || ""; f.avatar_color.value = u.avatar_color; f.newsletter.value = u.newsletter; f.personalize.checked = u.personalize; $("[data-owner]").hidden = !u.owner;
     }
     call("GET", "/me").then(function (j) {
       if (!j.user) return gone();

@@ -1,0 +1,40 @@
+{#- Owner-only statistics. A static shell; static/js/stats.js fills it from GET /api/owner/stats (404 for everyone else). -#}
+{%- set th = lang == "th" -%}
+{%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
+{%- set doc_title | trim %}{{ page.title }} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc = page.description -%}
+{%- set doc_robots = "noindex, nofollow" -%}
+{%- set extra_script = "js/stats.js" -%}
+{%- set lt_th = "/stats/" -%}
+{%- set lt_en = "/en/stats/" -%}
+{% include "partials/head.html" %}
+<link rel="canonical" href="{{ page.permalink }}">
+<style>{{ load_data(path="assets/stats.css", format="plain") | safe }}</style>
+{% include "partials/top.html" %}
+
+<div class="stats" data-stats data-login-url="{{ home }}login/">
+<header class="st-head">
+<h1>{{ page.title }}</h1>
+<div class="st-range" role="group" aria-label="{{ "ช่วงเวลา" if th else "Period" }}">
+{%- for d in [7, 30, 90] %}<button type="button" data-days="{{ d }}" aria-pressed="{{ "true" if d == 30 else "false" }}">{{ d }} {{ "วัน" if th else "days" }}</button>{% endfor %}
+</div>
+</header>
+<p class="st-note" data-msg role="status">{{ "กำลังโหลด" if th else "Loading" }}</p>
+<div data-body hidden>
+<dl class="st-tiles" data-tiles></dl>
+<section aria-labelledby="st-day">
+<h2 id="st-day">{{ "ผู้เข้าชมต่อวัน" if th else "Visitors per day" }}</h2>
+<div class="st-chart" data-chart aria-hidden="true"></div>
+<details class="st-table"><summary>{{ "ดูเป็นตาราง" if th else "View as a table" }}</summary><table><thead><tr><th scope="col">{{ "วันที่" if th else "Date" }}</th><th scope="col">{{ "ผู้เข้าชม" if th else "Visitors" }}</th><th scope="col">{{ "ดูหน้า" if th else "Page views" }}</th></tr></thead><tbody data-days-table></tbody></table></details>
+</section>
+<div class="st-cols">
+<section class="wide"><h2>{{ "หน้าที่คนเข้ามากที่สุด" if th else "Top pages" }}</h2><ol class="st-list" data-list="pages"></ol></section>
+<section><h2>{{ "มาจากไหน" if th else "Where visitors come from" }}</h2><div data-groups></div><ol class="st-list" data-list="sources"></ol></section>
+<section><h2>{{ "ประเทศ" if th else "Countries" }}</h2><ol class="st-list" data-list="countries"></ol><h2>{{ "อุปกรณ์" if th else "Devices" }}</h2><ol class="st-list" data-list="devices"></ol></section>
+</div>
+<p class="st-note" data-since></p>
+</div>
+<noscript><p>{{ "หน้านี้ต้องเปิด JavaScript" if th else "This page needs JavaScript." }}</p></noscript>
+</div>
+
+{% include "partials/foot.html" %}

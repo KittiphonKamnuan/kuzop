@@ -145,6 +145,8 @@ pub struct User {
     pub newsletter: Option<String>,
     /// Keep reading history and use it for recommendations.
     pub personalize: bool,
+    /// May open the site statistics.
+    pub owner: bool,
 }
 
 impl User {
@@ -155,6 +157,7 @@ impl User {
             "avatar_color": self.avatar_color,
             "newsletter": self.newsletter.as_deref().unwrap_or("off"),
             "personalize": self.personalize,
+            "owner": self.owner,
         })
     }
 }
@@ -286,7 +289,8 @@ async fn user_by_session(
 ) -> Result<Option<User>, sqlx::Error> {
     sqlx::query_as(
         "SELECT u.id, u.email, u.email_norm, u.display_name, u.avatar_color, n.lang AS newsletter,
-                u.personalize
+                u.personalize,
+                EXISTS (SELECT 1 FROM site_owners o WHERE o.email_norm = u.email_norm) AS owner
            FROM sessions s
            JOIN users u ON u.id = s.user_id
            LEFT JOIN subscribers n ON n.email_norm = u.email_norm AND n.status = 'confirmed'

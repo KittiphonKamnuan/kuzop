@@ -50,6 +50,11 @@ enum Command {
         #[arg(long, default_value_t = 600)]
         pause_ms: u64,
     },
+    /// Allow an account to open the statistics page (/stats/). The address must match its sign-in email.
+    OwnerAdd {
+        #[arg(long)]
+        email: String,
+    },
     /// Probe GET /api/health on the local server (for container HEALTHCHECK).
     Healthcheck {
         #[arg(long, env = "HEALTHCHECK_ADDR", default_value = "127.0.0.1:8080")]
@@ -124,6 +129,7 @@ async fn main() -> ExitCode {
         Command::NewsletterSendDraft { id, send, pause_ms } => {
             newsletter_send_draft(cfg, id, !send, Duration::from_millis(pause_ms)).await
         }
+        Command::OwnerAdd { email } => owner_add(cfg, &email).await,
         Command::Healthcheck { .. } => Ok(()),
     };
     match result {
@@ -143,6 +149,16 @@ async fn connect_and_migrate(cfg: &Config) -> Result<sqlx::PgPool, String> {
         .await
         .map_err(|e| format!("migration failed: {e}"))?;
     Ok(pool)
+}
+
+async fn owner_add(cfg: Config, email: &str) -> Result<(), String> {
+    let (_, norm) = kuzop_api::routes::normalize_email(email).ok_or("invalid email address")?;
+    let pool = connect_and_migrate(&cfg).await?;
+    kuzop_api::traffic::add_owner(&pool, &norm)
+        .await
+        .map_err(|e| e.to_string())?;
+    println!("Owner added. Sign in with this address, then open /stats/.");
+    Ok(())
 }
 
 async fn migrate_only(cfg: Config) -> Result<(), String> {

@@ -1,0 +1,40 @@
+/* Owner statistics (templates/stats.html). One series, one hue: bars use the accent, text stays in text colors. */
+.stats{max-width:1192px;margin:0 auto;padding:40px var(--gutter) 0;font-family:var(--font-sans)}
+.st-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.stats h1{margin:0;font:600 28px/1.35 var(--font-sans)}
+.stats h2{margin:0 0 12px;font:600 18px/1.5 var(--font-sans)}
+.stats section{margin-top:40px;min-width:0}
+.st-range{display:flex;gap:4px;padding:4px;border-radius:var(--r);background:var(--c-surface)}
+.st-range button{height:36px;padding:0 14px;border:0;border-radius:6px;background:none;color:var(--c-text-muted);font:600 14px/1 var(--font-sans);cursor:pointer}
+.st-range [aria-pressed=true]{background:var(--c-bg);color:var(--c-text);box-shadow:0 0 0 1px var(--c-border)}
+.st-note{margin:16px 0 0;font-size:14px;line-height:1.7;color:var(--c-text-muted)}
+.st-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:24px 0 0}
+@media (min-width:728px){.st-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.st-tiles div{padding:16px;border-radius:var(--r);background:var(--c-surface)}
+.st-tiles dt{font-size:14px;line-height:1.5;color:var(--c-text-muted)}
+.st-tiles dd{margin:4px 0 0;font-size:28px;line-height:1.2;font-weight:600}
+.st-tiles .d{display:block;margin-top:4px;font-size:14px;font-weight:400;line-height:1.5;color:var(--c-text-muted)}
+.st-chart{position:relative;height:220px;padding:20px 0 24px}
+.st-bars{display:flex;align-items:flex-end;gap:2px;height:100%;border-bottom:1px solid var(--c-control)}
+.st-bar{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.st-bar i{display:block;width:100%;max-width:28px;margin:0 auto;border-radius:4px 4px 0 0;background:var(--c-accent)}
+.st-bar:hover{background:var(--c-surface)}
+.st-max{position:absolute;top:0;left:0;right:0;border-top:1px dashed var(--c-border);font-size:14px;line-height:20px;color:var(--c-text-muted);pointer-events:none}
+.st-x{position:absolute;bottom:0;font-size:14px;line-height:20px;color:var(--c-text-muted)}
+.st-tip{position:absolute;top:-8px;z-index:2;transform:translateX(-50%);padding:6px 10px;border-radius:6px;background:var(--c-text);color:var(--c-bg);font-size:14px;line-height:1.5;white-space:nowrap;pointer-events:none}
+.st-table{margin-top:8px;font-size:14px}
+.st-table summary{padding:8px 0;color:var(--c-text-muted);cursor:pointer}
+.st-table table{border-collapse:collapse}
+.st-table th,.st-table td{padding:6px 24px 6px 0;text-align:left;border-bottom:1px solid var(--c-border);font-variant-numeric:tabular-nums}
+.st-cols{display:grid;gap:0 48px}
+@media (min-width:1080px){.st-cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}}
+.st-list{list-style:none;margin:0;padding:0}
+.st-list li{position:relative;display:flex;justify-content:space-between;gap:16px;margin-top:4px;padding:8px 10px;font-size:15px;line-height:1.5;border-radius:6px;overflow:hidden}
+.st-list li::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c-surface);z-index:-1}
+.st-list li{z-index:0}
+.st-list span{min-width:0;overflow-wrap:anywhere}
+.st-list small{margin-left:8px;font-size:14px;color:var(--c-text-muted)}
+.st-list b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.st-list+h2{margin-top:32px}
+.st-groups{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 12px;font-size:15px;line-height:1.7}
+.st-groups b{font-weight:600}

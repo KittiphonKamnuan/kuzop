@@ -12,6 +12,7 @@ pub mod ratelimit;
 pub mod recommend;
 pub mod routes;
 pub mod stories;
+pub mod traffic;
 pub mod visitor;
 
 use std::sync::Arc;
@@ -88,6 +89,9 @@ pub fn spawn_maintenance(state: &AppState) {
             }
             if let Err(e) = recommend::cleanup(&pool).await {
                 tracing::error!(error = %e, "reading history cleanup failed");
+            }
+            if let Err(e) = traffic::cleanup(&pool).await {
+                tracing::error!(error = %e, "visit cleanup failed");
             }
         }
     });
