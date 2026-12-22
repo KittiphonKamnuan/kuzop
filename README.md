@@ -140,3 +140,21 @@ scripts/sync.sh --no-push --no-publish   # ทดสอบบน clone ทิ้
 - ภาพ OG ต่อบทความ (1200x630 PNG) สร้างตอน build ด้วย `tools/og/build.sh --root <site> --cache <dir>`
   ก่อน `zola build` ไฟล์อยู่ที่ `static/og/{th,en}/<slug>-<hash>.png` และ `static/og/manifest.json` (ไม่เก็บใน git)
   เทมเพลตคือ `design/og-template.svg` คำที่ห้ามตัดบรรทัดอยู่ใน `extra.og_nobreak`
+
+## บัญชีผู้อ่าน (login และตั้งค่าโปรไฟล์)
+
+- `/login/` เข้าสู่ระบบด้วยรหัส 6 หลักทางอีเมล ไม่มีรหัสผ่าน และ `/settings/` แก้ชื่อ สีรูปโปรไฟล์ การรับบทความทางอีเมล
+  ออกจากระบบ และลบบัญชี (มีฉบับ `/en/` ทั้งคู่ ไม่อยู่ใน sitemap และเป็น noindex)
+- หน้าเว็บ: `templates/login.html`, `templates/settings.html`, `static/js/account.js`, `assets/account.css`
+  ปุ่มบนแถบหัวเว็บอยู่ใน `static/js/site.js` และปิดได้ด้วย `accounts_enabled = false` ใน `config.toml`
+- API: `backend/src/account.rs` สัญญา API อยู่ใน [backend/API.md](backend/API.md)
+- ลำดับการ deploy: อัปเดต image ของ api ก่อน (migration `0003_accounts.sql` รันเองตอนเริ่ม) แล้วค่อย publish เว็บ
+
+## บทความแนะนำ (สำหรับคุณ)
+
+- แท็บ "สำหรับคุณ" บนหน้าแรก และรายการท้ายบทความ เลือกจากความใกล้เคียงของเนื้อหา (TF-IDF ของฉบับภาษาอังกฤษ)
+  กับสิ่งที่ผู้อ่านอ่าน ผสมความนิยม 30 วันและความใหม่ ถ้า API ใช้ไม่ได้ ท้ายบทความจะแสดงรายการเดิมที่สร้างตอน build
+- ผู้ที่ไม่ได้เข้าสู่ระบบ: ประวัติอยู่ใน `localStorage["kz-hist"]` ส่งไปคำนวณแต่ไม่บันทึก ผู้ที่เข้าสู่ระบบ: เก็บในตาราง `user_reads`
+  ปิดหรือล้างได้ทั้งในแท็บและใน `/settings/`
+- โค้ด: `static/js/rec.js`, `backend/src/recommend.rs` ข้อมูลบทความมาจาก `templates/stories.json`
+  และ api อ่านเนื้อหาจาก `<div class="prose wrap">` ในหน้าที่ publish แล้ว ถ้าเปลี่ยน class นี้ต้องแก้ `article_text` ด้วย

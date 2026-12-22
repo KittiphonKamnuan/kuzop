@@ -20,7 +20,7 @@
 <header class="page-head"><h1>{{ trans(key="all_tags", lang=lang) }}</h1><p>{{ terms | length }}</p></header>
 <ul class="tags tag-cloud">
 {%- for t in terms | sort(attribute="name") %}
-<li><a class="tag" href="{{ t.path }}" rel="tag">{{ config.extra.tag_names?[t.name] or t.name }}<small>{{ t.page_count }}</small></a></li>
+<li><a class="tag" href="{{ t.path }}" rel="tag">{{ config.extra.tag_names?[t.name] or (t.name | replace(from="-", to=" ") | title) }}<small>{{ t.page_count }}</small></a></li>
 {%- endfor %}
 </ul>
 </div>

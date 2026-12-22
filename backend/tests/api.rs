@@ -1130,3 +1130,503 @@ async fn digest_drafts_only_new_stories_and_sends_only_when_enabled() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ---- accounts ----
+
+const SESSION_COOKIE: &str = "__Host-kuzop_session";
+
+/// `name=value` of the session cookie set by a response.
+fn set_cookie(r: &Resp) -> String {
+    let v = r.headers[header::SET_COOKIE].to_str().unwrap();
+    v.split(';').next().unwrap().to_string()
+}
+
+fn last_code(outbox: &Mutex<Vec<OutgoingEmail>>) -> String {
+    let mails = outbox.lock().unwrap();
+    mails.last().unwrap().text.lines().nth(2).unwrap().into()
+}
+
+fn ask_code(email: &str) -> Req {
+    Req::post("/api/auth/code").json(json!({"email": email, "lang": "en"}))
+}
+
+fn verify(email: &str, code: &str) -> Req {
+    Req::post("/api/auth/verify").json(json!({"email": email, "code": code}))
+}
+
+async fn sign_in(c: &Ctx, email: &str) -> String {
+    let r = call(&c.app, ask_code(email)).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{:?}", r.body);
+    let r = call(
+        &c.app,
+        verify(email, &last_code(c.outbox.as_ref().unwrap())),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    set_cookie(&r)
+}
+
+async fn me(c: &Ctx, cookie: &str) -> Value {
+    let r = call(&c.app, Req::new("GET", "/api/me").header("cookie", cookie)).await;
+    assert_eq!(r.status, StatusCode::OK);
+    r.body["user"].clone()
+}
+
+fn wrong(code: &str) -> &'static str {
+    if code == "000000" { "000001" } else { "000000" }
+}
+
+#[tokio::test]
+async fn sign_in_with_emailed_code() {
+    let c = setup_with(&[], true).await;
+    let r = call(&c.app, ask_code("Reader@Example.com")).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED);
+    assert_eq!(r.body, json!({"ok": true, "retry_after": 60}));
+    let outbox = c.outbox.as_ref().unwrap();
+    let code = last_code(outbox);
+    assert!(outbox.lock().unwrap()[0].subject.starts_with(&code));
+
+    // Asking again straight away sends nothing and keeps the first code valid.
+    let r = call(&c.app, ask_code("reader@example.com")).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED);
+    assert_eq!(outbox.lock().unwrap().len(), 1);
+
+    let r = call(&c.app, verify("reader@example.com", wrong(&code))).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert_eq!(r.body, json!({"error": "invalid_code"}));
+    let r = call(&c.app, verify("other@example.com", &code)).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "code is per address");
+
+    let r = call(&c.app, verify("Reader@example.com", &code)).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.headers[header::CACHE_CONTROL], "no-store");
+    let raw = r.headers[header::SET_COOKIE].to_str().unwrap().to_string();
+    assert!(raw.starts_with(SESSION_COOKIE));
+    for attr in ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"] {
+        assert!(raw.contains(attr), "{raw}");
+    }
+    let cookie = set_cookie(&r);
+    assert_eq!(
+        me(&c, &cookie).await,
+        json!({"email": "Reader@example.com", "display_name": null,
+               "avatar_color": "clay", "newsletter": "off", "personalize": true})
+    );
+
+    let r = call(&c.app, verify("reader@example.com", &code)).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "single use");
+
+    // The database holds neither the code nor the session token.
+    let token = cookie.split_once('=').unwrap().1;
+    let hash: Vec<u8> = sqlx::query_scalar("SELECT token_hash FROM sessions")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(hash, kuzop_api::crypto::token_hash(token));
+
+    // Signing in again reuses the account and replaces this browser's session.
+    call(&c.app, ask_code("READER@example.com")).await;
+    let code = last_code(outbox);
+    let r = call(
+        &c.app,
+        verify("reader@example.com", &code).header("cookie", cookie.clone()),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(me(&c, &cookie).await, Value::Null);
+    let n: (i64, i64) =
+        sqlx::query_as("SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM sessions)")
+            .fetch_one(&c.pool)
+            .await
+            .unwrap();
+    assert_eq!(n, (1, 1));
+}
+
+#[tokio::test]
+async fn login_code_limits() {
+    let c = setup_with(&[], true).await;
+    let outbox = c.outbox.as_ref().unwrap();
+    call(&c.app, ask_code("a@example.com")).await;
+    let code = last_code(outbox);
+    for _ in 0..5 {
+        let r = call(&c.app, verify("a@example.com", wrong(&code))).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    }
+    let r = call(&c.app, verify("a@example.com", &code)).await;
+    assert_eq!(
+        r.status,
+        StatusCode::BAD_REQUEST,
+        "the right code is refused after 5 wrong ones"
+    );
+
+    // Expired code.
+    call(&c.app, ask_code("b@example.com")).await;
+    sqlx::query("UPDATE login_codes SET expires_at = now() - interval '1 second'")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    let r = call(&c.app, verify("b@example.com", &last_code(outbox))).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+
+    // Ten codes a day per address, then 429; a new day resets it.
+    sqlx::query(
+        "UPDATE login_codes SET sent_count = 10, sent_at = now() - interval '2 minutes'
+          WHERE email_norm = 'b@example.com'",
+    )
+    .execute(&c.pool)
+    .await
+    .unwrap();
+    let r = call(&c.app, ask_code("b@example.com")).await;
+    assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
+    sqlx::query("UPDATE login_codes SET window_started_at = now() - interval '25 hours'")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    let before = outbox.lock().unwrap().len();
+    let r = call(&c.app, ask_code("b@example.com")).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED);
+    assert_eq!(outbox.lock().unwrap().len(), before + 1);
+}
+
+#[tokio::test]
+async fn concurrent_guesses_cannot_exceed_the_attempt_limit() {
+    let c = setup_with(&[], true).await;
+    call(&c.app, ask_code("a@example.com")).await;
+    let code = last_code(c.outbox.as_ref().unwrap());
+    let peers = ["198.51.100.1:1", "198.51.100.2:1", "198.51.100.3:1"];
+    let mut set = tokio::task::JoinSet::new();
+    for peer in peers {
+        for _ in 0..5 {
+            let app = c.app.clone();
+            let req = verify("a@example.com", wrong(&code)).peer(peer);
+            set.spawn(async move { call(&app, req).await.status });
+        }
+    }
+    while let Some(s) = set.join_next().await {
+        assert_eq!(s.unwrap(), StatusCode::BAD_REQUEST);
+    }
+    let attempts: i32 = sqlx::query_scalar("SELECT attempts FROM login_codes")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(attempts, 5);
+}
+
+#[tokio::test]
+async fn login_code_reports_email_failure_and_allows_retry() {
+    let c = setup().await; // mailer disabled
+    for _ in 0..2 {
+        let r = call(&c.app, ask_code("a@example.com")).await;
+        assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(r.body, json!({"error": "email_unavailable"}));
+    }
+}
+
+#[tokio::test]
+async fn profile_settings() {
+    let c = setup_with(&[], true).await;
+    let cookie = sign_in(&c, "a@example.com").await;
+    let patch = |v: Value| {
+        Req::new("PATCH", "/api/me")
+            .header("origin", ORIGIN)
+            .header("cookie", cookie.clone())
+            .json(v)
+    };
+    let r = call(
+        &c.app,
+        patch(json!({"display_name": "  สมชาย <b> ", "avatar_color": "teal", "newsletter": "en"})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(
+        r.body["user"],
+        json!({"email": "a@example.com", "display_name": "สมชาย <b>",
+               "avatar_color": "teal", "newsletter": "en", "personalize": true})
+    );
+    let status: String = sqlx::query_scalar("SELECT status FROM subscribers")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(status, "confirmed");
+
+    // Fields left out stay as they are; empty name clears.
+    let r = call(&c.app, patch(json!({"newsletter": "off"}))).await;
+    assert_eq!(r.body["user"]["display_name"], "สมชาย <b>");
+    assert_eq!(r.body["user"]["newsletter"], "off");
+    let r = call(&c.app, patch(json!({"display_name": ""}))).await;
+    assert_eq!(r.body["user"]["display_name"], Value::Null);
+    assert_eq!(r.body["user"]["avatar_color"], "teal");
+
+    for bad in [
+        json!({"display_name": "x".repeat(51)}),
+        json!({"avatar_color": "red"}),
+        json!({"newsletter": "fr"}),
+        json!({"email": "b@example.com"}),
+    ] {
+        let r = call(&c.app, patch(bad.clone())).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}");
+    }
+    let r = call(
+        &c.app,
+        patch(json!({"display_name": "x"})).header("origin", "https://evil.example"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    let r = call(
+        &c.app,
+        patch(json!({"display_name": "x"})).without("cookie"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn sessions_expire_extend_and_sign_out() {
+    let c = setup_with(&[], true).await;
+    let one = sign_in(&c, "a@example.com").await;
+    let two = sign_in(&c, "a@example.com").await;
+    let other = sign_in(&c, "b@example.com").await;
+    let logout = |cookie: &str, all: bool| {
+        Req::post("/api/auth/logout")
+            .header("cookie", cookie)
+            .json(json!({"all": all}))
+    };
+
+    // Used again after a day: extended and the cookie re-issued.
+    sqlx::query(
+        "UPDATE sessions SET last_seen_at = now() - interval '2 days',
+                             expires_at = now() + interval '5 days'",
+    )
+    .execute(&c.pool)
+    .await
+    .unwrap();
+    let r = call(
+        &c.app,
+        Req::new("GET", "/api/me").header("cookie", one.clone()),
+    )
+    .await;
+    assert_eq!(set_cookie(&r), one);
+    let r = call(
+        &c.app,
+        Req::new("GET", "/api/me").header("cookie", one.clone()),
+    )
+    .await;
+    assert!(!r.headers.contains_key(header::SET_COOKIE));
+
+    let r = call(&c.app, logout(&one, false)).await;
+    assert_eq!(set_cookie(&r), format!("{SESSION_COOKIE}="));
+    assert_eq!(me(&c, &one).await, Value::Null);
+    assert_ne!(me(&c, &two).await, Value::Null);
+
+    let three = sign_in(&c, "a@example.com").await;
+    call(&c.app, logout(&three, true)).await;
+    assert_eq!(me(&c, &two).await, Value::Null);
+    assert_ne!(
+        me(&c, &other).await,
+        Value::Null,
+        "other accounts untouched"
+    );
+
+    sqlx::query("UPDATE sessions SET expires_at = now() - interval '1 second'")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(me(&c, &other).await, Value::Null);
+    assert_eq!(kuzop_api::account::cleanup(&c.pool).await.unwrap().0, 1);
+}
+
+#[tokio::test]
+async fn delete_account() {
+    let c = setup_with(&[], true).await;
+    let cookie = sign_in(&c, "a@example.com").await;
+    let keep = sign_in(&c, "b@example.com").await;
+    for e in ["a@example.com", "b@example.com"] {
+        confirmed_subscriber(&c.pool, e, "th").await;
+    }
+    assert_eq!(me(&c, &cookie).await["newsletter"], "th");
+    let del = |email: &str| {
+        Req::new("DELETE", "/api/me")
+            .header("origin", ORIGIN)
+            .header("cookie", cookie.clone())
+            .json(json!({"email": email}))
+    };
+    let r = call(&c.app, del("b@example.com")).await;
+    assert_eq!(r.body, json!({"error": "email_mismatch"}));
+    let r = call(&c.app, del("A@example.com")).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(me(&c, &cookie).await, Value::Null);
+    assert_eq!(me(&c, &keep).await["newsletter"], "th");
+    let left: Vec<String> = sqlx::query_scalar(
+        "SELECT email_norm FROM users UNION ALL SELECT email_norm FROM subscribers",
+    )
+    .fetch_all(&c.pool)
+    .await
+    .unwrap();
+    assert_eq!(left, ["b@example.com", "b@example.com"]);
+}
+
+// ---- recommendations ----
+
+fn recommend(body: Value) -> Req {
+    Req::post("/api/recommend").json(body)
+}
+
+fn item_ids(r: &Resp) -> Vec<String> {
+    let items = r.body["items"].as_array().expect("items");
+    items
+        .iter()
+        .map(|i| i["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+async fn stored_reads(c: &Ctx) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM user_reads")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn recommend_anonymous_stores_nothing() {
+    let c = setup().await;
+    let r = call(&c.app, recommend(json!({"lang": "th"}))).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.body, json!({"on": true, "signed_in": false, "items": []}));
+
+    let r = call(
+        &c.app,
+        recommend(json!({"lang": "th", "reads": [["story-a", 1.0, 0], ["gone", 1.0, 0]]})),
+    )
+    .await;
+    assert_eq!(item_ids(&r), ["story-b", "story-c", "story-d"]);
+    assert_eq!(stored_reads(&c).await, 0);
+    assert_eq!(r.headers[header::CACHE_CONTROL], "no-store");
+
+    let r = call(
+        &c.app,
+        recommend(json!({"lang": "en", "current": "story-b", "limit": 2})),
+    )
+    .await;
+    assert_eq!(item_ids(&r), ["story-a", "story-c"]);
+
+    let many: Vec<Value> = (0..201).map(|_| json!(["a", 1, 1])).collect();
+    for (body, status) in [
+        (json!({"lang": "fr"}), StatusCode::BAD_REQUEST),
+        (json!({"lang": "th", "limit": 0}), StatusCode::BAD_REQUEST),
+        (json!({"lang": "th", "limit": 13}), StatusCode::BAD_REQUEST),
+        (
+            json!({"lang": "th", "reads": many}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"lang": "th", "reads": [["a"]]}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"lang": "th", "current": "gone"}),
+            StatusCode::NOT_FOUND,
+        ),
+    ] {
+        let r = call(&c.app, recommend(body.clone())).await;
+        assert_eq!(r.status, status, "{body}");
+    }
+    let r = call(
+        &c.app,
+        recommend(json!({"lang": "th"})).header("origin", "https://evil.example"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    let r = call(
+        &c.app,
+        Req::post("/api/me/reads").json(json!({"reads": []})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn reading_history_follows_the_account() {
+    let c = setup_with(&[], true).await;
+    let phone = sign_in(&c, "a@example.com").await;
+    let other = sign_in(&c, "b@example.com").await;
+    let t = 60; // seconds ago
+
+    // The phone saves on leaving a story; repeats keep the highest interest.
+    for interest in [0.9, 0.2] {
+        let r = call(
+            &c.app,
+            Req::post("/api/me/reads")
+                .header("cookie", phone.clone())
+                .json(json!({"reads": [["story-a", interest, t], ["gone", 1, t], ["story-a", 0.1, t]]})),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::NO_CONTENT);
+    }
+    let rows: Vec<(String, f32)> = sqlx::query_as("SELECT story_id, interest FROM user_reads")
+        .fetch_all(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, [("story-a".to_string(), 0.9)]);
+
+    // Another device with its own local history gets, and adds to, the same history.
+    let ask = |cookie: &str, reads: Value| {
+        recommend(json!({"lang": "th", "reads": reads})).header("cookie", cookie.to_string())
+    };
+    let r = call(&c.app, ask(&phone, json!([["story-b", 1.0, t]]))).await;
+    assert_eq!(r.body["signed_in"], true);
+    assert_eq!(item_ids(&r), ["story-c", "story-d"]);
+    // Accounts do not see each other's history.
+    let r = call(&c.app, ask(&other, json!([]))).await;
+    assert_eq!(r.body["items"], json!([]));
+
+    // Clearing wins over old local history on another device; new reads count again.
+    let r = call(
+        &c.app,
+        Req::new("DELETE", "/api/me/reads")
+            .header("origin", ORIGIN)
+            .header("cookie", phone.clone()),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    let r = call(&c.app, ask(&phone, json!([["story-a", 1.0, t]]))).await;
+    assert_eq!(r.body["items"], json!([]));
+    assert_eq!(stored_reads(&c).await, 0);
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    call(&c.app, ask(&phone, json!([["story-a", 1.0, 0]]))).await;
+    assert_eq!(stored_reads(&c).await, 1);
+
+    // Turning it off deletes the history and stores nothing more; "read next" still works.
+    let patch = |on: bool| {
+        Req::new("PATCH", "/api/me")
+            .header("origin", ORIGIN)
+            .header("cookie", phone.clone())
+            .json(json!({"personalize": on}))
+    };
+    let r = call(&c.app, patch(false)).await;
+    assert_eq!(r.body["user"]["personalize"], false);
+    assert_eq!(stored_reads(&c).await, 0);
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let r = call(&c.app, ask(&phone, json!([["story-a", 1.0, 0]]))).await;
+    assert_eq!(r.body, json!({"on": false, "signed_in": true, "items": []}));
+    assert_eq!(stored_reads(&c).await, 0);
+    let r = call(
+        &c.app,
+        recommend(json!({"lang": "th", "current": "story-a"})).header("cookie", phone.clone()),
+    )
+    .await;
+    assert_eq!(item_ids(&r).len(), 3);
+    call(&c.app, patch(true)).await;
+    call(&c.app, ask(&phone, json!([["story-a", 1.0, 0]]))).await;
+    assert_eq!(stored_reads(&c).await, 1);
+
+    // Deleting the account removes the history with it.
+    let r = call(
+        &c.app,
+        Req::new("DELETE", "/api/me")
+            .header("origin", ORIGIN)
+            .header("cookie", phone.clone())
+            .json(json!({"email": "a@example.com"})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(stored_reads(&c).await, 0);
+}

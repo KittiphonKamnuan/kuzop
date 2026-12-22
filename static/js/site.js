@@ -207,6 +207,29 @@
   }
   if (sBtn && /Mac|iPhone|iPad/.test(navigator.platform || "")) { var k = $(".kbd", sBtn); if (k) k.textContent = "⌘K"; }
 
+  /* Header account button. "kz-user" is only a display hint (initial and color), so normal page views
+     need no API call; the real session is an HttpOnly cookie that account.js checks via /api/me. */
+  var acct = $("[data-acct]");
+  w.kzUser = {
+    initial: function (u) { var n = u.display_name || u.email; return (n.match(/[\u0E01-\u0E2Ea-z0-9]/i) || Array.from(n))[0].toUpperCase(); },
+    paint: function (el, u) { el.textContent = this.initial(u); el.setAttribute("data-c", u.avatar_color); },
+    set: function (u) { store.set("kz-user", JSON.stringify({ i: this.initial(u), c: u.avatar_color })); if (u.personalize === false) { store.set("kz-rec", "off"); try { localStorage.removeItem("kz-hist"); } catch (e) {} } header(); },
+    /* Signing out also forgets this browser's reading history, so the next account here does not inherit it. */
+    clear: function () { try { if (store.get("kz-user")) localStorage.removeItem("kz-hist"); localStorage.removeItem("kz-user"); } catch (e) {} header(); }
+  };
+  function header() {
+    if (!acct) return;
+    var u = null, on = $(".u-av", acct);
+    try { u = JSON.parse(store.get("kz-user")); } catch (e) {}
+    $("svg", acct).style.display = u ? "none" : "";
+    on.hidden = !u;
+    if (u) { on.textContent = u.i; on.setAttribute("data-c", u.c); }
+    acct.href = u ? acct.getAttribute("data-settings") : acct.getAttribute("data-login-url") + (/^\/(en\/)?(login|settings)\//.test(location.pathname) ? "" : "?next=" + encodeURIComponent(location.pathname));
+    acct.setAttribute("aria-label", acct.getAttribute(u ? "data-l-in" : "data-l-out"));
+    acct.title = acct.getAttribute("aria-label");
+  }
+  header();
+
   var api = d.body.getAttribute("data-api");
   var art = $("article.art[data-story]");
   var sid = art && art.getAttribute("data-story");
@@ -251,7 +274,6 @@
           if (!s || !el) return;
           var parts = [];
           if (s.views > 0) parts.push(L.views(fmt(s.views), +s.views));
-          if (s.claps > 0) parts.push(L.claps(fmt(s.claps), +s.claps));
           if (parts.length) { el.textContent = " · " + parts.join(" · "); el.hidden = false; }
         });
         if (sid) totals(m[sid] || { views: 0, claps: 0 });
@@ -268,18 +290,21 @@
 
     var popTab = $('[data-sort="popular"]');
     if (popTab) {
-      var latTab = $('[data-sort="latest"]'), feed = $("#feed"), pop = $("#pop"), lang = de.lang, top, built = 0;
-      var show = function (p) {
-        latTab.setAttribute("aria-selected", !p); popTab.setAttribute("aria-selected", p);
-        feed.hidden = p; pop.hidden = !p;
-        $$(".pager").forEach(function (x) { x.hidden = p; });
+      var latTab = $('[data-sort="latest"]'), pop = $("#pop"), lang = de.lang, top, built = 0;
+      var show = w.kzTab = function (name) {
+        $$(".tabs [data-sort]").forEach(function (b) {
+          var on = b.getAttribute("data-sort") === name;
+          b.setAttribute("aria-selected", on);
+          b.getAttribute("aria-controls").split(" ").forEach(function (id) { d.getElementById(id).hidden = !on; });
+        });
+        $$(".pager").forEach(function (x) { x.hidden = name !== "latest"; });
       };
       req("/stats/popular?lang=" + lang + "&window=30d&limit=20").then(function (j) {
         if (Array.isArray(j) && j.length >= 3) { top = j; popTab.hidden = false; }
       }).catch(function () {});
-      latTab.addEventListener("click", function () { show(false); });
+      latTab.addEventListener("click", function () { show("latest"); });
       popTab.addEventListener("click", function () {
-        show(true);
+        show("popular");
         if (built) return;
         built = 1;
         fetch("/stories.json").then(function (r) { return r.json(); }).then(function (sj) {
@@ -292,10 +317,16 @@
             a.href = s.url[lang]; a.textContent = (s.title && s.title[lang]) || s.id;
             m2.className = "meta";
             m2.textContent = [k.views > 0 ? L.views(fmt(k.views), +k.views) : "", k.claps > 0 ? L.claps(fmt(k.claps), +k.claps) : ""].filter(Boolean).join(" \u00b7 ");
-            li.appendChild(a); li.appendChild(m2); ol.appendChild(li);
+            li.appendChild(a); li.appendChild(m2);
+            if (s.thumb && s.thumb.length) {
+              var im = d.createElement("img");
+              im.className = "pop-th"; im.alt = ""; im.width = 96; im.height = 64; im.loading = "lazy"; im.src = s.thumb[1];
+              li.appendChild(im);
+            }
+            ol.appendChild(li);
           });
           pop.textContent = ""; pop.appendChild(ol);
-        }).catch(function () { built = 0; show(false); popTab.hidden = true; });
+        }).catch(function () { built = 0; show("latest"); popTab.hidden = true; });
       });
     }
 

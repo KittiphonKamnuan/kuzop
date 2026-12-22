@@ -1,0 +1,69 @@
+{#- Profile settings. The page is a static shell; static/js/account.js fills it from GET /api/me. -#}
+{%- set th = lang == "th" -%}
+{%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
+{%- set doc_title | trim %}{{ page.title }} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc = page.description -%}
+{%- set doc_robots = "noindex, follow" -%}
+{%- set extra_script = "js/account.js" -%}
+{%- set lt_th = "/settings/" -%}
+{%- set lt_en = "/en/settings/" -%}
+{%- set colors = [["clay", "อิฐ", "Clay"], ["ochre", "เหลืองดิน", "Ochre"], ["moss", "มอส", "Moss"], ["teal", "เขียวน้ำทะเล", "Teal"], ["indigo", "คราม", "Indigo"], ["plum", "ม่วงพลัม", "Plum"]] -%}
+{% include "partials/head.html" %}
+<link rel="canonical" href="{{ page.permalink }}">
+<style>{{ load_data(path="assets/account.css", format="plain") | safe }}</style>
+{% include "partials/top.html" %}
+
+<div class="wrap acct" data-account data-login-url="{{ home }}login/" data-home="{{ home }}">
+<h1>{{ page.title }}</h1>
+<p class="hint" data-loading role="status">{{ "กำลังโหลด" if th else "Loading" }}</p>
+<div data-ready hidden>
+<div class="who"><span class="u-av" data-avatar aria-hidden="true"></span><div><strong data-name></strong><span data-email></span></div></div>
+
+<form data-profile novalidate>
+<h2>{{ "โปรไฟล์" if th else "Profile" }}</h2>
+<label for="ac-name">{{ "ชื่อที่แสดง" if th else "Display name" }}</label>
+<input id="ac-name" type="text" name="display_name" maxlength="50" autocomplete="nickname" aria-describedby="ac-name-err">
+<p class="err" id="ac-name-err" role="alert"></p>
+<fieldset>
+<legend>{{ "สีรูปโปรไฟล์" if th else "Avatar color" }}</legend>
+<div class="swatches">
+{%- for c in colors %}
+<label title="{{ c[1] if th else c[2] }}"><input type="radio" name="avatar_color" value="{{ c[0] }}"><span class="u-av" data-c="{{ c[0] }}" aria-hidden="true"></span><span class="sr-only">{{ c[1] if th else c[2] }}</span></label>
+{%- endfor %}
+</div>
+</fieldset>
+<h2>{{ "บทความใหม่ทางอีเมล" if th else "New stories by email" }}</h2>
+<label class="sr-only" for="ac-nl">{{ "บทความใหม่ทางอีเมล" if th else "New stories by email" }}</label>
+<select id="ac-nl" name="newsletter">
+<option value="off">{{ "ไม่รับ" if th else "Off" }}</option>
+<option value="th">{{ "รับ ฉบับภาษาไทย" if th else "On, in Thai" }}</option>
+<option value="en">{{ "รับ ฉบับภาษาอังกฤษ" if th else "On, in English" }}</option>
+</select>
+<h2>{{ "บทความแนะนำ" if th else "Recommendations" }}</h2>
+<label class="check"><input type="checkbox" name="personalize" aria-describedby="ac-rec-hint"><span>{{ "แนะนำบทความจากสิ่งที่ฉันอ่าน" if th else "Recommend stories based on what I read" }}</span></label>
+<p class="hint" id="ac-rec-hint">{{ "เราเก็บว่าคุณอ่านบทความไหนและอ่านไปแค่ไหน ไว้กับบัญชีนี้เพื่อเลือกบทความให้คุณเท่านั้น เมื่อปิดแล้วบันทึก ประวัตินี้จะถูกลบ" if th else "We keep which stories you read, and how far, with this account, only to pick stories for you. Turning this off and saving deletes that history." }}</p>
+<div class="row"><button class="btn-ghost" type="button" data-clear-reads>{{ "ล้างประวัติการอ่าน" if th else "Clear reading history" }}</button><span class="msg" data-cleared role="status"></span></div>
+<div class="row"><button class="btn" type="submit">{{ "บันทึก" if th else "Save" }}</button><span class="msg" data-saved role="status"></span></div>
+</form>
+
+<section>
+<h2>{{ "การเข้าสู่ระบบ" if th else "Sessions" }}</h2>
+<div class="row"><button class="btn-ghost" type="button" data-logout>{{ "ออกจากระบบ" if th else "Sign out" }}</button><button class="btn-ghost" type="button" data-logout="all">{{ "ออกจากระบบทุกอุปกรณ์" if th else "Sign out everywhere" }}</button></div>
+<p class="err" data-logout-err role="alert"></p>
+</section>
+
+<details class="danger">
+<summary>{{ "ลบบัญชี" if th else "Delete account" }}</summary>
+<form data-delete novalidate>
+<p class="hint">{{ "ลบโปรไฟล์ ประวัติการอ่าน การเข้าสู่ระบบทุกอุปกรณ์ และการรับบทความทางอีเมลอย่างถาวร กู้คืนไม่ได้ พิมพ์อีเมลของบัญชีนี้เพื่อยืนยัน" if th else "Permanently deletes your profile, reading history, all sessions and your email subscription. This cannot be undone. Type this account's email to confirm." }}</p>
+<label for="ac-del">{{ "อีเมลของบัญชีนี้" if th else "This account's email" }}</label>
+<input id="ac-del" type="email" name="email" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="ac-del-err">
+<p class="err" id="ac-del-err" role="alert"></p>
+<button class="btn-ghost" type="submit">{{ "ลบบัญชีถาวร" if th else "Delete account permanently" }}</button>
+</form>
+</details>
+</div>
+<noscript><p class="err">{{ "หน้านี้ต้องเปิด JavaScript" if th else "This page needs JavaScript." }}</p></noscript>
+</div>
+
+{% include "partials/foot.html" %}

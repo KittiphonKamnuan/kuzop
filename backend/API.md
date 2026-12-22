@@ -7,7 +7,7 @@ All responses are JSON unless noted. Errors look like `{"error": "<code>"}`.
 
 | Rule | Detail |
 | --- | --- |
-| Same origin | Every `POST` except `/api/newsletter/unsubscribe` must carry `Origin: https://kuzop.com` (or a loopback dev origin such as `http://127.0.0.1:1111`), or, when the browser sends no `Origin`, `Sec-Fetch-Site: same-origin`. Otherwise `403 {"error":"cross_origin_rejected"}`. A normal `fetch()` from the site satisfies this automatically. |
+| Same origin | Every `POST`, `PATCH` and `DELETE` except `/api/newsletter/unsubscribe` must carry `Origin: https://kuzop.com` (or a loopback dev origin such as `http://127.0.0.1:1111`), or, when the browser sends no `Origin`, `Sec-Fetch-Site: same-origin`. Otherwise `403 {"error":"cross_origin_rejected"}`. A normal `fetch()` from the site satisfies this automatically. |
 | Story ids | Must be in the allow-list loaded from `STORIES_FILE` and match `[A-Za-z0-9][A-Za-z0-9_-]{0,199}`. Unknown ids get `404 {"error":"unknown_story"}`. |
 | Rate limits | Fixed 1-minute or 1-hour windows, per hashed visitor (IP + User-Agent) and per IP. Over the limit: `429 {"error":"rate_limited"}` with `Retry-After: 60`. |
 | Body size | 4 KiB max. Larger: `413 {"error":"payload_too_large"}`. |
@@ -24,6 +24,9 @@ Rate limits:
 | `POST /api/newsletter/subscribe` | 5 / hour | 20 / hour |
 | `GET /api/stats`, `GET /api/stats/popular` (shared bucket) | 120 / min | 480 / min |
 | `GET/POST` confirm, unsubscribe | 20 / min | 60 / min |
+| `POST /api/auth/code` | 10 / hour | 40 / hour |
+| `POST /api/auth/verify` | 10 / min | 40 / min |
+| `/api/me`, `POST /api/auth/logout` (shared bucket) | 60 / min | 240 / min |
 
 ## Endpoints
 
@@ -126,6 +129,80 @@ Link from every newsletter email; the same URL is in the `List-Unsubscribe` head
 Responds `303 See Other` to `/newsletter/unsubscribed/` (or `/en/...`), or `/newsletter/invalid/`
 for a bad token.
 
+## Accounts
+
+Passwordless: the reader enters an email address, receives a 6-digit code, and entering it creates
+the account (first time) and a session. The session token is only in the cookie
+`__Host-kuzop_session` (`HttpOnly; Secure; SameSite=Lax`, 60 days, extended when used); the database
+holds its SHA-256. Codes are stored as a keyed HMAC. When `SITE_URL` is `http://` (local dev) the
+cookie is `kuzop_session` without `Secure`.
+
+The user object:
+
+```json
+{"email": "reader@example.com", "display_name": null, "avatar_color": "clay", "newsletter": "off",
+ "personalize": true}
+```
+
+### `POST /api/auth/code`
+
+Body: `{"email": "...", "lang": "th" | "en"}`. `202 {"ok":true,"retry_after":60}`; the response is
+the same whether or not an account exists. A code is valid for 10 minutes, once, for at most 5 wrong
+attempts. One address gets at most one code per 60 s (asking sooner sends nothing, keeps the earlier
+code valid and returns the seconds left) and 10 codes per 24 h (then `429`).
+
+Errors: `400 invalid_email | invalid_lang | invalid_body`, `403`, `429`, `503 email_unavailable`
+(email is disabled or the provider failed; the reader can retry at once).
+
+### `POST /api/auth/verify`
+
+Body: `{"email": "...", "code": "123456"}`. `200 {"user": {...}}` and sets the cookie.
+`400 {"error":"invalid_code"}` for a wrong, used, expired or exhausted code.
+
+### `POST /api/auth/logout`
+
+Body: `{"all": false}`; `true` signs out every device. `200 {"ok":true}` and clears the cookie.
+
+### `GET /api/me`
+
+`200 {"user": {...}}`, or `200 {"user": null}` when signed out.
+
+### `PATCH /api/me`
+
+Any of `display_name` (up to 50 characters, `""` clears it), `avatar_color`
+(`clay`, `ochre`, `moss`, `teal`, `indigo`, `plum`) `newsletter` (`off`, `th`, `en`) and
+`personalize` (`false` also deletes the stored reading history). Fields left out do not change. Turning the newsletter on needs no confirmation email: signing in proved the address.
+Returns the updated `{"user": {...}}`.
+
+Errors: `400 invalid_name | invalid_color | invalid_newsletter | invalid_body`, `401 not_signed_in`, `403`, `429`.
+
+### `DELETE /api/me`
+
+Body: `{"email": "<the account's email>"}`. Permanently deletes the account, its sessions, its
+reading history and its newsletter subscription. Errors: `400 email_mismatch`, `401`, `403`, `429`.
+
+## Recommendations
+
+A read is `["story-id", interest, seconds_ago]`. `interest` is 0 to 1 for how much was read, plus 0.5
+when the reader clapped. Unknown stories and reads older than 365 days are ignored; at most 200 reads.
+
+### `POST /api/recommend`
+
+Body: `{"lang": "th" | "en", "current": "story-id", "limit": 6, "reads": [...]}`; only `lang` is required,
+`limit` is 1 to 12, and `current` is the story on screen ("read next"). For signed-in readers the reads are
+merged into the account's history and that history is used; otherwise they are used once and not stored.
+
+`200 {"on": true, "signed_in": false, "items": [{"id", "title", "url", "desc", "date", "minutes", "thumb",
+"because": {"title", "url"} | null}]}`. `on` is false when the account turned recommendations off; then only
+`current` is used. `items` is empty with no history and no `current`. Stories already read are left out.
+
+Errors: `400 invalid_lang | invalid_limit | too_many_reads | invalid_body`, `403`, `404 unknown_story`, `429`.
+
+### `POST /api/me/reads`, `DELETE /api/me/reads`
+
+`{"reads": [...]}` adds to the signed-in reader's history; `DELETE` clears it, and reads from before that
+moment are refused afterwards (other devices may still hold them). `204`, or `401`, `403`, `429`.
+
 ## Pages the static site must provide
 
 - `/newsletter/confirmed/`, `/en/newsletter/confirmed/`
@@ -148,6 +225,9 @@ Emitted by the static build (for example `public/stories.json`). Accepted shapes
 string or a `{th, en}` object; both are optional. They are used by the newsletter commands (default
 URLs: `/posts/{id}/` and `/en/posts/{id}/`; default title: the id) and by `/api/stats/popular`
 to decide which languages a story exists in. Use the post slug as the id.
+Optional `desc` (string or `{th, en}`), `tags`, `date` (unix seconds), `minutes` and `thumb` (image URLs 160, 320 and 640 px wide) feed
+`/api/recommend`, which also reads the article pages (`url` + `index.html`) from the directory of this file;
+without them it falls back to titles, tags and descriptions.
 The file is read at startup (the server refuses to start if it is missing or invalid) and reloaded
 every 5 minutes and on `SIGHUP`; a broken file during reload keeps the previous list.
 
@@ -218,5 +298,7 @@ only these manual commands.
   addresses, so keep the secret out of backups of the database.
 - Confirmation tokens are stored only as SHA-256 hashes. Unsubscribe tokens are not stored at all;
   they are an HMAC of the subscriber id and a random per-subscriber nonce.
+- Reading history is stored only for signed-in readers who left recommendations on, is used only for that
+  reader, and is deleted 365 days after the last read, on request, or with the account.
 - Never-confirmed subscribers are deleted 5 days after their link expires; view de-duplication rows
   after 48 hours.

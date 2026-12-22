@@ -1330,3 +1330,27 @@ nodes; the home uses only IBM Plex Sans Thai (the bio is sans), so it preloads P
 script and loads no serif files; feed titles do not use `text-wrap: balance`; the stacked mobile sidebar uses
 `content-visibility: auto` (nothing but the footer sits below it). Thai/English typography tokens are set on
 `[lang]` elements only (values inherit), not on every element via `:lang()`.
+
+---
+
+## 17. UI refresh (2026-12-22)
+
+Replaces the home layout of section 15 and the article-end order of section 2. Tokens, fonts and accent are unchanged.
+
+| Finding (measured on the old build) | Guidance | Change |
+|---|---|---|
+| 1 story title visible in the first 1280x900 screen | NN/g homepage principle 3: reveal content through examples | Front block: one lead and three stories beside it (4 titles visible) |
+| Home H1 was only the author's name | NN/g homepage principle 2: say what the site is | H1 is the tagline, the author is the byline |
+| 13 font sizes on home, 70% of text items under 14px | One scale; Thai needs larger small text | 6 sizes, nothing under 14px |
+| Mixed card shapes below the lead | NN/g cards: fixed positions scan faster | Rows (text left, thumbnail right), two image pairs for rhythm |
+| 756px between the last paragraph and related stories (922px on phones) | NN/g related content: nothing between the article and related links, 5 to 7 links, clear label | Related directly after claps and share, 6 stories, "Keep reading"; tags, twin, newsletter follow |
+| No way to browse by topic from the header | Topic navigation is standard on the tech blogs reviewed | `extra.nav_topics`: header from 1080px, chip strip on home below that |
+| Raw, cut-off tag slugs | Speak the reader's language | `extra.tag_names`, with a title-case fallback |
+| White covers melted into the page | - | 1px ring on every cover, slightly dimmed in dark mode |
+| Same "because you read" line on every card | - | One heading per reason |
+
+Rules to keep: one radius (`--r`, 8px) for media, inputs and buttons; meta text shows date and reading time, plus views where
+there is room; claps only on the article and in Popular; related tiles are 3 columns from 728px and rows below.
+
+References: nngroup.com/articles/homepage-design-principles, /cards-component, /related-content-pageviews;
+baymard.com/blog/line-length-readability (article lines measured 73 to 81 characters in Thai, 65 to 72 in English).

@@ -1,0 +1,36 @@
+{#- Passwordless sign-in: email -> 6-digit code. Behaviour in static/js/account.js, API in backend/src/account.rs. -#}
+{%- set th = lang == "th" -%}
+{%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
+{%- set doc_title | trim %}{{ page.title }} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc = page.description -%}
+{%- set doc_robots = "noindex, follow" -%}
+{%- set extra_script = "js/account.js" -%}
+{%- set lt_th = "/login/" -%}
+{%- set lt_en = "/en/login/" -%}
+{% include "partials/head.html" %}
+<link rel="canonical" href="{{ page.permalink }}">
+<style>{{ load_data(path="assets/account.css", format="plain") | safe }}</style>
+{% include "partials/top.html" %}
+
+<div class="wrap acct acct-narrow" data-login data-lang="{{ lang }}" data-settings="{{ home }}settings/">
+<h1>{{ page.title }}</h1>
+<form data-step="email" novalidate>
+<p class="hint">{{ "กรอกอีเมล แล้วเราจะส่งรหัส 6 หลักไปให้ ไม่ต้องตั้งรหัสผ่าน ถ้ายังไม่มีบัญชี ระบบจะสร้างให้เมื่อยืนยันรหัส" if th else "Enter your email and we will send you a 6-digit code. No password. If you have no account yet, one is created when you confirm the code." }}</p>
+<label for="ac-email">{{ "อีเมล" if th else "Email" }}</label>
+<input id="ac-email" type="email" name="email" required maxlength="254" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" aria-describedby="ac-email-err">
+<p class="err" id="ac-email-err" role="alert"></p>
+<button class="btn" type="submit">{{ "ส่งรหัส" if th else "Send code" }}</button>
+</form>
+<form data-step="code" novalidate hidden>
+<p class="hint">{{ "ส่งรหัสไปที่" if th else "We sent a code to" }} <strong data-sent-to></strong> {{ "แล้ว รหัสใช้ได้ 10 นาที ถ้าไม่พบ ให้ดูในโฟลเดอร์สแปม" if th else ". It works for 10 minutes. If you cannot find it, check your spam folder." }}</p>
+<label for="ac-code">{{ "รหัส 6 หลัก" if th else "6-digit code" }}</label>
+<input id="ac-code" class="code" type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-describedby="ac-code-err">
+<p class="err" id="ac-code-err" role="alert"></p>
+<button class="btn" type="submit">{{ "เข้าสู่ระบบ" if th else "Sign in" }}</button>
+<p class="alt"><button type="button" class="link" data-resend></button><button type="button" class="link" data-back>{{ "เปลี่ยนอีเมล" if th else "Use another email" }}</button></p>
+</form>
+<p class="fine">{{ "เราใช้อีเมลของคุณสำหรับเข้าสู่ระบบ และส่งบทความใหม่เฉพาะเมื่อคุณเลือกรับ เมื่อเข้าสู่ระบบ เราเก็บประวัติการอ่านไว้กับบัญชีเพื่อแนะนำบทความ ปิดได้ในหน้าตั้งค่า เราใช้คุกกี้หนึ่งตัวเพื่อจำว่าคุณเข้าสู่ระบบอยู่ ลบบัญชีได้ทุกเมื่อในหน้าตั้งค่า" if th else "We use your email for signing in, and for new stories only if you turn that on. While you are signed in, your reading history is kept with your account to recommend stories; you can turn this off in settings. We use one cookie to remember that you are signed in. You can delete your account any time in settings." }}</p>
+<noscript><p class="err">{{ "หน้านี้ต้องเปิด JavaScript" if th else "This page needs JavaScript." }}</p></noscript>
+</div>
+
+{% include "partials/foot.html" %}

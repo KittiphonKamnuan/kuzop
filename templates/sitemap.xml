@@ -18,7 +18,7 @@
 {%- endfor %}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {%- for e in entries %}
-{%- if "/search/" not in e.permalink and "/newsletter/" not in e.permalink and "/page/" not in e.permalink %}
+{%- if "/search/" not in e.permalink and "/newsletter/" not in e.permalink and "/login/" not in e.permalink and "/settings/" not in e.permalink and "/page/" not in e.permalink %}
 {%- set hit = [x for x in lm if x is starting_with(pat=e.permalink ~ "|")] | first %}
 {%- set mod = e.updated or ((hit | split(pat="|") | last) if hit else "") %}
 <url><loc>{{ e.permalink | escape_xml | safe }}</loc>{% if mod %}<lastmod>{{ mod }}</lastmod>{% endif %}</url>
