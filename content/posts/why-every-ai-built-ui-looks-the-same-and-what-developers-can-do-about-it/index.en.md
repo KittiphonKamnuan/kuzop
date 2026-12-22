@@ -6,7 +6,7 @@ updated = 2026-12-20T18:37:34Z
 slug = "why-every-ai-built-ui-looks-the-same-and-what-developers-can-do-about-it"
 
 [taxonomies]
-tags = []
+tags = ["web-development", "vibe-coding", "artificial-intelligence", "software-development", "generative-ai"]
 
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/why-every-ai-built-ui-looks-the-same-and-what-developers-can-do-about-it-1ed2782dbfc5"
