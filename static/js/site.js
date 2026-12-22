@@ -274,7 +274,6 @@
           if (!s || !el) return;
           var parts = [];
           if (s.views > 0) parts.push(L.views(fmt(s.views), +s.views));
-          if (s.claps > 0) parts.push(L.claps(fmt(s.claps), +s.claps));
           if (parts.length) { el.textContent = " · " + parts.join(" · "); el.hidden = false; }
         });
         if (sid) totals(m[sid] || { views: 0, claps: 0 });
@@ -296,7 +295,7 @@
         $$(".tabs [data-sort]").forEach(function (b) {
           var on = b.getAttribute("data-sort") === name;
           b.setAttribute("aria-selected", on);
-          d.getElementById(b.getAttribute("aria-controls")).hidden = !on;
+          b.getAttribute("aria-controls").split(" ").forEach(function (id) { d.getElementById(id).hidden = !on; });
         });
         $$(".pager").forEach(function (x) { x.hidden = name !== "latest"; });
       };
@@ -318,7 +317,13 @@
             a.href = s.url[lang]; a.textContent = (s.title && s.title[lang]) || s.id;
             m2.className = "meta";
             m2.textContent = [k.views > 0 ? L.views(fmt(k.views), +k.views) : "", k.claps > 0 ? L.claps(fmt(k.claps), +k.claps) : ""].filter(Boolean).join(" \u00b7 ");
-            li.appendChild(a); li.appendChild(m2); ol.appendChild(li);
+            li.appendChild(a); li.appendChild(m2);
+            if (s.thumb && s.thumb.length) {
+              var im = d.createElement("img");
+              im.className = "pop-th"; im.alt = ""; im.width = 96; im.height = 64; im.loading = "lazy"; im.src = s.thumb[1];
+              li.appendChild(im);
+            }
+            ol.appendChild(li);
           });
           pop.textContent = ""; pop.appendChild(ol);
         }).catch(function () { built = 0; show("latest"); popTab.hidden = true; });

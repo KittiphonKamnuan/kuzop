@@ -346,7 +346,7 @@
         if (canShare) share({ title: title, url: url });
         else copyText(url).then(function () { toast(L.linkCopied); }, function () {});
       },
-      l: function () { go(".actions a.twin"); },
+      l: function () { go("a.twin-card"); },
       d: function () { var b = $("[data-theme-btn]"); if (b) b.click(); }
     }[k.toLowerCase()];
     if (f) { e.preventDefault(); f(); }

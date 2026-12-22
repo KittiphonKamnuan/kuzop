@@ -24,7 +24,7 @@ pub struct StoryMeta {
     /// Publication time, unix seconds.
     pub date: Option<i64>,
     pub minutes: Option<u32>,
-    /// Cover thumbnails, 160 and 320 px wide.
+    /// Cover thumbnails, 160, 320 and 640 px wide.
     pub thumb: Vec<String>,
 }
 

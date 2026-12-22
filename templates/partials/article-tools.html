@@ -42,7 +42,7 @@
 </div>
 {%- elif at == "end" %}
 <div class="share share-end" role="group" aria-labelledby="share-h" data-pagefind-ignore>
-<p class="lbl" id="share-h">{{ "แชร์บทความนี้" if th else "Share this story" }}</p>
+<p class="sr-only" id="share-h">{{ "แชร์บทความนี้" if th else "Share this story" }}</p>
 <button class="icon-btn ws" type="button" data-ws hidden aria-label="{{ l_ws }}">{{ i_ws | safe }}</button>
 <button class="icon-btn" type="button" data-cp data-pend aria-label="{{ trans(key="copylink", lang=lang) }}">{{ i_cp | safe }}</button>
 <a class="icon-btn" href="{{ x_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ l_x }}">{{ i_x | safe }}</a>

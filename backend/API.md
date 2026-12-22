@@ -225,7 +225,7 @@ Emitted by the static build (for example `public/stories.json`). Accepted shapes
 string or a `{th, en}` object; both are optional. They are used by the newsletter commands (default
 URLs: `/posts/{id}/` and `/en/posts/{id}/`; default title: the id) and by `/api/stats/popular`
 to decide which languages a story exists in. Use the post slug as the id.
-Optional `desc` (string or `{th, en}`), `tags`, `date` (unix seconds), `minutes` and `thumb` (two image URLs) feed
+Optional `desc` (string or `{th, en}`), `tags`, `date` (unix seconds), `minutes` and `thumb` (image URLs 160, 320 and 640 px wide) feed
 `/api/recommend`, which also reads the article pages (`url` + `index.html`) from the directory of this file;
 without them it falls back to titles, tags and descriptions.
 The file is read at startup (the server refuses to start if it is missing or invalid) and reloaded

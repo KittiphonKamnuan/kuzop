@@ -8,12 +8,12 @@
   if (!api) return;
   var KEY = "kz-hist", MAX = 80, BYTES = 3400, NEED = 10;
   var L = lang === "th" ? {
-    because: "เพราะคุณอ่าน ", min: function (n) { return "อ่าน " + n + " นาที"; }, loading: "กำลังเลือกบทความ",
+    because: "เพราะคุณอ่าน ", more: "เรื่องอื่นที่น่าสนใจ", min: function (n) { return "อ่าน " + n + " นาที"; }, loading: "กำลังเลือกบทความ",
     local: "เลือกจากบทความที่คุณอ่านในเบราว์เซอร์นี้ เราไม่เก็บประวัตินี้ไว้ในระบบ", acct: "เลือกจากบทความที่คุณอ่าน ประวัติเก็บไว้กับบัญชีของคุณ",
     none: "ยังไม่มีบทความแนะนำ อ่านบทความสักเรื่องแล้วกลับมาดูอีกครั้ง", off: "ปิดการแนะนำอยู่ เราไม่เก็บประวัติการอ่านของคุณ",
     clear: "ล้างประวัติการอ่าน", stop: "ปิดการแนะนำ", start: "เปิดการแนะนำ", fail: "โหลดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", retry: "ลองใหม่"
   } : {
-    because: "Because you read ", min: function (n) { return n + " min read"; }, loading: "Choosing stories",
+    because: "Because you read ", more: "More for you", min: function (n) { return n + " min read"; }, loading: "Choosing stories",
     local: "Based on what you read in this browser. We do not store this history.", acct: "Based on what you read. The history is kept with your account.",
     none: "No recommendations yet. Read a story, then come back.", off: "Recommendations are off. We do not keep your reading history.",
     clear: "Clear reading history", stop: "Turn off", start: "Turn on", fail: "Could not load. Please try again.", retry: "Try again"
@@ -51,9 +51,8 @@
     return new Date(s * 1000).toLocaleDateString(lang === "th" ? "th-TH-u-ca-gregory" : "en-US", o);
   }
   /* Same markup as the "card" component in templates/components.html. */
-  function card(s, h, why) {
+  function card(s, h) {
     var li = el("li", "card" + (s.thumb.length ? "" : " no-thumb")), box = el("div"), t = el(h);
-    if (why && s.because) { var p = el("p", "because", L.because); p.appendChild(link(s.because.url, s.because.title)); box.appendChild(p); }
     t.appendChild(link(s.url, s.title)); box.appendChild(t);
     if (s.desc) box.appendChild(el("p", "deck", s.desc));
     box.appendChild(el("p", "meta", [s.date ? when(s.date) : "", s.minutes ? L.min(s.minutes) : ""].filter(Boolean).join(" · ")));
@@ -62,16 +61,32 @@
       var a = link(s.url, ""), i = el("img");
       a.className = "thumb"; a.tabIndex = -1; a.setAttribute("aria-hidden", "true");
       i.alt = ""; i.width = 160; i.height = 107; i.loading = "lazy"; i.decoding = "async";
-      i.sizes = "(min-width: 1080px) 160px, (min-width: 552px) 112px, 80px";
-      i.srcset = s.thumb[0] + " 160w, " + s.thumb[1] + " 320w"; i.src = s.thumb[0];
+      i.sizes = h === "h3" && art ? "(min-width: 728px) 330px, 112px" : "(min-width: 552px) 160px, 112px";
+      i.srcset = s.thumb.map(function (u, n) { return u + " " + [160, 320, 640][n] + "w"; }).join(", "); i.src = s.thumb[1];
       a.appendChild(i); li.appendChild(a);
     }
     return li;
   }
-  function cards(items, h, why) {
-    var ul = el("ul", "cards");
-    items.forEach(function (s) { if (s.url && s.title) ul.appendChild(card(s, h, why)); });
+  function cards(items, h, cls) {
+    var ul = el("ul", "cards" + (cls || ""));
+    items.forEach(function (s) { if (s.url && s.title) ul.appendChild(card(s, h)); });
     return ul;
+  }
+  /* One heading per reason, instead of repeating the same reason on every story. */
+  function groups(items) {
+    var out = [], by = {};
+    items.forEach(function (s) {
+      var k = s.because ? s.because.url : "";
+      if (!by[k]) out.push(by[k] = { why: s.because, items: [] });
+      by[k].items.push(s);
+    });
+    out.sort(function (a, b) { return !a.why - !b.why; });
+    return out.map(function (g) {
+      var sec = el("section", "why"), h = el("h2", "because", g.why ? L.because : L.more);
+      if (g.why) h.appendChild(link(g.why.url, g.why.title));
+      sec.appendChild(h); sec.appendChild(cards(g.items, "h3"));
+      return sec;
+    });
   }
 
   /* ---- article: record reading, then personalize the related stories ---- */
@@ -119,10 +134,10 @@
         if (!es.some(function (e) { return e.isIntersecting; })) return;
         io.disconnect();
         record();
-        ask({ current: sid, limit: 3 }).then(function (j) {
+        ask({ current: sid, limit: 6 }).then(function (j) {
           /* Keep the built-in list when there is less to offer, or when it is already on screen. */
-          if (j.items.length < 3 || rel.getBoundingClientRect().top < w.innerHeight) return;
-          rel.querySelector("ul").replaceWith(cards(j.items, "h3"));
+          if (j.items.length < 6 || rel.getBoundingClientRect().top < w.innerHeight) return;
+          rel.querySelector("ul").replaceWith(cards(j.items, "h3", " tiles"));
           var others = j.signed_in || toSend().some(function (x) { return x[0] !== sid; });
           if (j.on && !off() && others) rel.querySelector("h2").textContent = rel.getAttribute("data-related");
         }).catch(function () {});
@@ -166,7 +181,7 @@
       if (!j.on) { put("kz-rec", "off"); put(KEY, null); return showOff(); }
       var stop = button(L.stop, function () { change("PATCH", "/me", { personalize: false }, function () { put("kz-rec", "off"); put(KEY, null); showOff(); }); });
       if (!j.items.length) return paint([note(L.none)], [stop]);
-      paint([cards(j.items, "h2", true), note(j.signed_in ? L.acct : L.local)], [
+      paint(groups(j.items).concat(note(j.signed_in ? L.acct : L.local)), [
         button(L.clear, function () { change("DELETE", "/me/reads", null, function () { put(KEY, null); load(); }); }), stop]);
     }).catch(failed(load));
   }

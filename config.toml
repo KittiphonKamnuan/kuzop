@@ -68,7 +68,9 @@ account = "Profile settings"
 anchor = "Link to this section"
 prev = "Previous"
 next = "Next"
-related = "More from kuzop"
+related = "Keep reading"
+topics = "Topics"
+by = "By"
 tags = "Tags"
 all_tags = "All tags"
 breadcrumb = "Breadcrumb"
@@ -150,7 +152,9 @@ account = "ตั้งค่าโปรไฟล์"
 anchor = "ลิงก์ไปยังหัวข้อนี้"
 prev = "ก่อนหน้า"
 next = "ถัดไป"
-related = "เรื่องอื่นจาก kuzop"
+related = "อ่านต่อ"
+topics = "หัวข้อ"
+by = "โดย"
 tags = "แท็ก"
 all_tags = "แท็กทั้งหมด"
 breadcrumb = "เส้นทาง"
@@ -234,7 +238,9 @@ og_nobreak = ["เอเจนต์"]
 feed_limit = 10
 
 # Breadcrumb / tag display names: slug -> display text. Unlisted tags show the slug as-is.
-tag_names = {}
+tag_names = { ai = "AI", artificial-intelligence = "Artificial Intelligence", ai-agent = "AI Agent", anthropics = "Anthropic", openai = "OpenAI", claude = "Claude", claude-ai = "Claude AI", claude-code = "Claude Code", cybersecurity = "Cybersecurity", software-development = "Software Development", software-engineering = "Software Engineering", web-development = "Web Development", open-source = "Open Source", productivity = "Productivity", technology = "Technology", large-language-models = "LLM", llm = "LLM", generative-ai = "Generative AI", cloud-computing = "Cloud", devops = "DevOps", gpt-5-5 = "GPT-5.5", gpt-6-astra = "GPT-6 Astra", nextjs = "Next.js", nodejs = "Node.js", php = "PHP", ibm = "IBM", pnpm = "pnpm", cicd = "CI/CD", agi = "AGI", ai-policy = "AI Policy", ai-ethics = "AI Ethics", ai-safety = "AI Safety", openclaw = "OpenClaw", captainclaw = "Captain Claw", it-infrastructure = "IT Infrastructure", chatgpt = "ChatGPT", deepmind = "DeepMind", skillmd = "Skill.md", climatetech = "Climate Tech", technews = "Tech News", npm = "npm", n8n = "n8n", youtube = "YouTube" }
+# Topics in the header (and as a strip on the home page on small screens): tag slugs that exist in both languages.
+nav_topics = ["ai-agent", "anthropics", "openai", "cybersecurity", "software-development"]
 
 # Home page: number of stories per page (also set paginate_by in content/_index*.md).
 # Responsive image widths (never upscaled past the source width).

@@ -110,7 +110,7 @@
 {%- elif twin %}{% set ld_post = {...ld_post, "workTranslation": {"@type": "BlogPosting", "@id": twin.permalink ~ "#article", "url": twin.permalink, "inLanguage": twin.lang}} %}{% endif -%}
 {%- set crumbs = [{"@type": "ListItem", "position": 1, "name": trans(key="home", lang=lang), "item": home_abs}] -%}
 {%- if main_tag -%}
-{%- set crumbs = [...crumbs, {"@type": "ListItem", "position": 2, "name": config.extra.tag_names?[main_tag] or main_tag, "item": get_taxonomy_url(kind="tags", term=main_tag, lang=lang)}] -%}
+{%- set crumbs = [...crumbs, {"@type": "ListItem", "position": 2, "name": config.extra.tag_names?[main_tag] or (main_tag | replace(from="-", to=" ") | title), "item": get_taxonomy_url(kind="tags", term=main_tag, lang=lang)}] -%}
 {%- endif -%}
 {%- set crumbs = [...crumbs, {"@type": "ListItem", "position": crumbs | length + 1, "name": ptitle, "item": page.permalink}] -%}
 <script type="application/ld+json">{{ ld_post | json_encode | safe }}</script>
@@ -149,7 +149,7 @@
 <ol>
 <li><a href="{{ home }}">{{ trans(key="home", lang=lang) }}</a></li>
 {%- if main_tag %}
-<li><a href="{{ get_taxonomy_url(kind="tags", term=main_tag, lang=lang) | replace(from=config.base_url, to="") }}">{{ config.extra.tag_names?[main_tag] or main_tag }}</a></li>
+<li><a href="{{ get_taxonomy_url(kind="tags", term=main_tag, lang=lang) | replace(from=config.base_url, to="") }}">{{ config.extra.tag_names?[main_tag] or (main_tag | replace(from="-", to=" ") | title) }}</a></li>
 {%- endif %}
 <li aria-current="page"><span>{{ ptitle }}</span></li>
 </ol>
@@ -158,6 +158,7 @@
 {%- if page.description %}
 <p class="deck-lg">{{ page.description }}</p>
 {%- endif %}
+<div class="art-bar">
 <div class="byline" data-pagefind-ignore>
 <a class="avatar" href="{{ home }}" tabindex="-1" aria-hidden="true">{% if config.extra.author_photo %}<img src="{{ config.extra.author_photo }}" alt="" width="44" height="44">{% else %}{{ config.extra.author_initials }}{% endif %}</a>
 <div>
@@ -171,18 +172,12 @@
 <span class="views" data-views hidden></span>
 </div>
 <div class="grp">
-{%- if twin %}
-<a class="twin" href="{{ twin.permalink | replace(from=config.base_url, to="") }}" hreflang="{{ twin.lang }}" lang="{{ twin.lang }}">{{ trans(key="twin_read", lang=twin.lang) }}</a>
-{%- endif %}
 {% set at = "actions" %}{% include "partials/article-tools.html" %}
 </div>
 </div>
-{%- if ex.medium_url %}
-{%- if is_tr and twin %}
+</div>
+{%- if ex.medium_url and is_tr and twin %}
 <p class="notice" data-pagefind-ignore>{{ trans(key="tr_from_a", lang=lang) }}<a href="{{ twin.permalink | replace(from=config.base_url, to="") }}" hreflang="{{ twin.lang }}">{{ trans(key="tr_from_link", lang=lang) }}</a>{{ trans(key="tr_from_b", lang=lang) }}<a href="{{ ex.medium_url }}" rel="noopener">Medium</a>.</p>
-{%- else %}
-<p class="notice" data-pagefind-ignore>{{ trans(key="notice", lang=lang) }} <a href="{{ ex.medium_url }}" rel="noopener">Medium</a></p>
-{%- endif %}
 {%- endif %}
 {%- set heads = ex.headings | default(value=[]) -%}
 {%- if heads | length > 1 %}
@@ -213,23 +208,12 @@
 </article>
 
 <footer class="art-end wrap" data-pagefind-ignore>
-{%- if tags | length > 0 %}
-<ul class="tags" aria-label="{{ trans(key="tags", lang=lang) }}">
-{%- for t in tags %}<li><a class="tag" href="{{ get_taxonomy_url(kind="tags", term=t, lang=lang) | replace(from=config.base_url, to="") }}" rel="tag">{{ config.extra.tag_names?[t] or t }}</a></li>{% endfor %}
-</ul>
-{%- endif %}
-{%- if ex.medium_url %}
-<p class="end-notice">{{ trans(key="tr_end", lang=lang) if is_tr else trans(key="notice", lang=lang) }} <a href="{{ ex.medium_url }}" rel="noopener">Medium</a>, <time datetime="{{ page.date }}">{{<fdate d={page.date} lang={lang} months={months} offset={off} />}}</time></p>
-{%- endif %}
+<div class="end-row">
 <div class="end-claps" data-clap-end hidden>
 <button class="clap" type="button" data-clap aria-label="{{ trans(key="clap", lang=lang) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11.5 5 9a1.4 1.4 0 0 1 2-2l4.5 4.5M9.5 9.5 7 7a1.4 1.4 0 0 1 2-2l5 5M11.5 7.5 10.5 6.5a1.4 1.4 0 0 1 2-2l5.2 5.2c2.6 2.6 2.4 6.2 0 8.6s-6.2 2.6-8.6 0L4 13.2a1.4 1.4 0 0 1 2-2l3 3"/><path d="M15 2.5v2M18.5 3.5l-1.2 1.6M20.5 6.5l-1.8.6"/></svg><span data-clap-count></span><span class="burst" aria-hidden="true"></span></button>
 </div>
-{%- if twin %}
-<a class="twin-card" href="{{ twin.permalink | replace(from=config.base_url, to="") }}" hreflang="{{ twin.lang }}" lang="{{ twin.lang }}"><small>{{ trans(key="twin_card", lang=twin.lang) }}</small><span>{{ twin_title }}</span></a>
-{%- endif %}
-
 {% set at = "end" %}{% include "partials/article-tools.html" %}
-{% include "partials/newsletter.html" %}
+</div>
 
 {#- Related: shared tags, ties by recency, fallback newest; same language. -#}
 {%- set sec = get_section(path="posts/_index.md", lang=lang) -%}
@@ -241,16 +225,29 @@
 {%- set_global cand = [...cand, (90 - shared) ~ "-" ~ (1000 + loop.index) ~ "|" ~ p.path] -%}
 {%- endif -%}
 {%- endfor -%}
-{%- set picks = [(c | split(pat="|") | last) for c in (cand | sort)][:3] -%}
+{%- set picks = [(c | split(pat="|") | last) for c in (cand | sort)][:6] -%}
 {%- if picks | length > 0 %}
-<section class="box" aria-labelledby="related-h" data-related="{{ trans(key="recommended", lang=lang) }}">
+<section class="related" aria-labelledby="related-h" data-related="{{ trans(key="recommended", lang=lang) }}">
 <h2 id="related-h">{{ trans(key="related", lang=lang) }}</h2>
-<ul class="cards">
+<ul class="cards tiles">
 {%- for path in picks %}{% for p in sec.pages %}{% if p.path == path %}
-{{<card p={p} lang={lang} months={months} offset={off} rta={rta} rtb={rtb} heading="h3" />}}
+{{<card p={p} lang={lang} months={months} offset={off} rta={rta} rtb={rtb} heading="h3" sizes="(min-width: 728px) 330px, 112px" />}}
 {%- endif %}{% endfor %}{% endfor %}
 </ul>
 </section>
+{%- endif %}
+
+{%- if tags | length > 0 %}
+<ul class="tags" aria-label="{{ trans(key="tags", lang=lang) }}">
+{%- for t in tags %}<li><a class="tag" href="{{ get_taxonomy_url(kind="tags", term=t, lang=lang) | replace(from=config.base_url, to="") }}" rel="tag">{{ config.extra.tag_names?[t] or (t | replace(from="-", to=" ") | title) }}</a></li>{% endfor %}
+</ul>
+{%- endif %}
+{%- if twin %}
+<a class="twin-card" href="{{ twin.permalink | replace(from=config.base_url, to="") }}" hreflang="{{ twin.lang }}" lang="{{ twin.lang }}"><small>{{ trans(key="twin_card", lang=twin.lang) }}</small><span>{{ twin_title }}</span></a>
+{%- endif %}
+{% include "partials/newsletter.html" %}
+{%- if ex.medium_url %}
+<p class="end-notice">{{ trans(key="tr_end", lang=lang) if is_tr else trans(key="notice", lang=lang) }} <a href="{{ ex.medium_url }}" rel="noopener">Medium</a>, <time datetime="{{ page.date }}">{{<fdate d={page.date} lang={lang} months={months} offset={off} />}}</time></p>
 {%- endif %}
 
 {%- if page.higher or page.lower %}

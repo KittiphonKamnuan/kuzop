@@ -18,7 +18,8 @@
 {%- set src = p.colocated_path ~ p.extra.cover -%}
 {%- set t1 = resize_image(path=src, width=160, height=107, op="fill", format="webp", quality=80) -%}
 {%- set t2 = resize_image(path=src, width=320, height=214, op="fill", format="webp", quality=75) -%}
-{%- set_global thumb = [t1.url | replace(from=config.base_url, to=""), t2.url | replace(from=config.base_url, to="")] -%}
+{%- set t3 = resize_image(path=src, width=640, height=427, op="fill", format="webp", quality=72) -%}
+{%- set_global thumb = [t1.url | replace(from=config.base_url, to=""), t2.url | replace(from=config.base_url, to=""), t3.url | replace(from=config.base_url, to="")] -%}
 {%- endif -%}
 {%- set_global out = [...out, {"id": p.slug, "title": titles, "url": urls, "desc": descs, "tags": tags, "date": p.date | date(format="%s") | int, "minutes": p.extra.reading_minutes | default(value=1), "thumb": thumb}] -%}
 {%- endfor -%}
@@ -28,7 +29,8 @@
 {%- set src = q.colocated_path ~ q.extra.cover -%}
 {%- set t1 = resize_image(path=src, width=160, height=107, op="fill", format="webp", quality=80) -%}
 {%- set t2 = resize_image(path=src, width=320, height=214, op="fill", format="webp", quality=75) -%}
-{%- set_global thumb = [t1.url | replace(from=config.base_url, to=""), t2.url | replace(from=config.base_url, to="")] -%}
+{%- set t3 = resize_image(path=src, width=640, height=427, op="fill", format="webp", quality=72) -%}
+{%- set_global thumb = [t1.url | replace(from=config.base_url, to=""), t2.url | replace(from=config.base_url, to=""), t3.url | replace(from=config.base_url, to="")] -%}
 {%- endif -%}
 {%- set_global out = [...out, {"id": q.slug, "title": {"en": q.extra.headline or q.title}, "url": {"en": q.path}, "desc": {"en": q.description or ""}, "tags": q.taxonomies?.tags or [], "date": q.date | date(format="%s") | int, "minutes": q.extra.reading_minutes | default(value=1), "thumb": thumb}] -%}
 {%- endif -%}{%- endfor -%}
