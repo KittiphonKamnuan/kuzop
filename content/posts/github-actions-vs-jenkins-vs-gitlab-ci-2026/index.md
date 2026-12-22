@@ -4,7 +4,7 @@ date = 2026-02-02T04:42:54Z
 slug = "github-actions-vs-jenkins-vs-gitlab-ci-2026"
 
 [taxonomies]
-tags = []
+tags = ["devops", "cicd", "software-development", "developer"]
 
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/github-actions-vs-jenkins-vs-gitlab-ci-%E0%B9%80%E0%B8%A5%E0%B8%B7%E0%B8%AD%E0%B8%81%E0%B8%AD%E0%B8%B0%E0%B9%84%E0%B8%A3%E0%B8%94%E0%B8%B5%E0%B9%83%E0%B8%99%E0%B8%9B%E0%B8%B5-2026-4db6ff6e7973"

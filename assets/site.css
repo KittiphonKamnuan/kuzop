@@ -222,6 +222,11 @@ max-height:calc(100vh - 64px);overflow-y:auto;overscroll-behavior:contain;scroll
 .toc-rail .lbl:lang(en){text-transform:uppercase}}
 
 /* prose */
+.short{padding:20px 24px;border-radius:var(--r);background:var(--c-surface);font-family:var(--font-sans);font-size:17px;line-height:1.7}
+.short .short-h{margin:0;font-weight:600}
+.prose .short ul{margin:8px 0 0;padding-left:20px}
+.prose .short li+li{margin-top:6px}
+.short li::marker{color:var(--c-accent)}
 .prose{margin-top:32px;font-family:var(--font-serif);font-size:var(--fs-body);line-height:var(--lh-body);letter-spacing:var(--ls-body)}
 @media (min-width:728px){.prose{margin-top:40px}}
 .prose>*{margin-block:0}

@@ -25,6 +25,7 @@ use crate::mailer;
 use crate::origin::is_same_origin;
 use crate::popular;
 use crate::recommend;
+use crate::traffic;
 use crate::visitor::{self, Visitor};
 
 pub const MAX_BODY_BYTES: usize = 4 * 1024;
@@ -99,6 +100,7 @@ pub fn router(state: AppState) -> Router {
         )
         .merge(account::router())
         .merge(recommend::router())
+        .merge(traffic::router())
         .fallback(not_found);
 
     let request_id = HeaderName::from_static("x-request-id");

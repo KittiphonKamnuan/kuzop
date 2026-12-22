@@ -18,7 +18,9 @@
 <link rel="alternate" type="text/html" href="{{ page.permalink | safe }}"/>
 <id>{{ page.permalink | safe }}</id>
 {%- for t in page.taxonomies?.tags or [] %}<category term="{{ t }}"/>{% endfor %}
-{%- if page.description %}<summary>{{ page.description }}</summary>{% endif %}
+{%- set sums = load_data(path="data/summaries.toml") -%}
+{%- set sm = sums?[page.colocated_path | split(pat="/") | nth(n=1)]?[lang] or page.description -%}
+{%- if sm %}<summary>{{ sm }}</summary>{% endif %}
 <content type="html" xml:base="{{ page.permalink | safe }}">{{ page.content | replace(from='src="img/', to='src="' ~ page.permalink ~ 'img/') }}</content>
 </entry>
 {%- endfor %}

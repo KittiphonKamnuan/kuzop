@@ -214,6 +214,16 @@ impl StoryStore {
         v
     }
 
+    /// True when `path` ("/x/y/") is a page of the published site. Always true for fixed lists (tests).
+    pub fn page_exists(&self, path: &str) -> bool {
+        let Some(root) = self.path.as_deref().and_then(Path::parent) else {
+            return true;
+        };
+        root.join(path.trim_start_matches('/'))
+            .join("index.html")
+            .is_file()
+    }
+
     pub fn len(&self) -> usize {
         self.catalog().stories.len()
     }

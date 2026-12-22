@@ -12,7 +12,11 @@
 {%- set tags = page.taxonomies?.tags or [] -%}
 {%- set main_tag = tags | first -%}
 {%- set plain = page.content | striptags | replace(from="&nbsp;", to=" ") | replace(from="&#10;", to=" ") | trim -%}
-{%- set desc = page.description if page.description else plain | truncate(length=155) -%}
+{#- data/summaries.toml: search description and "In short" points for stories without a subtitle -#}
+{%- set sums = load_data(path="data/summaries.toml") -%}
+{%- set sum = sums?[page.colocated_path | split(pat="/") | nth(n=1)] -%}
+{%- set points = sum?[lang ~ "_points"] or [] -%}
+{%- set desc = sum?[lang] or page.description or (plain | truncate(length=155)) -%}
 {%- set canonical = ex.medium_url if config.extra.canonical_mode == "medium" and ex.medium_url else page.permalink -%}
 {%- set home = "/" if lang == config.default_language else "/" ~ lang ~ "/" -%}
 {%- set home_abs = config.base_url ~ home -%}
@@ -103,6 +107,7 @@
   "wordCount": ex.word_count | default(value=page.word_count),
   "timeRequired": "PT" ~ (ex.reading_minutes | default(value=page.reading_time)) ~ "M",
   "keywords": tags | join(sep=", "),
+  "abstract": points | join(sep=" ") if points | length > 0 else desc,
   "isPartOf": {"@type": "Blog", "@id": config.base_url ~ "/#blog", "name": config.extra.site_name, "url": home_abs},
   "sameAs": page.permalink if is_tr else ex.medium_url | default(value=page.permalink)
 } -%}
@@ -199,6 +204,12 @@
 </aside>
 {%- endif %}
 <div class="prose wrap">
+{%- if points | length > 0 %}
+<aside class="short" aria-labelledby="short-h">
+<p class="short-h" id="short-h">{{ trans(key="in_short", lang=lang) }}</p>
+<ul>{% for x in points %}<li>{{ x }}</li>{% endfor %}</ul>
+</aside>
+{%- endif %}
 {{ body | safe }}
 </div>
 </div>

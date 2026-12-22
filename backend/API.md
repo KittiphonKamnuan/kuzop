@@ -141,7 +141,7 @@ The user object:
 
 ```json
 {"email": "reader@example.com", "display_name": null, "avatar_color": "clay", "newsletter": "off",
- "personalize": true}
+ "personalize": true, "owner": false}
 ```
 
 ### `POST /api/auth/code`
@@ -202,6 +202,20 @@ Errors: `400 invalid_lang | invalid_limit | too_many_reads | invalid_body`, `403
 
 `{"reads": [...]}` adds to the signed-in reader's history; `DELETE` clears it, and reads from before that
 moment are refused afterwards (other devices may still hold them). `204`, or `401`, `403`, `429`.
+
+## Traffic
+
+### `POST /api/hit`
+
+Body: `{"path": "/posts/x/", "source": "www.google.com"}`; `source` is the host of an external referrer or the
+`utm_source`, empty for direct visits. Counts one page view. Always `204`: bots, paths that are not pages of the
+site and visits by a signed-in owner are ignored. No cookie. Errors: `400`, `403`, `429`.
+
+### `GET /api/owner/stats?days=7|30|90`
+
+Daily visitors and page views, top pages, sources (`search:`, `ai:`, `social:` prefixes, else the host), countries
+and devices. Days are Asia/Bangkok days. Only for accounts listed with `kuzop-api owner-add --email <address>`:
+`401` signed out, `404` for other accounts.
 
 ## Pages the static site must provide
 
@@ -298,6 +312,8 @@ only these manual commands.
   addresses, so keep the secret out of backups of the database.
 - Confirmation tokens are stored only as SHA-256 hashes. Unsubscribe tokens are not stored at all;
   they are an HMAC of the subscriber id and a random per-subscriber nonce.
+- Traffic counts keep daily totals only. A visitor is an HMAC that includes the day, deleted after 48 hours, so
+  nobody can be followed across days. The country comes from Cloudflare and is stored only as a daily total.
 - Reading history is stored only for signed-in readers who left recommendations on, is used only for that
   reader, and is deleted 365 days after the last read, on request, or with the account.
 - Never-confirmed subscribers are deleted 5 days after their link expires; view de-duplication rows

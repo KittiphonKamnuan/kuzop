@@ -247,6 +247,11 @@
       return req(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true, credentials: "same-origin" } : { method: "POST", keepalive: true, credentials: "same-origin" });
     };
 
+    /* Anonymous visit count (backend/src/traffic.rs): page and where the visit came from, no cookie. */
+    var from = "";
+    try { from = new URLSearchParams(location.search).get("utm_source") || (d.referrer ? new URL(d.referrer).hostname : ""); } catch (e) {}
+    if (!$("[data-stats]")) post("/hit", { path: location.pathname, source: from === location.hostname ? "" : from.slice(0, 200) }).catch(function () {});
+
     if (sid) {
       var vk = "kz-v-" + sid;
       var seenV = false;

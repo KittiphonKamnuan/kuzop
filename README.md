@@ -158,3 +158,17 @@ scripts/sync.sh --no-push --no-publish   # ทดสอบบน clone ทิ้
   ปิดหรือล้างได้ทั้งในแท็บและใน `/settings/`
 - โค้ด: `static/js/rec.js`, `backend/src/recommend.rs` ข้อมูลบทความมาจาก `templates/stories.json`
   และ api อ่านเนื้อหาจาก `<div class="prose wrap">` ในหน้าที่ publish แล้ว ถ้าเปลี่ยน class นี้ต้องแก้ `article_text` ด้วย
+
+## สถิติผู้เข้าชม
+
+- `/stats/` เปิดได้เฉพาะบัญชีที่เพิ่มด้วย `kuzop-api owner-add --email <อีเมลที่ใช้เข้าสู่ระบบ>` แสดงผู้เข้าชม หน้ายอดนิยม
+  ที่มา (การค้นหา, AI, โซเชียล) ประเทศ และอุปกรณ์ นับเองโดยไม่ใช้คุกกี้ และเก็บเฉพาะยอดรวมรายวัน
+- โค้ด: `backend/src/traffic.rs`, `templates/stats.html`, `static/js/stats.js`
+
+## SEO และ AI search
+
+- `data/summaries.toml` คำอธิบายสำหรับผลค้นหา และกล่อง "สรุปสั้นๆ" ของบทความที่ไม่มีคำโปรย (importer ไม่แตะไฟล์นี้)
+  ทุกข้อความต้องมีอยู่ในบทความจริง บทความใหม่ที่ไม่มีคำโปรยควรเพิ่มที่นี่
+- `source/tags.toml` แท็กของบทความที่ไม่มีแท็กบน Medium แล้วรัน importer อีกครั้ง
+- `/llms.txt` และ `/en/llms.txt` สร้างจาก `templates/llms.txt` (Google ไม่ได้ใช้ไฟล์นี้ มีไว้สำหรับเครื่องมือ AI อื่น)
+- หน้าแท็กที่มีบทความเดียวเป็น noindex และไม่อยู่ใน sitemap

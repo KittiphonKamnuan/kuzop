@@ -11,7 +11,7 @@ build_search_index = false
 skip_content_templating = ["posts/**"]
 
 generate_feeds = true
-feed_filenames = ["atom.xml", "rss.xml", "stories.json"]
+feed_filenames = ["atom.xml", "rss.xml", "stories.json", "llms.txt"]
 generate_sitemap = true
 generate_robots_txt = true
 
@@ -36,7 +36,7 @@ skip_prefixes = ["https://medium.com/"]
 title = "kuzop"
 description = "Writing about AI, software and technology."
 generate_feeds = true
-feed_filenames = ["atom.xml", "rss.xml", "stories.json"]
+feed_filenames = ["atom.xml", "rss.xml", "stories.json", "llms.txt"]
 taxonomies = [{ name = "tags", feed = false, paginate_by = 12 }]
 
 [languages.en.translations]
@@ -115,6 +115,7 @@ sort_latest = "Latest"
 sort_popular = "Popular"
 sort_foryou = "For you"
 recommended = "Recommended for you"
+in_short = "In short"
 sort_label = "Sort stories"
 popular_tags = "Popular tags"
 quick_reads = "Quick reads"
@@ -199,6 +200,7 @@ sort_latest = "ล่าสุด"
 sort_popular = "ยอดนิยม"
 sort_foryou = "สำหรับคุณ"
 recommended = "แนะนำสำหรับคุณ"
+in_short = "สรุปสั้นๆ"
 sort_label = "เรียงบทความ"
 popular_tags = "แท็กยอดนิยม"
 quick_reads = "อ่านจบไว"

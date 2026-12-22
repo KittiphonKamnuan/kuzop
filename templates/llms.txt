@@ -1,0 +1,19 @@
+{%- set sums = load_data(path="data/summaries.toml") -%}
+{%- set sec = get_section(path="posts/_index.md", lang=lang) -%}
+# {{ config.extra.site_name }}
+
+> {{ trans(key="about_text", lang=lang) }}
+
+{{ "ทุกบทความมีฉบับภาษาอังกฤษ รายการภาษาอังกฤษ" if lang == "th" else "Every story also has a Thai edition. Thai list" }}: {{ config.base_url }}/{{ "en/" if lang == "th" else "" }}llms.txt
+
+## {{ trans(key="archive", lang=lang) }}
+{% for p in sec.pages %}
+{%- set s = sums?[p.colocated_path | split(pat="/") | nth(n=1)] %}
+- [{{ p.extra.headline or p.title }}]({{ p.permalink }}): {{ s?[lang] or p.description or "" }} ({{ p.date | date(format="%Y-%m-%d") }})
+{%- endfor %}
+
+## {{ trans(key="topics", lang=lang) }}
+{%- set tax = get_taxonomy(kind="tags", lang=lang) -%}
+{% for t in tax.items %}{% if t.page_count > 1 %}
+- [{{ config.extra.tag_names?[t.name] or (t.name | replace(from="-", to=" ") | title) }}]({{ t.permalink }})
+{%- endif %}{% endfor %}

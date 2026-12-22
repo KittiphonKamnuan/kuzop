@@ -1,0 +1,9 @@
+# Tags for stories published on Medium without any. Key = story slug. Used by the importer only while the
+# Medium post itself has no tags. Prefer tags that already exist, so topic pages stay full.
+can-an-ai-agent-open-your-app-find-the-bug-and-fix-it-a-source-checked-look-at-computer-use = ["ai-agent", "software-development", "artificial-intelligence", "cybersecurity", "productivity"]
+claude-opus-4-6-agentic-economy-saas = ["claude", "anthropics", "ai-agent", "artificial-intelligence", "large-language-models"]
+deepseek-v4-ai-claude-gpt-coding = ["large-language-models", "artificial-intelligence", "software-development", "open-source"]
+github-actions-vs-jenkins-vs-gitlab-ci-2026 = ["devops", "cicd", "software-development", "developer"]
+google-project-genie-ai = ["generative-ai", "google", "gaming", "artificial-intelligence"]
+next-js-2026 = ["web-development", "nextjs", "programming", "software-development"]
+why-every-ai-built-ui-looks-the-same-and-what-developers-can-do-about-it = ["web-development", "vibe-coding", "artificial-intelligence", "software-development", "generative-ai"]
