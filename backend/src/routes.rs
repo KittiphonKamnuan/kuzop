@@ -18,6 +18,7 @@ use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::{DefaultOnFailure, DefaultOnResponse, TraceLayer};
 
 use crate::AppState;
+use crate::account;
 use crate::crypto;
 use crate::db;
 use crate::mailer;
@@ -34,15 +35,17 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 #[derive(Debug)]
 pub enum ApiError {
     BadRequest(&'static str),
+    Unauthorized,
     Forbidden,
     NotFound(&'static str),
     TooManyRequests,
     PayloadTooLarge,
+    Unavailable(&'static str),
     Internal,
 }
 
 /// Maps a JSON body rejection, keeping 413 for oversized bodies.
-fn body_error(e: JsonRejection) -> ApiError {
+pub(crate) fn body_error(e: JsonRejection) -> ApiError {
     if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
         ApiError::PayloadTooLarge
     } else {
@@ -54,10 +57,12 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, code) = match self {
             ApiError::BadRequest(c) => (StatusCode::BAD_REQUEST, c),
+            ApiError::Unauthorized => (StatusCode::UNAUTHORIZED, "not_signed_in"),
             ApiError::Forbidden => (StatusCode::FORBIDDEN, "cross_origin_rejected"),
             ApiError::NotFound(c) => (StatusCode::NOT_FOUND, c),
             ApiError::TooManyRequests => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
             ApiError::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large"),
+            ApiError::Unavailable(c) => (StatusCode::SERVICE_UNAVAILABLE, c),
             ApiError::Internal => (StatusCode::INTERNAL_SERVER_ERROR, "internal_error"),
         };
         let mut resp = (status, Json(json!({ "error": code }))).into_response();
@@ -76,7 +81,7 @@ impl From<sqlx::Error> for ApiError {
     }
 }
 
-type ApiResult<T> = Result<T, ApiError>;
+pub(crate) type ApiResult<T> = Result<T, ApiError>;
 
 pub fn router(state: AppState) -> Router {
     let api = Router::new()
@@ -91,6 +96,7 @@ pub fn router(state: AppState) -> Router {
             "/newsletter/unsubscribe",
             get(unsubscribe).post(unsubscribe),
         )
+        .merge(account::router())
         .fallback(not_found);
 
     let request_id = HeaderName::from_static("x-request-id");
@@ -146,7 +152,7 @@ async fn health(State(st): State<AppState>) -> Response {
     }
 }
 
-fn require_same_origin(st: &AppState, headers: &HeaderMap) -> ApiResult<()> {
+pub(crate) fn require_same_origin(st: &AppState, headers: &HeaderMap) -> ApiResult<()> {
     if is_same_origin(headers, &st.cfg.allowed_origins) {
         Ok(())
     } else {
@@ -163,7 +169,7 @@ fn story_from_path(st: &AppState, path: Result<Path<String>, PathRejection>) -> 
     }
 }
 
-fn rate_keys(st: &AppState, v: &Visitor) -> ([u8; 32], [u8; 32]) {
+pub(crate) fn rate_keys(st: &AppState, v: &Visitor) -> ([u8; 32], [u8; 32]) {
     (
         visitor::visitor_key(&st.cfg.hash_secret, v),
         visitor::ip_key(&st.cfg.hash_secret, v.ip),

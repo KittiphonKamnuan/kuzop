@@ -212,6 +212,42 @@ pub fn confirmation_email(to: &str, lang: &str, confirm_url: &str) -> OutgoingEm
     }
 }
 
+pub fn login_code_email(to: &str, lang: &str, code: &str, ttl_min: i32) -> OutgoingEmail {
+    let (subject, intro, valid, ignore) = if lang == "en" {
+        (
+            format!("{code} is your kuzop sign-in code"),
+            "Enter this code on kuzop.com to sign in:",
+            format!("The code works once and expires in {ttl_min} minutes."),
+            "If you did not try to sign in, ignore this email. Never share this code with anyone.",
+        )
+    } else {
+        (
+            format!("{code} คือรหัสเข้าสู่ระบบ kuzop"),
+            "กรอกรหัสนี้ที่ kuzop.com เพื่อเข้าสู่ระบบ:",
+            format!("รหัสใช้ได้ครั้งเดียว และหมดอายุใน {ttl_min} นาที"),
+            "หากคุณไม่ได้ขอเข้าสู่ระบบ ไม่ต้องทำอะไร และอย่าบอกรหัสนี้กับใคร",
+        )
+    };
+    let html = layout(
+        lang,
+        &format!(
+            "<p>{}</p><p style=\"font-size:32px;font-weight:600;letter-spacing:6px;margin:16px 0\">{}</p><p>{}</p>",
+            html_escape(intro),
+            html_escape(code),
+            html_escape(&valid)
+        ),
+        &html_escape(ignore),
+    );
+    OutgoingEmail {
+        to: to.to_string(),
+        subject,
+        html,
+        text: format!("{intro}\n\n{code}\n\n{valid}\n\n{ignore}\n"),
+        headers: Vec::new(),
+        idempotency_key: None,
+    }
+}
+
 pub fn newsletter_email(
     to: &str,
     lang: &str,

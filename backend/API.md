@@ -7,7 +7,7 @@ All responses are JSON unless noted. Errors look like `{"error": "<code>"}`.
 
 | Rule | Detail |
 | --- | --- |
-| Same origin | Every `POST` except `/api/newsletter/unsubscribe` must carry `Origin: https://kuzop.com` (or a loopback dev origin such as `http://127.0.0.1:1111`), or, when the browser sends no `Origin`, `Sec-Fetch-Site: same-origin`. Otherwise `403 {"error":"cross_origin_rejected"}`. A normal `fetch()` from the site satisfies this automatically. |
+| Same origin | Every `POST`, `PATCH` and `DELETE` except `/api/newsletter/unsubscribe` must carry `Origin: https://kuzop.com` (or a loopback dev origin such as `http://127.0.0.1:1111`), or, when the browser sends no `Origin`, `Sec-Fetch-Site: same-origin`. Otherwise `403 {"error":"cross_origin_rejected"}`. A normal `fetch()` from the site satisfies this automatically. |
 | Story ids | Must be in the allow-list loaded from `STORIES_FILE` and match `[A-Za-z0-9][A-Za-z0-9_-]{0,199}`. Unknown ids get `404 {"error":"unknown_story"}`. |
 | Rate limits | Fixed 1-minute or 1-hour windows, per hashed visitor (IP + User-Agent) and per IP. Over the limit: `429 {"error":"rate_limited"}` with `Retry-After: 60`. |
 | Body size | 4 KiB max. Larger: `413 {"error":"payload_too_large"}`. |
@@ -24,6 +24,9 @@ Rate limits:
 | `POST /api/newsletter/subscribe` | 5 / hour | 20 / hour |
 | `GET /api/stats`, `GET /api/stats/popular` (shared bucket) | 120 / min | 480 / min |
 | `GET/POST` confirm, unsubscribe | 20 / min | 60 / min |
+| `POST /api/auth/code` | 10 / hour | 40 / hour |
+| `POST /api/auth/verify` | 10 / min | 40 / min |
+| `/api/me`, `POST /api/auth/logout` (shared bucket) | 60 / min | 240 / min |
 
 ## Endpoints
 
@@ -125,6 +128,57 @@ Link from every newsletter email; the same URL is in the `List-Unsubscribe` head
 `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. No Origin check (the token authenticates it).
 Responds `303 See Other` to `/newsletter/unsubscribed/` (or `/en/...`), or `/newsletter/invalid/`
 for a bad token.
+
+## Accounts
+
+Passwordless: the reader enters an email address, receives a 6-digit code, and entering it creates
+the account (first time) and a session. The session token is only in the cookie
+`__Host-kuzop_session` (`HttpOnly; Secure; SameSite=Lax`, 60 days, extended when used); the database
+holds its SHA-256. Codes are stored as a keyed HMAC. When `SITE_URL` is `http://` (local dev) the
+cookie is `kuzop_session` without `Secure`.
+
+The user object:
+
+```json
+{"email": "reader@example.com", "display_name": null, "avatar_color": "clay", "newsletter": "off"}
+```
+
+### `POST /api/auth/code`
+
+Body: `{"email": "...", "lang": "th" | "en"}`. `202 {"ok":true,"retry_after":60}`; the response is
+the same whether or not an account exists. A code is valid for 10 minutes, once, for at most 5 wrong
+attempts. One address gets at most one code per 60 s (asking sooner sends nothing, keeps the earlier
+code valid and returns the seconds left) and 10 codes per 24 h (then `429`).
+
+Errors: `400 invalid_email | invalid_lang | invalid_body`, `403`, `429`, `503 email_unavailable`
+(email is disabled or the provider failed; the reader can retry at once).
+
+### `POST /api/auth/verify`
+
+Body: `{"email": "...", "code": "123456"}`. `200 {"user": {...}}` and sets the cookie.
+`400 {"error":"invalid_code"}` for a wrong, used, expired or exhausted code.
+
+### `POST /api/auth/logout`
+
+Body: `{"all": false}`; `true` signs out every device. `200 {"ok":true}` and clears the cookie.
+
+### `GET /api/me`
+
+`200 {"user": {...}}`, or `200 {"user": null}` when signed out.
+
+### `PATCH /api/me`
+
+Any of `display_name` (up to 50 characters, `""` clears it), `avatar_color`
+(`clay`, `ochre`, `moss`, `teal`, `indigo`, `plum`) and `newsletter` (`off`, `th`, `en`). Fields left out
+do not change. Turning the newsletter on needs no confirmation email: signing in proved the address.
+Returns the updated `{"user": {...}}`.
+
+Errors: `400 invalid_name | invalid_color | invalid_newsletter | invalid_body`, `401 not_signed_in`, `403`, `429`.
+
+### `DELETE /api/me`
+
+Body: `{"email": "<the account's email>"}`. Permanently deletes the account, its sessions and its
+newsletter subscription. Errors: `400 email_mismatch`, `401`, `403`, `429`.
 
 ## Pages the static site must provide
 

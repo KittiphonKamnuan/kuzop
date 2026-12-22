@@ -63,6 +63,8 @@ theme = "Switch theme"
 theme_auto = "Theme: system"
 theme_light = "Theme: light"
 theme_dark = "Theme: dark"
+sign_in = "Sign in"
+account = "Profile settings"
 anchor = "Link to this section"
 prev = "Previous"
 next = "Next"
@@ -141,6 +143,8 @@ theme = "สลับธีม"
 theme_auto = "ธีม: ตามระบบ"
 theme_light = "ธีม: สว่าง"
 theme_dark = "ธีม: มืด"
+sign_in = "เข้าสู่ระบบ"
+account = "ตั้งค่าโปรไฟล์"
 anchor = "ลิงก์ไปยังหัวข้อนี้"
 prev = "ก่อนหน้า"
 next = "ถัดไป"
@@ -241,6 +245,8 @@ home_clusters = 1
 api_enabled = true
 api_base = "/api"
 claps_cap = 50
+# Header sign-in button. Deploy an api image that has /api/auth and /api/me before turning this on.
+accounts_enabled = true
 
 # YouTube embeds: false -> click opens youtube.com (works with the current CSP).
 # true -> click loads the player inline from youtube-nocookie.com; CSP needs frame-src https://www.youtube-nocookie.com

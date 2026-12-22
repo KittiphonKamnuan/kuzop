@@ -1,5 +1,6 @@
-//! kuzop-api: engagement backend (views, claps, newsletter) for kuzop.com.
+//! kuzop-api: engagement backend (views, claps, newsletter, accounts) for kuzop.com.
 
+pub mod account;
 pub mod config;
 pub mod crypto;
 pub mod db;
@@ -79,6 +80,10 @@ pub fn spawn_maintenance(state: &AppState) {
                     tracing::info!(view_rows = v, pending_subscribers = s, "cleanup done")
                 }
                 Err(e) => tracing::error!(error = %e, "cleanup failed"),
+            }
+            match account::cleanup(&pool).await {
+                Ok((s, c)) => tracing::info!(sessions = s, login_codes = c, "account cleanup done"),
+                Err(e) => tracing::error!(error = %e, "account cleanup failed"),
             }
         }
     });

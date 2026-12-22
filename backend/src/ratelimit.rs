@@ -107,6 +107,9 @@ pub struct Limits {
     pub subscribe: Policy,
     pub stats: Policy,
     pub links: Policy,
+    pub login_code: Policy,
+    pub login_verify: Policy,
+    pub account: Policy,
 }
 
 impl Default for Limits {
@@ -119,6 +122,9 @@ impl Default for Limits {
             subscribe: Policy::new(5, 20, HOUR),
             stats: Policy::new(120, 480, MIN),
             links: Policy::new(20, 60, MIN),
+            login_code: Policy::new(10, 40, HOUR),
+            login_verify: Policy::new(10, 40, MIN),
+            account: Policy::new(60, 240, MIN),
         }
     }
 }
@@ -131,6 +137,9 @@ impl Limits {
             &self.subscribe,
             &self.stats,
             &self.links,
+            &self.login_code,
+            &self.login_verify,
+            &self.account,
         ] {
             p.sweep();
         }

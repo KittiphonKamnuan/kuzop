@@ -140,3 +140,12 @@ scripts/sync.sh --no-push --no-publish   # ทดสอบบน clone ทิ้
 - ภาพ OG ต่อบทความ (1200x630 PNG) สร้างตอน build ด้วย `tools/og/build.sh --root <site> --cache <dir>`
   ก่อน `zola build` ไฟล์อยู่ที่ `static/og/{th,en}/<slug>-<hash>.png` และ `static/og/manifest.json` (ไม่เก็บใน git)
   เทมเพลตคือ `design/og-template.svg` คำที่ห้ามตัดบรรทัดอยู่ใน `extra.og_nobreak`
+
+## บัญชีผู้อ่าน (login และตั้งค่าโปรไฟล์)
+
+- `/login/` เข้าสู่ระบบด้วยรหัส 6 หลักทางอีเมล ไม่มีรหัสผ่าน และ `/settings/` แก้ชื่อ สีรูปโปรไฟล์ การรับบทความทางอีเมล
+  ออกจากระบบ และลบบัญชี (มีฉบับ `/en/` ทั้งคู่ ไม่อยู่ใน sitemap และเป็น noindex)
+- หน้าเว็บ: `templates/login.html`, `templates/settings.html`, `static/js/account.js`, `assets/account.css`
+  ปุ่มบนแถบหัวเว็บอยู่ใน `static/js/site.js` และปิดได้ด้วย `accounts_enabled = false` ใน `config.toml`
+- API: `backend/src/account.rs` สัญญา API อยู่ใน [backend/API.md](backend/API.md)
+- ลำดับการ deploy: อัปเดต image ของ api ก่อน (migration `0003_accounts.sql` รันเองตอนเริ่ม) แล้วค่อย publish เว็บ

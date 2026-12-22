@@ -207,6 +207,28 @@
   }
   if (sBtn && /Mac|iPhone|iPad/.test(navigator.platform || "")) { var k = $(".kbd", sBtn); if (k) k.textContent = "⌘K"; }
 
+  /* Header account button. "kz-user" is only a display hint (initial and color), so normal page views
+     need no API call; the real session is an HttpOnly cookie that account.js checks via /api/me. */
+  var acct = $("[data-acct]");
+  w.kzUser = {
+    initial: function (u) { var n = u.display_name || u.email; return (n.match(/[\u0E01-\u0E2Ea-z0-9]/i) || Array.from(n))[0].toUpperCase(); },
+    paint: function (el, u) { el.textContent = this.initial(u); el.setAttribute("data-c", u.avatar_color); },
+    set: function (u) { store.set("kz-user", JSON.stringify({ i: this.initial(u), c: u.avatar_color })); header(); },
+    clear: function () { try { localStorage.removeItem("kz-user"); } catch (e) {} header(); }
+  };
+  function header() {
+    if (!acct) return;
+    var u = null, on = $(".u-av", acct);
+    try { u = JSON.parse(store.get("kz-user")); } catch (e) {}
+    $("svg", acct).style.display = u ? "none" : "";
+    on.hidden = !u;
+    if (u) { on.textContent = u.i; on.setAttribute("data-c", u.c); }
+    acct.href = u ? acct.getAttribute("data-settings") : acct.getAttribute("data-login-url") + (/^\/(en\/)?(login|settings)\//.test(location.pathname) ? "" : "?next=" + encodeURIComponent(location.pathname));
+    acct.setAttribute("aria-label", acct.getAttribute(u ? "data-l-in" : "data-l-out"));
+    acct.title = acct.getAttribute("aria-label");
+  }
+  header();
+
   var api = d.body.getAttribute("data-api");
   var art = $("article.art[data-story]");
   var sid = art && art.getAttribute("data-story");

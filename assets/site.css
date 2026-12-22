@@ -89,6 +89,11 @@ padding:8px 12px;border-radius:4px;text-decoration:none}
 [data-theme-mode="light"] .theme-btn .i-auto,[data-theme-mode="dark"] .theme-btn .i-auto{display:none}
 [data-theme-mode="light"] .theme-btn .i-light,[data-theme-mode="dark"] .theme-btn .i-dark{display:block}
 
+/* avatar disc (header, settings): white on every color is at least 4.5:1 */
+.u-av{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#A83E19;color:#fff;font:600 14px/1 var(--font-sans);flex:none}
+.u-av[data-c=ochre]{background:#855600}.u-av[data-c=moss]{background:#4A692E}.u-av[data-c=teal]{background:#1B6868}
+.u-av[data-c=indigo]{background:#434E9E}.u-av[data-c=plum]{background:#853F6D}
+
 /* progress */
 .progress{position:fixed;top:0;left:0;height:3px;width:100%;background:var(--c-accent);transform:scaleX(0);transform-origin:0 50%;z-index:20;pointer-events:none}
 
