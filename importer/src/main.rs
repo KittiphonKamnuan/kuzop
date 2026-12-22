@@ -378,6 +378,13 @@ fn run() -> Res<ExitCode> {
     } else {
         HashSet::new()
     };
+    // tags for posts that Medium has none for: slug -> tags (kept by hand)
+    let tags_file = root.join("source").join("tags.toml");
+    let extra_tags: BTreeMap<String, Vec<String>> = if tags_file.exists() {
+        toml::from_str(&fs::read_to_string(&tags_file)?)?
+    } else {
+        BTreeMap::new()
+    };
     let pairs = resolve_pairs(&root, &items, &known, args.force, &mut report)?;
     let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.post_id.as_str(), i)).collect();
 
@@ -563,14 +570,18 @@ fn run() -> Res<ExitCode> {
                     !core.is_empty() && !squash(&text).contains(&squash(core))
                 })
             });
-            let fm = FrontMatter {
+            let mut fm = FrontMatter {
                 title: it.title.clone(),
                 description,
                 date: toml_dt(&it.published)?,
                 updated: it.updated.as_ref().map(toml_dt).transpose()?,
                 slug: slug.clone(),
                 taxonomies: Taxonomies {
-                    tags: it.tags.clone(),
+                    tags: if it.tags.is_empty() {
+                        extra_tags.get(&slug).cloned().unwrap_or_default()
+                    } else {
+                        it.tags.clone()
+                    },
                 },
                 extra: Extra {
                     medium_url: it.medium_url.clone(),
@@ -593,11 +604,36 @@ fn run() -> Res<ExitCode> {
                     translated_at: None,
                 },
             };
-            let page = format!("+++\n{}+++\n\n{}\n", toml::to_string(&fm)?, body);
             let file = match it.lang {
                 Lang::Th => "index.md",
                 Lang::En => "index.en.md",
             };
+            // The feed lists only the newest posts. Once a post drops out of it only the export is
+            // left, which is older and has less metadata than the page written from the feed.
+            if it.source == "export"
+                && !args.force
+                && let Ok(disk) = fs::read_to_string(page_dir.join(file))
+                && keep_feed_version(&mut fm, &body, &disk)
+            {
+                report.unchanged.push(
+                    page_dir
+                        .join(file)
+                        .strip_prefix(&root)?
+                        .display()
+                        .to_string(),
+                );
+                summary.push((
+                    sid.clone(),
+                    it.lang.code(),
+                    it.title.clone(),
+                    images.len(),
+                    words,
+                    minutes,
+                    it.source,
+                ));
+                continue;
+            }
+            let page = render_page(&fm, &body)?;
             // a real Medium EN twin replaces a hand translation; the Thai page of that story
             // changes too (twin and story ids), so both are rewritten
             let replace = translated_en && en.is_some();
@@ -1908,6 +1944,36 @@ fn ensure_image(
 
 // ---------------- writing ----------------
 
+fn render_page(fm: &FrontMatter, body: &str) -> Res<String> {
+    Ok(format!("+++\n{}+++\n\n{}\n", toml::to_string(fm)?, body))
+}
+
+/// For a post known only from the export: takes over what the feed told us earlier (update time,
+/// tag order). True when the page on disk was written from the feed and is still right about its
+/// twin, so it must stay as it is.
+fn keep_feed_version(fm: &mut FrontMatter, body: &str, disk: &str) -> bool {
+    let old = disk
+        .strip_prefix("+++\n")
+        .and_then(|r| r.split_once("\n+++\n"))
+        .and_then(|(f, _)| toml::from_str::<FrontMatter>(f).ok());
+    let Some(old) = old.filter(|o| o.updated.is_some() && o.extra.post_id == fm.extra.post_id)
+    else {
+        return false;
+    };
+    fm.updated = old.updated;
+    fm.taxonomies.tags = old.taxonomies.tags.clone();
+    let same = render_page(fm, body).is_ok_and(|p| p == disk);
+    let same_twin = old.extra.twin_slug == fm.extra.twin_slug
+        && old.extra.twin_post_id == fm.extra.twin_post_id;
+    if !same && same_twin {
+        println!(
+            "  kept  {} (the feed had a newer version than the export)",
+            fm.slug
+        );
+    }
+    same || same_twin
+}
+
 fn write_tracked(
     root: &Path,
     file: &Path,
@@ -1942,6 +2008,45 @@ fn write_tracked(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn page_from_the_feed_survives_leaving_the_feed() {
+        const FM: &str = r#"title = "t"
+date = 2026-02-01T10:00:00Z
+slug = "s"
+
+[taxonomies]
+tags = ["a", "b"]
+
+[extra]
+medium_url = "https://medium.com/@x/t"
+post_id = "p1"
+story_id = "p1"
+twin_slug = ""
+twin_post_id = ""
+reading_minutes = 1
+word_count = 1
+headings = []
+images = []
+"#;
+        let export = || toml::from_str::<FrontMatter>(FM).unwrap();
+        let mut feed = export();
+        feed.updated = Some("2026-02-01T10:05:00Z".parse().unwrap());
+        feed.taxonomies.tags = vec!["b".into(), "a".into()];
+        let disk = render_page(&feed, "<p>x</p>").unwrap();
+        // Same text, or text edited on Medium after the export: the page stays.
+        assert!(keep_feed_version(&mut export(), "<p>x</p>", &disk));
+        assert!(keep_feed_version(&mut export(), "<p>old</p>", &disk));
+        // A twin appeared: rewrite, but with the feed's metadata.
+        let mut fm = export();
+        fm.extra.twin_slug = "s".into();
+        assert!(!keep_feed_version(&mut fm, "<p>x</p>", &disk));
+        assert_eq!(fm.taxonomies.tags, ["b", "a"]);
+        assert!(fm.updated.is_some());
+        // A page that never came from the feed is not protected.
+        let plain = render_page(&export(), "<p>x</p>").unwrap();
+        assert!(!keep_feed_version(&mut export(), "<p>edited</p>", &plain));
+    }
 
     fn item(id: &str, lang: Lang, published: &str) -> Item {
         Item {

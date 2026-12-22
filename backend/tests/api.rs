@@ -1209,7 +1209,7 @@ async fn sign_in_with_emailed_code() {
     assert_eq!(
         me(&c, &cookie).await,
         json!({"email": "Reader@example.com", "display_name": null,
-               "avatar_color": "clay", "newsletter": "off", "personalize": true})
+               "avatar_color": "clay", "newsletter": "off", "personalize": true, "owner": false, "owner": false})
     );
 
     let r = call(&c.app, verify("reader@example.com", &code)).await;
@@ -1340,7 +1340,7 @@ async fn profile_settings() {
     assert_eq!(
         r.body["user"],
         json!({"email": "a@example.com", "display_name": "สมชาย <b>",
-               "avatar_color": "teal", "newsletter": "en", "personalize": true})
+               "avatar_color": "teal", "newsletter": "en", "personalize": true, "owner": false})
     );
     let status: String = sqlx::query_scalar("SELECT status FROM subscribers")
         .fetch_one(&c.pool)
@@ -1629,4 +1629,132 @@ async fn reading_history_follows_the_account() {
     .await;
     assert_eq!(r.status, StatusCode::OK);
     assert_eq!(stored_reads(&c).await, 0);
+}
+
+// ---- traffic ----
+
+#[tokio::test]
+async fn traffic_is_counted_per_day_and_shown_to_the_owner_only() {
+    let c = setup_with(&[], true).await;
+    let hit = |path: &str, source: &str| {
+        Req::post("/api/hit")
+            .header("cf-ipcountry", "TH")
+            .json(json!({"path": path, "source": source}))
+    };
+    let phone = |r: Req| {
+        r.header("user-agent", OTHER_UA)
+            .header("cf-ipcountry", "JP")
+    };
+    for r in [
+        hit("/", "www.google.co.th"),
+        hit("/", ""),
+        hit("/posts/a/", "kuzop.com"),
+        phone(hit("/posts/a/", "chatgpt.com")),
+        hit("/posts/a/", "").header(
+            "user-agent",
+            "Googlebot/2.1 (+http://www.google.com/bot.html)",
+        ),
+        hit("/no-slash", ""),
+    ] {
+        assert_eq!(call(&c.app, r).await.status, StatusCode::NO_CONTENT);
+    }
+    let r = call(
+        &c.app,
+        hit("/", "").header("origin", "https://evil.example"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+
+    let cookie = sign_in(&c, "boss@example.com").await;
+    let ask = |days: &str| {
+        Req::new("GET", format!("/api/owner/stats?days={days}")).header("cookie", cookie.clone())
+    };
+    let r = call(&c.app, Req::new("GET", "/api/owner/stats")).await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(call(&c.app, ask("7")).await.status, StatusCode::NOT_FOUND);
+    kuzop_api::traffic::add_owner(&c.pool, "boss@example.com")
+        .await
+        .unwrap();
+    assert_eq!(me(&c, &cookie).await["owner"], true);
+    assert_eq!(call(&c.app, ask("8")).await.status, StatusCode::BAD_REQUEST);
+
+    // The owner's own visits are left out.
+    let r = call(
+        &c.app,
+        hit("/", "")
+            .header("cookie", cookie.clone())
+            .peer("198.51.100.77:1"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+
+    let r = call(&c.app, ask("7")).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(
+        (&r.body["visitors"], &r.body["views"]),
+        (&json!(2), &json!(4))
+    );
+    assert_eq!(r.body["prev_visitors"], 0);
+    assert_eq!(r.body["daily"].as_array().unwrap().len(), 7);
+    assert_eq!(r.body["daily"][6]["visitors"], 2);
+    let keys = |k: &str| -> Vec<(String, i64, i64)> {
+        let rows = r.body[k].as_array().unwrap();
+        rows.iter()
+            .map(|x| {
+                (
+                    x["key"].as_str().unwrap().to_string(),
+                    x["visitors"].as_i64().unwrap(),
+                    x["views"].as_i64().unwrap(),
+                )
+            })
+            .collect()
+    };
+    assert_eq!(
+        keys("pages"),
+        [("/posts/a/".into(), 2, 2), ("/".into(), 1, 2)]
+    );
+    assert_eq!(
+        keys("sources"),
+        [("ai:ChatGPT".into(), 1, 1), ("search:Google".into(), 1, 1)]
+    );
+    assert_eq!(
+        keys("countries"),
+        [("JP".into(), 1, 1), ("TH".into(), 1, 1)]
+    );
+    assert_eq!(
+        keys("devices"),
+        [("desktop".into(), 1, 1), ("mobile".into(), 1, 1)]
+    );
+    assert_eq!(r.body["accounts"], 1);
+
+    // Nothing that identifies a visitor is kept: hashes only, removed after 48 hours.
+    sqlx::query("UPDATE visit_dedupe SET seen_at = now() - interval '49 hours'")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(kuzop_api::traffic::cleanup(&c.pool).await.unwrap(), 5);
+}
+
+#[tokio::test]
+async fn concurrent_first_visits_count_once() {
+    let c = setup().await;
+    let mut set = tokio::task::JoinSet::new();
+    for i in 0..20 {
+        let app = c.app.clone();
+        set.spawn(async move {
+            let path = if i % 2 == 0 { "/" } else { "/posts/" };
+            call(&app, Req::post("/api/hit").json(json!({"path": path})))
+                .await
+                .status
+        });
+    }
+    while let Some(s) = set.join_next().await {
+        assert_eq!(s.unwrap(), StatusCode::NO_CONTENT);
+    }
+    let t: (i64, i64) =
+        sqlx::query_as("SELECT visitors, views FROM traffic_daily WHERE kind = 'total'")
+            .fetch_one(&c.pool)
+            .await
+            .unwrap();
+    assert_eq!(t, (1, 20));
 }

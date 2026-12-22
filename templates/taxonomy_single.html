@@ -5,7 +5,10 @@
 {%- set tname = config.extra.tag_names?[term.name] or (term.name | replace(from="-", to=" ") | title) -%}
 {%- set pg = paginator.current_index -%}
 {%- set doc_title | trim %}{{ trans(key="tag_prefix", lang=lang) }} {{ tname }}{% if pg > 1 %} | {{ trans(key="page", lang=lang) }} {{ pg }}{% endif %} | {{ config.extra.site_name }}{% endset -%}
-{%- set doc_desc | trim %}{{ tname }}: {{ term.page_count }} {{ trans(key="stories", lang=lang) }} | {{ config.extra.site_name }}{% endset -%}
+{%- set names = [(p.extra.headline or p.title) for p in paginator.pages][:3] -%}
+{%- set doc_desc | trim %}{{ (tname ~ ": " ~ term.page_count ~ " " ~ trans(key="stories", lang=lang) ~ " " ~ (names | join(sep=" / "))) | truncate(length=155) }}{% endset -%}
+{#- a topic with one story only repeats that story: useful to readers, not to a search index -#}
+{%- if term.page_count < 2 %}{% set doc_robots = "noindex, follow" %}{% endif -%}
 {% include "partials/head.html" %}
 
 <link rel="canonical" href="{{ current_url }}">

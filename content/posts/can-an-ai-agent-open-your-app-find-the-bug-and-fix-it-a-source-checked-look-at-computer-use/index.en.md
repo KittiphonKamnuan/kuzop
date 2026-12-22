@@ -6,7 +6,7 @@ updated = 2026-12-20T17:34:13Z
 slug = "can-an-ai-agent-open-your-app-find-the-bug-and-fix-it-a-source-checked-look-at-computer-use"
 
 [taxonomies]
-tags = []
+tags = ["ai-agent", "software-development", "artificial-intelligence", "cybersecurity", "productivity"]
 
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/can-an-ai-agent-open-your-app-find-the-bug-and-fix-it-a-source-checked-look-at-computer-use-56fee0bd7aa3"

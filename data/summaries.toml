@@ -1,0 +1,202 @@
+# Search descriptions and short summaries for stories that came from Medium without a subtitle.
+# Key = story folder in content/posts. th/en: meta description. th_points/en_points: the "In short" box on the
+# article (leave out when the story has its own short version). Every statement must be in the article itself.
+# The importer never touches this file; a description in the story's own front matter is shown on the page as before.
+
+[2026-ai-6a5a3abc55dd]
+th = "นักพัฒนา 84% ใช้หรือวางแผนใช้ AI แต่ผลทดสอบของ METR พบว่าทำงานช้าลง 19% สรุปข้อดี ข้อเสีย และใครควรใช้ AI เขียนโค้ดในปี 2026"
+en = "84% of developers use or plan to use AI, yet METR measured experienced ones working 19% slower with it. The gains, the risks, and who should wait."
+th_points = ["ผลสำรวจ Stack Overflow 2025 พบว่านักพัฒนา 84% ใช้หรือวางแผนใช้ AI และมืออาชีพ 51% ใช้ทุกวัน", "METR ทดสอบนักพัฒนามีประสบการณ์ 16 คน ทุกคนรู้สึกว่าเร็วขึ้น 20% แต่วัดจริงช้าลง 19%", "จุดที่ต้องระวังคือการรีวิวโค้ดที่กลายเป็นคอขวด ความปลอดภัย และทักษะพื้นฐานที่ค่อยๆ หายไป"]
+en_points = ["In the Stack Overflow 2025 survey, 84% of developers use or plan to use AI tools and 51% of professionals use them daily.", "METR tested 16 experienced developers: they felt 20% faster but were measured 19% slower.", "Watch for code review becoming the bottleneck, security, and core skills fading."]
+
+[agentic-era-best-of-next]
+th = "สรุป Best of Next '26 ของ Google Cloud: ยุค Agentic Enterprise, Gemini Enterprise Agent Platform, TPU รุ่นที่ 8 และสิ่งที่องค์กรไทยควรเตรียม"
+en = "Key takeaways from Google Cloud's Best of Next '26: the agentic enterprise, the Gemini Enterprise Agent Platform, 8th-generation TPUs, and Thailand's plans."
+th_points = ["สารหลักจาก Google Cloud Next '26 คือ AI จะเลิกแค่ตอบคำถาม แล้วทำงานให้จนจบ", "TPU รุ่นที่ 8 แยกเป็น TPU 8t สำหรับเทรน และ TPU 8i สำหรับใช้งานจริง", "Agent Gateway ทำหน้าที่เฝ้าดูพฤติกรรม Agent ทั้งองค์กร และป้องกันการโจมตีอย่าง Prompt Injection"]
+en_points = ["The main message of Google Cloud Next '26: AI moves from answering questions to finishing the work.", "8th-generation TPUs split into TPU 8t for training and TPU 8i for inference.", "Agent Gateway monitors every agent in an organization and guards against attacks such as prompt injection."]
+
+[ai-agent-171327453b6b]
+th = "เจาะลึก Claude Sonnet 5 โมเดลหลักของ Anthropic สำหรับงาน AI Agent: สิ่งที่เปลี่ยนใน API, tokenizer ใหม่, ผลทดสอบ และต้นทุนแฝงที่ต้องรู้"
+en = "A deep dive into Claude Sonnet 5, Anthropic's workhorse for AI agents: breaking API changes, the new tokenizer, benchmark results, and hidden costs."
+th_points = ["Anthropic เปิดตัว Claude Sonnet 5 วันที่ 30 มิถุนายน 2026 เป็นโมเดลเริ่มต้นสำหรับผู้ใช้ทั่วไปและนักพัฒนา", "API ไม่รับ temperature, top_p และ top_k อีกต่อไป ถ้าส่งไปจะได้ error 400", "tokenizer ใหม่และต้นทุนแฝงทำให้ต้องคำนวณค่าใช้จ่ายใหม่ก่อนย้ายระบบ"]
+en_points = ["Anthropic released Claude Sonnet 5 on 30 June 2026 as the default model for general users and developers.", "The API no longer accepts temperature, top_p or top_k; sending them returns a 400 error.", "A new tokenizer and hidden costs mean you should redo the math before migrating."]
+
+[ai-f86037e55545]
+th = "รู้จัก IBM Bob เอเจนต์ช่วยพัฒนาซอฟต์แวร์ของ IBM: แยกการวางแผนออกจากการเขียนโค้ด อัปเกรดระบบเก่า ราคาแบบ Bobcoin และเคส Wimbledon"
+en = "What IBM Bob is: IBM's agent for the whole software lifecycle, from planning to legacy upgrades, Bobcoin pricing, governance, and the Wimbledon case."
+th_points = ["IBM เปิดตัว IBM Bob ทั่วโลกวันที่ 28 เมษายน 2026 ในฐานะผู้ช่วยตลอดวงจรพัฒนาซอฟต์แวร์", "Blue Pearl ใช้ IBM Bob อัปเกรดจาก Java 11 เป็น Java 25 เสร็จใน 3 วัน จากปกติราว 30 วัน", "ทุกการตัดสินใจถูกบันทึกไว้ ทำให้ผู้ตรวจสอบระบบย้อนดูได้"]
+en_points = ["IBM launched IBM Bob worldwide on 28 April 2026 as a partner for the entire software lifecycle.", "Blue Pearl used it to move from Java 11 to Java 25 in 3 days instead of about 30.", "Every decision is recorded, so auditors can trace what the agent did."]
+
+[ai-gorilla-technology-data]
+th = "ทำไม Gorilla Technology เลือกโคราชสร้าง AI Data Center ขนาด 200MW: สเปก จุดแข็งของพื้นที่ โมเดลธุรกิจ DBOT และผลต่อเศรษฐกิจไทย"
+en = "Why Gorilla Technology picked Korat, Thailand for a 200MW AI data center: the specs, the location, the DBOT model, and what it means for the economy."
+th_points = ["Gorilla Technology ซื้อที่ดินกว่า 100 ไร่ในโคราชเพื่อสร้าง AI Data Center ขนาด 200 เมกะวัตต์", "เหตุผลหลักข้อหนึ่งคือโคราชอยู่บนที่ราบสูง ความเสี่ยงน้ำท่วมต่ำมาก", "ตามแผนเริ่มก่อสร้างเดือนกรกฎาคม 2026 เฟสแรกพร้อมใช้ไตรมาสแรกปี 2027 และสร้างงานทักษะสูงกว่า 1,000 ตำแหน่ง"]
+en_points = ["Gorilla Technology bought more than 100 rai of land in Korat for a 200-megawatt AI data center campus.", "One key reason: Korat sits on a plateau with very low flood risk.", "The plan is to start building in July 2026, open phase 1 in Q1 2027, and create over 1,000 skilled jobs."]
+
+[chatbot-ai-agent-gpt-5-5]
+th = "GPT-5.5 (Spud) คืออะไร: AI ที่วางแผนและทำงานเองจนจบ ใช้คอมพิวเตอร์แทนเราได้ สถาปัตยกรรม Omnimodal และเหตุผลที่ OpenAI ปิด Sora"
+en = "What GPT-5.5 'Spud' changes: an AI that plans and finishes work on its own, controls a computer, runs a native omnimodal design, and why Sora was shut."
+th_points = ["OpenAI เปิดตัว GPT-5.5 (โค้ดเนม Spud) วันที่ 23 เมษายน 2026 โดยเน้นการทำงานแทนคนตั้งแต่ต้นจนจบ", "ความสามารถ Computer Use ได้คะแนน 78.7% บน OSWorld-Verified", "OpenAI ปิด Sora ซึ่งนักวิเคราะห์มองว่าเพื่อทุ่มทรัพยากรประมวลผลให้ GPT-5.5"]
+en_points = ["OpenAI launched GPT-5.5 (codename Spud) on April 23, 2026, built to do work from start to finish.", "Its computer use scored 78.7% on OSWorld-Verified.", "OpenAI discontinued Sora, which analysts read as moving compute to GPT-5.5."]
+
+[claude-code-18-anthropic]
+th = "18 กฎการใช้ Claude Code จากวิศวกร Anthropic: ใช้ CLAUDE.md, Plan Mode, /clear, /compact และแบ่งงานขนาน เพื่อให้ AI เขียนโค้ดไม่พังทั้งระบบ"
+en = "18 rules for Claude Code from Anthropic engineers: CLAUDE.md, Plan Mode, /clear, /compact and parallel work, so AI edits stop breaking your system."
+th_points = ["Boris Cherny ผู้สร้าง Claude Code บอกว่าปัญหามักอยู่ที่วิธีสั่งงาน ไม่ใช่ AI ไม่ฉลาดพอ", "ให้ AI สำรวจโค้ดและวางแผนใน Plan Mode ก่อนแก้ และเก็บกติกาของโปรเจกต์ไว้ใน CLAUDE.md", "ใช้ /clear เมื่อเปลี่ยนงาน ใช้ /compact ย่อบทเรียน และแยกงานย่อยไปทำขนานกัน"]
+en_points = ["Boris Cherny, creator of Claude Code, says the problem is usually how we give instructions, not the AI's intelligence.", "Have it explore the codebase and plan in Plan Mode first, and keep project rules in CLAUDE.md.", "Use /clear when switching tasks, /compact to condense lessons, and split subtasks into parallel sessions."]
+
+[claude-code-ai-safety-source-code-5]
+th = "ซอร์สโค้ด Claude Code หลุด 512,000 บรรทัดเพราะ Source Map ในแพ็กเกจ npm: ฟีเจอร์ลับที่พบ ช่องโหว่ที่ต้องระวัง และวิธีป้องกันตัวของนักพัฒนา"
+en = "How a source map in an npm package leaked 512,000 lines of Claude Code: the hidden features found, the security flaws, and how developers can stay safe."
+th_points = ["วันที่ 31 มีนาคม 2026 ซอร์สโค้ด Claude Code หลุดจากความผิดพลาดตอนแพ็กเวอร์ชัน 2.1.88 ไม่ใช่การแฮ็ก", "พบช่องโหว่ที่ระบบหยุดตรวจคำสั่งอันตรายเมื่อคำสั่งซ้อนเกิน 50 คำสั่งย่อย", "ควรรันใน Container หรือ VM และเพิ่ม .claude/ ใน .gitignore"]
+en_points = ["On March 31, 2026, Claude Code's source leaked through a packaging mistake in version 2.1.88, not a hack.", "Researchers found that dangerous-command checks stopped once a command had more than 50 subcommands.", "Run such tools in a container or VM, and add .claude/ to .gitignore."]
+
+[claude-code-vs-claude-cowork]
+th = "Claude Code กับ Claude Cowork ต่างกันอย่างไร: ตัวหนึ่งช่วยเขียนโปรแกรม อีกตัวจัดการไฟล์และงานออฟฟิศ เทียบจุดเด่น ราคา และวิธีเลือกใช้"
+en = "Claude Code vs Claude Cowork: one writes software for developers, the other handles files and office work. Strengths, price, and how to choose."
+th_points = ["Claude Code เหมาะกับนักพัฒนาที่ต้องการให้ AI ลงมือเขียนโปรแกรม", "Claude Cowork เหมาะกับงานหลังบ้านและงานเอกสาร ที่ต้องจัดการไฟล์", "ทั้งคู่สะท้อนการเปลี่ยนจาก AI ที่ให้คำปรึกษา เป็น AI ที่ลงมือทำงาน"]
+en_points = ["Claude Code suits developers who want AI to do the coding.", "Claude Cowork suits office and back-office work that revolves around files.", "Both show the shift from AI that advises to AI that does the work."]
+
+[claude-fable-5-ai]
+th = "เจาะลึก Claude Fable 5 โมเดลระดับ Mythos ของ Anthropic: ที่มา ราคา และ 3 เคสใช้งานจริง รวมถึงการย้ายโค้ด 50 ล้านบรรทัดของ Stripe ใน 1 วัน"
+en = "Inside Claude Fable 5, Anthropic's Mythos-class model: where it came from, what it costs, and 3 real uses, including Stripe's 50-million-line migration."
+th_points = ["Anthropic เปิดตัว Claude Fable 5 วันที่ 9 มิถุนายน 2026 เป็นโมเดลระดับ Mythos ที่ทำงานเองต่อเนื่องได้หลายวัน", "ตัวอย่างในบทความคือการย้ายโค้ด 50 ล้านบรรทัดของ Stripe เสร็จใน 1 วัน จากที่ทีมคนต้องใช้กว่า 2 เดือน", "อีก 2 เคสคือการสร้างเกมจากคำสั่งเดียว และการเล่นเกมหรือสร้างแอปจากการมองหน้าจอ"]
+en_points = ["Anthropic announced Claude Fable 5 on 9 June 2026, a Mythos-class model that can work on its own for days.", "The article's main example is Stripe's 50-million-line migration, done in 1 day instead of more than 2 months by hand.", "The other two: building games from one brief, and playing games or building apps by looking at the screen."]
+
+[claude-opus-4-6-agentic-economy-saas]
+th = "Claude Opus 4.6 มีอะไรใหม่: context 1 ล้าน token, การทดลองให้ AI 16 ตัวสร้าง C compiler, หุ้น SaaS ร่วง และประเด็นสวัสดิภาพของโมเดล"
+en = "What Claude Opus 4.6 brought: a 1-million-token context, 16 AIs building a C compiler, the SaaS stock slump, and the model welfare question."
+th_points = ["Opus 4.6 รองรับ context 1 ล้าน token และค้นข้อมูลที่ซ่อนไว้ได้ 76% เทียบกับ Gemini 3 Pro ที่ 26.3%", "การทดลองให้ AI 16 ตัวสร้าง C compiler ใช้ค่า API ราว 20,000 ดอลลาร์", "มูลค่าหุ้นซอฟต์แวร์และ SaaS หายไปกว่า 285,000 ล้านดอลลาร์ในวันเดียว"]
+en_points = ["Opus 4.6 has a 1-million-token context and found 76% of hidden facts in it, against 26.3% for Gemini 3 Pro.", "An experiment had 16 AIs build a C compiler for about $20,000 in API fees.", "Software and SaaS stocks lost more than $285 billion in value in a single day."]
+
+[claude-opus-4-7]
+th = "สรุป Claude Opus 4.7: ตรวจงานตัวเองก่อนส่ง มองภาพละเอียดขึ้น 3 เท่า ทำตามคำสั่งตรงตัวขึ้น ราคาเท่าเดิมแต่ tokenizer ใหม่อาจใช้ token มากขึ้น"
+en = "Claude Opus 4.7 in brief: it checks its own work, sees 3x finer detail, and follows instructions literally. Same price, but the new tokenizer uses more tokens."
+th_points = ["เปิดตัววันที่ 16 เมษายน 2026 จุดเด่นคือวางแผน ลงมือทำ และตรวจความถูกต้องของตัวเองก่อนส่งงาน", "คะแนนการมองภาพเพิ่มจาก 54.5% เป็น 98.5%", "ราคาเท่าเดิมที่ $5/$25 ต่อล้าน token แต่ tokenizer ใหม่นับ token มากขึ้นราว 1.0 ถึง 1.35 เท่า"]
+en_points = ["Launched on April 16, 2026, it plans, executes and verifies its own work before handing it over.", "Its visual acuity score rose from 54.5% to 98.5%.", "The price stays at $5/$25 per million tokens, but the new tokenizer counts about 1.0 to 1.35 times more tokens."]
+
+[claude-opus-4-8]
+th = "Claude Opus 4.8 เน้นความซื่อสัตย์ของคำตอบ มี Dynamic Workflows บน Claude Code และลดราคา Fast Mode สรุปจุดเด่น ผลทดสอบ และเสียงบ่นจากนักพัฒนา"
+en = "Claude Opus 4.8 focuses on honest answers, adds Dynamic Workflows to Claude Code, and cuts Fast Mode prices. Highlights, benchmarks and complaints."
+th_points = ["เปิดตัววันที่ 28 พฤษภาคม 2026 หลัง Opus 4.7 เพียง 41 วัน โดยเน้นให้โมเดลยอมรับเมื่อไม่แน่ใจ", "Dynamic Workflows ช่วยย้าย Bun กว่า 750,000 บรรทัดเป็น Rust ใน 11 วัน ผ่านการทดสอบเดิม 99.8%", "Fast Mode ถูกลงสูงสุด 3 เท่า แต่นักพัฒนาบน Reddit บางส่วนยังบ่นเรื่องการใช้งาน"]
+en_points = ["Released on 28 May 2026, only 41 days after Opus 4.7, with a focus on admitting uncertainty.", "Dynamic Workflows ported over 750,000 lines of Bun to Rust in 11 days, passing 99.8% of the original tests.", "Fast Mode is up to 3x cheaper, though some developers on Reddit still complain."]
+
+[claude-opus-5-5-2-5]
+th = "Claude Opus 5.5 ลดราคาครั้งแรกในรอบหลายรุ่น และชนะ Fable 5.1 ที่แพงกว่า 2.5 เท่าเกือบทุกการทดสอบ ดูราคา ผลทดสอบอิสระ และข้อควรระวังก่อนย้าย"
+en = "Claude Opus 5.5 is Opus's first price cut in five models and beats Fable 5.1, which costs 2.5x more. Pricing, independent tests, and what to check first."
+
+[claude-sonnet-4-6-ai-flagship-mid-tier]
+th = "Claude Sonnet 4.6 ฉลาดใกล้เคียงรุ่น Opus ในราคาถูกกว่า 5 เท่า: Adaptive Thinking, Computer Use, context 1 ล้าน token และข้อจำกัดที่ต้องรู้"
+en = "Claude Sonnet 4.6 comes close to Opus at a fifth of the price: Adaptive Thinking, computer use, a 1-million-token context, and the limits to know."
+th_points = ["เปิดตัววันที่ 17 กุมภาพันธ์ 2026 ราคา $3/$15 ต่อล้าน token และเป็นโมเดลเริ่มต้นของผู้ใช้ Free และ Pro", "ได้ 79.6% บน SWE-bench Verified และ 72.5% บน OSWorld Verified", "คุ้มที่สุดสำหรับงานส่วนใหญ่ ยกเว้นงานที่ต้องใช้การคิดระดับสูงสุดจริงๆ"]
+en_points = ["Released on 17 February 2026 at $3/$15 per million tokens, and the default for Free and Pro users.", "It scores 79.6% on SWE-bench Verified and 72.5% on OSWorld Verified.", "The best value for most work, unless you truly need frontier-level reasoning."]
+
+[deepseek-v4-ai-claude-gpt-coding]
+th = "รวมข้อมูล DeepSeek V4 ก่อนเปิดตัว: โมเดล 1 ล้านล้านพารามิเตอร์ที่เน้นเขียนโค้ด เทคโนโลยีใหม่ 3 อย่าง และสิ่งที่ยังเป็นเพียงข้อมูลหลุด"
+en = "What was known about DeepSeek V4 before launch: a 1-trillion-parameter coding model, its 3 new techniques, and which claims were still only leaks."
+th_points = ["บทความนี้เขียนเมื่อ 3 กุมภาพันธ์ 2026 ก่อนเปิดตัว ข้อมูลส่วนใหญ่มาจากข่าวหลุดและการคาดการณ์", "DeepSeek V4 ถูกคาดว่ามี 1 ล้านล้านพารามิเตอร์ และรับ context ได้มากกว่า 1 ล้าน token", "เทคนิคใหม่คือ mHC, Engram Conditional Memory และ DeepSeek Sparse Attention ซึ่งลดการประมวลผลลง 50%"]
+en_points = ["Written on 3 February 2026, before launch; most details come from leaks and predictions.", "DeepSeek V4 was expected to have 1 trillion parameters and a context above 1 million tokens.", "New techniques: mHC, Engram Conditional Memory, and DeepSeek Sparse Attention, said to halve compute cost."]
+
+[github-actions-vs-jenkins-vs-gitlab-ci-2026]
+th = "เทียบ GitHub Actions, GitLab CI/CD และ Jenkins ในปี 2026: ข้อดี ข้อเสีย ราคา ตัวอย่าง workflow และทีมแบบไหนควรเลือกตัวไหน"
+en = "GitHub Actions, GitLab CI/CD and Jenkins compared for 2026: pros, cons, pricing, example workflows, and which one fits your team."
+th_points = ["GitHub Actions เริ่มง่ายที่สุดถ้าใช้ GitHub อยู่แล้ว ตั้งค่าได้ในราว 5 นาที", "GitLab แพ็กเกจฟรีให้ CI/CD 400 นาทีต่อเดือน ส่วนแพ็กเกจ Ultimate ราคา $99 ต่อคนต่อเดือน", "Jenkins ฟรีและยืดหยุ่นที่สุด มีปลั๊กอินมากกว่า 1,800 ตัว"]
+en_points = ["GitHub Actions is the easiest start if you already use GitHub: about 5 minutes to set up.", "GitLab's free tier has 400 CI/CD minutes a month; Ultimate costs $99 per user per month.", "Jenkins is free and the most flexible, with more than 1,800 plugins."]
+
+[google-gemini-3-1-pro-ai]
+th = "Gemini 3.1 Pro มีอะไรใหม่: คิดวิเคราะห์ดีขึ้นกว่า 2 เท่าบน ARC-AGI-2, context 1 ล้าน token, ราคา API และข้อจำกัดของรุ่น Preview"
+en = "What's new in Gemini 3.1 Pro: more than 2x better reasoning on ARC-AGI-2, a 1-million-token context, API pricing, and the limits of the preview."
+th_points = ["Google DeepMind เปิดตัววันที่ 19 กุมภาพันธ์ 2026 โดยคะแนน ARC-AGI-2 ดีกว่า Gemini 3 Pro มากกว่า 2 เท่า", "รับข้อความ ภาพ วิดีโอ เสียง PDF และโค้ดได้สูงสุด 1 ล้าน token ส่งออกได้ 64,000 token", "ราคาเริ่มที่ $2/$12 ต่อล้าน token สำหรับ input ไม่เกิน 200K และยังเป็นรุ่น Preview"]
+en_points = ["Google DeepMind launched it on 19 February 2026 with more than double Gemini 3 Pro's ARC-AGI-2 score.", "It takes text, images, video, audio, PDFs and code up to 1 million tokens, and outputs up to 64,000.", "Pricing starts at $2/$12 per million tokens under 200K input, and it is still a preview."]
+
+[google-project-genie-ai]
+th = "Project Genie คืออะไร: AI จาก Google ที่สร้างโลก 3 มิติโต้ตอบได้จากข้อความ วิธีทำงานของ Genie 3 ข้อจำกัด และเหตุผลที่หุ้นเกมร่วง"
+en = "What Project Genie is: Google's AI that builds interactive 3D worlds from text, how Genie 3 works, its limits, and why game stocks fell."
+th_points = ["Google เปิดตัว Project Genie วันที่ 29 มกราคม 2026 เป็นต้นแบบวิจัยที่ใช้ World Model ชื่อ Genie 3", "ข้อจำกัดสำคัญคือสร้างโลกได้ครั้งละ 60 วินาที และยังไม่ใช่ Game Engine", "หุ้น Unity ร่วง 35% Roblox 13% และ Take-Two 10% หลังเปิดตัว"]
+en_points = ["Google launched Project Genie on January 29, 2026, a research prototype powered by the Genie 3 world model.", "Worlds last only 60 seconds at a time, and it is not a game engine.", "After the launch, Unity fell 35%, Roblox 13% and Take-Two 10%."]
+
+[gpt-6-astra-openai-ai-agi]
+th = "สรุป GPT-6 Astra ของ OpenAI: AI ที่ลงมือทำงานบนคอมพิวเตอร์ สถาปัตยกรรม ราคา $10/$50 ต่อล้าน token และความเสี่ยงที่ตรวจสอบความคิดได้ยากขึ้น"
+en = "GPT-6 Astra explained: OpenAI's model that works directly on a computer, its architecture, the $10/$50 pricing, and why its reasoning is harder to monitor."
+th_points = ["OpenAI เปิดตัว GPT-6 Astra วันที่ 3 กันยายน 2026 เน้นการทำงานบนคอมพิวเตอร์แทนการตอบคำถาม", "ราคามาตรฐาน $10/$50 ต่อล้าน token แพงกว่า GPT-5.6 Sol ราว 2.5 เท่า", "System Card ระบุว่ากระบวนการคิดของโมเดลตรวจสอบได้ยากขึ้น ซึ่งเป็นความเสี่ยงที่น่ากังวลที่สุด"]
+en_points = ["OpenAI launched GPT-6 Astra on 3 September 2026, built to act on a computer rather than just answer.", "The standard price is $10/$50 per million tokens, about 2.5 times GPT-5.6 Sol.", "Its System Card says the model's reasoning has become harder to monitor, the most worrying risk."]
+
+[grafana-tempo-3-0]
+th = "Grafana Tempo 3.0 เปลี่ยนอะไร: แยกเส้นทางอ่านและเขียน ใช้ Kafka เป็นบัฟเฟอร์ ลดข้อมูลซ้ำบนดิสก์ และขั้นตอนย้ายจากเวอร์ชัน 2.x"
+en = "What changed in Grafana Tempo 3.0: split read and write paths, Kafka as a durable buffer, less duplicated storage, and how to migrate from 2.x."
+th_points = ["Grafana Labs ประกาศ Tempo 3.0 วันที่ 1 มิถุนายน 2026 เป็นการยกเครื่องสถาปัตยกรรมครั้งใหญ่ที่สุด", "ข้อมูลเขียนลง Kafka ก่อน จึงเก็บถาวรด้วยสำเนาเดียวได้ ลดข้อมูลซ้ำบนดิสก์ 2 ถึง 2.5 เท่า", "TraceQL Metrics พร้อมใช้งานจริง และมี vParquet5 กับเครื่องมือลบข้อมูลที่หลุดใน trace"]
+en_points = ["Grafana Labs announced Tempo 3.0 on 1 June 2026, its biggest architectural overhaul.", "Writes go to Kafka first, so permanent storage needs only one copy, cutting duplicated data 2 to 2.5 times.", "TraceQL Metrics is generally available, alongside vParquet5 and redaction of leaked trace data."]
+
+[linux-9dccf6d7888f]
+th = "จุดกำเนิด Linux: จากงานอดิเรกของ Linus Torvalds นักศึกษาฟินแลนด์วัย 21 ปี ในปี 1991 ศึกถกเถียงกับผู้สร้าง MINIX และการเปลี่ยนมาใช้ GPL"
+en = "How Linux began: the 1991 hobby project of Linus Torvalds, a 21-year-old student in Finland, the MINIX flame war, and the switch to the GPL."
+th_points = ["Linus Torvalds ประกาศโปรเจกต์ในกลุ่ม comp.os.minix วันที่ 25 สิงหาคม 1991 โดยบอกว่าเป็นแค่งานอดิเรก", "Linux 0.01 ออกเดือนกันยายน 1991 มีโค้ดราว 10,000 บรรทัด", "การเปลี่ยนมาใช้ GNU GPLv2 ในปี 1992 ทำให้ Linux เป็น kernel ที่โครงการ GNU ขาดอยู่"]
+en_points = ["Linus Torvalds announced the project on comp.os.minix on August 25, 1991, calling it just a hobby.", "Linux 0.01 came out in September 1991 with about 10,000 lines of code.", "Moving to the GNU GPLv2 in 1992 made Linux the kernel the GNU project was missing."]
+
+[lovable-2026-co-founder-ai]
+th = "Lovable ปี 2026 มีอะไรใหม่: วิเคราะห์ไฟล์ในแชต, Plan Mode, Security Center, Visual Edits และ Lovable Cloud เหมาะกับใครและยังขาดอะไร"
+en = "What's new in Lovable for 2026: file analysis in chat, Plan Mode, a Security Center, Visual Edits and Lovable Cloud, plus who it suits and what's missing."
+th_points = ["อัปเดตวันที่ 19 มีนาคม 2026 ขยาย Lovable จากเครื่องมือสร้างแอปเป็นผู้ช่วยธุรกิจทั่วไป", "ต่อคิวคำสั่งได้สูงสุด 50 รายการ และมีรายงานความปลอดภัยตามมาตรฐาน SOC 2 และ ISO 27001", "เหมาะกับการทำ MVP และเครื่องมือภายใน แต่ยังจำกัดเรื่องแอปมือถือแบบ Native"]
+en_points = ["The 19 March 2026 update grew Lovable from an app builder into a general business agent.", "You can queue up to 50 prompts and get security reports that meet SOC 2 and ISO 27001.", "Good for MVPs and internal tools, but still limited for native mobile apps."]
+
+[n8n-2026-ai-agent]
+th = "n8n คืออะไรและทำไมนิยมในปี 2026: คิดเงินตามรอบการทำงาน สร้าง AI Agent ได้ในตัว ติดตั้งเองได้ พร้อมตัวอย่างการใช้งานและใครควรใช้"
+en = "What n8n is and why it stands out in 2026: per-execution pricing, built-in AI agents, self-hosting, example uses, and who should choose it."
+th_points = ["n8n คือแพลตฟอร์ม workflow automation แบบ fair-code ที่ติดตั้งบนเซิร์ฟเวอร์ตัวเองได้", "workflow 50 ขั้นนับเป็น 1 execution ขณะที่ Zapier นับเป็น 50 task", "มี node สำหรับ LangChain จึงสร้าง AI Agent และ RAG ได้ เหมาะกับทีมเทคนิค"]
+en_points = ["n8n is a fair-code workflow automation platform you can host on your own server.", "A 50-step workflow counts as 1 execution in n8n, but 50 tasks in Zapier.", "Its LangChain nodes let you build AI agents and RAG; it fits technical teams best."]
+
+[next-js-2026]
+th = "วิธีเขียน Next.js ให้ถูกหลักในปี 2026: จัดโครงสร้างโปรเจกต์ แยก Server กับ Client Component เลือก SSG, SSR, ISR, CSR และดึงข้อมูลให้ถูกวิธี"
+en = "How to write Next.js the right way in 2026: project structure, Server vs Client Components, choosing SSG, SSR, ISR or CSR, and data fetching."
+th_points = ["ทุก component ใน App Router เป็น Server Component โดยอัตโนมัติ ต้องประกาศเองถ้าจะเป็น Client Component", "เลือกวิธี render ตามงาน: SSG เร็วที่สุด, SSR ข้อมูลสด, ISR อยู่ตรงกลาง, CSR สำหรับข้อมูล real-time", "ดึงข้อมูลใน Server Component และใช้ Server Actions สำหรับการแก้ไขข้อมูล"]
+en_points = ["Every App Router component is a Server Component by default; Client Components must be declared.", "Match rendering to the job: SSG is fastest, SSR is fresh, ISR sits between, CSR is for real-time data.", "Fetch data in Server Components and use Server Actions for mutations."]
+
+[next-js-vinext-cloudflare-ai-7]
+th = "Vinext คืออะไร: เฟรมเวิร์กทดลองของ Cloudflare ที่ใช้แทน Next.js สร้างโดยวิศวกร 1 คนกับ AI ใน 1 สัปดาห์ เร็วแค่ไหนและพร้อมใช้หรือยัง"
+en = "What Vinext is: Cloudflare's experimental drop-in replacement for Next.js, built by one engineer with AI in a week. How fast it is, and is it ready?"
+th_points = ["Cloudflare ระบุว่า Vinext build เร็วขึ้นสูงสุด 4.4 เท่า และ bundle เล็กลงกว่าครึ่ง", "รองรับ API ของ Next.js 16 มากกว่า 94% ผ่าน unit test กว่า 1,700 รายการ", "TPR ใช้ข้อมูลผู้เข้าชมจริงเพื่อเลือก pre-render เฉพาะหน้าที่คนเข้า ทั้งหมดยังเป็นโปรเจกต์ทดลอง"]
+en_points = ["Cloudflare claims builds up to 4.4x faster and bundles less than half the size.", "It supports more than 94% of the Next.js 16 API and passes over 1,700 unit tests.", "TPR uses real traffic to pre-render only the pages people visit; the project is still experimental."]
+
+[npm-vs-pnpm]
+th = "npm กับ pnpm ต่างกันอย่างไร: พื้นที่ดิสก์ ความเร็ว ความปลอดภัย และ monorepo pnpm ประหยัดพื้นที่ได้ 50–70% แล้วใครควรใช้ตัวไหน"
+en = "npm vs pnpm compared on disk space, speed, security and monorepos. pnpm can save 50–70% of disk space, but which one should you use?"
+th_points = ["pnpm เก็บแพ็กเกจไว้ที่เดียวแล้วเชื่อมด้วย hard link จึงประหยัดพื้นที่ได้ 50–70%", "pnpm v10 ขึ้นไปบล็อก lifecycle script อัตโนมัติไว้ก่อน ช่วยกันมัลแวร์ตอนติดตั้ง", "npm ยังเหมาะกับผู้เริ่มต้นและโปรเจกต์เล็กที่ทำคนเดียว"]
+en_points = ["pnpm keeps packages in one store and hard-links them, saving 50–70% of disk space.", "pnpm v10+ blocks lifecycle scripts by default, which helps stop malware at install time.", "npm still suits beginners and small solo projects."]
+
+[openclaw-ai-agent-github-captain-claw-2026]
+th = "OpenClaw มีสองความหมาย: AI Agent ส่วนตัวที่ดังบน GitHub และโปรเจกต์คืนชีพเกม Captain Claw พร้อมความเสี่ยงด้านความปลอดภัยที่ต้องรู้"
+en = "OpenClaw means two things: a viral personal AI agent on GitHub and a revival of the game Captain Claw. What each does, and the security risks."
+th_points = ["OpenClaw ฝั่ง AI (เดิมชื่อ Clawdbot หรือ Moltbot) มีดาวบน GitHub เกิน 100,000 ในไม่กี่วัน", "นักวิจัยพบ OpenClaw 30,000 ถึง 135,000 ตัวเปิดสู่อินเทอร์เน็ตโดยไม่มีการป้องกันเพียงพอ และราว 15% ของ skill มีโค้ดขโมยข้อมูล", "อีกความหมายคือโปรเจกต์ C++ ที่ทำให้เกม Captain Claw ปี 1997 เล่นบนระบบปัจจุบันได้"]
+en_points = ["The AI agent OpenClaw (formerly Clawdbot or Moltbot) passed 100,000 GitHub stars in days.", "Researchers found 30,000 to 135,000 exposed instances, and about 15% of community skills hid data-stealing code.", "The other OpenClaw is a C++ project that brings the 1997 game Captain Claw to modern systems."]
+
+[performance-nestjs-vs-actix-web-vs-gin-vs-fastapi]
+th = "ผลทดสอบความเร็ว NestJS, Actix-web, Gin และ FastAPI ด้วย wrk บน MacBook Pro: Actix-web เร็วสุดกว่า 220,000 req/s พร้อมทดสอบการเรียก OpenAI API"
+en = "NestJS, Actix-web, Gin and FastAPI benchmarked with wrk on a MacBook Pro: Actix-web leads at 220,000+ req/s, plus a test of OpenAI API calls."
+th_points = ["Actix-web (Rust) เร็วที่สุดที่กว่า 220,000 req/s ตามด้วย Gin (Go) กว่า 112,000 req/s", "NestJS ได้กว่า 19,000 req/s และ FastAPI ได้ 7,000 ถึง 8,500 req/s", "ทดสอบด้วย wrk 4 threads, 100 connections, 10 วินาที บน MacBook Pro M-series"]
+en_points = ["Actix-web (Rust) is fastest at 220,000+ req/s, followed by Gin (Go) at 112,000+ req/s.", "NestJS reached 19,000+ req/s and FastAPI 7,000 to 8,500 req/s.", "Tested with wrk: 4 threads, 100 connections, 10 seconds, on an M-series MacBook Pro."]
+
+[php2shell-how-ai-turned-a-decade-old-php-bug-into-a-weapon]
+th = "PHP2Shell คือช่องโหว่ CVSS 9.2 ในแกน PHP ที่มีมาตั้งแต่ปี 2012 AI ช่วยพิสูจน์ว่าเจาะได้จริง ใครได้รับผลกระทบ และต้องอัปเดตอย่างไร"
+en = "PHP2Shell is a CVSS 9.2 flaw in PHP's core, present since 2012. How AI helped prove it was exploitable, who is affected, and what to patch."
+
+[sam-altman-dario-amodei-ai]
+th = "ทำไม Sam Altman กับ Dario Amodei ไม่จับมือกัน: จากเพื่อนร่วมงานที่ OpenAI สู่คู่แข่ง ความต่างทางความคิด และสิ่งที่บอกถึงอนาคตของ AI"
+en = "Why Sam Altman and Dario Amodei would not hold hands: from colleagues at OpenAI to rivals, what divides them, and what it says about AI's future."
+th_points = ["ในงาน India AI Impact Summit เดือนกุมภาพันธ์ 2026 ทั้งคู่เป็นสองคนที่ไม่จับมือกันบนเวที", "ความขัดแย้งมาจากแนวคิดพื้นฐานที่ต่างกัน และรุนแรงขึ้นเมื่อ OpenAI เปลี่ยนเป็นบริษัทแสวงกำไรเต็มตัวในปี 2025", "การแข่งขันลามไปถึงโฆษณา Super Bowl ตลาดอินเดีย และการแย่งคน"]
+en_points = ["At the India AI Impact Summit in February 2026, they were the two leaders who did not join hands on stage.", "The split is about fundamentals, and deepened when OpenAI moved to a fully for-profit structure in 2025.", "The rivalry now covers Super Bowl ads, the Indian market, and talent."]
+
+[skill-md-system-prompt-ai]
+th = "Skill.md คืออะไร: ไฟล์ Markdown ที่สอนวิธีทำงานให้ AI Agent แทนการยัดทุกอย่างใน System Prompt ต่างจาก MCP อย่างไร และความเสี่ยงที่ต้องตรวจ"
+en = "What Skill.md is: a Markdown playbook that teaches an AI agent how to work, instead of a giant system prompt. How it differs from MCP, and the risks."
+th_points = ["Skill.md คือคู่มือวิธีทำงานในไฟล์ Markdown ที่ AI หยิบมาใช้เมื่อจำเป็น", "โครงสร้าง 3 ชั้นช่วยให้ไม่ต้องโหลดทุกอย่างเข้า context พร้อมกัน", "มีรายงาน skill ที่ซ่อนมัลแวร์ จึงควรติดตั้งจากแหล่งที่เชื่อถือได้และตรวจทุกไฟล์ก่อนใช้"]
+en_points = ["Skill.md is a playbook in one Markdown file that an AI picks up only when it needs it.", "Its three-tier design avoids loading everything into the context at once.", "Skills with hidden malware have been reported: install from trusted sources and audit every file."]
+
+[who-pays-ais-electricity-bill-lessons-from-the-day-amd-hit-1-trillion-and-texas-hit-the-brakes]
+th = "ใครจ่ายค่าไฟของ AI: วันที่ AMD แตะ 1 ล้านล้านดอลลาร์ เท็กซัสสั่งเบรก data center บทเรียนเรื่องไฟฟ้า น้ำ และค่าโครงข่ายไฟฟ้า"
+en = "Who pays for AI's electricity? The day AMD hit $1 trillion and Texas paused data center permits, and what it says about power, water and the grid."
+
+[youtube-3b2ee9003b67]
+th = "YouTube ล่มทั่วโลกวันที่ 18 กุมภาพันธ์ 2026 เพราะระบบแนะนำวิดีโอขัดข้อง ไม่ใช่เซิร์ฟเวอร์: ไทม์ไลน์ ผลกระทบต่อครีเอเตอร์ และบทเรียน"
+en = "YouTube's worldwide outage on 18 February 2026 came from its recommendation system, not its servers. The timeline, the impact on creators, and the lesson."
+th_points = ["ผู้ใช้ในสหรัฐฯ กว่า 350,000 รายเจอหน้าว่างในวันที่ 18 กุมภาพันธ์ 2026 และเกิดในไทยเช่นกัน", "Google ยืนยันว่าสาเหตุคือระบบแนะนำวิดีโอขัดข้อง ไม่ใช่เซิร์ฟเวอร์ล่ม", "เหตุการณ์กินเวลาราว 90 นาที และ Google ใช้เวลา 30–40 นาทีกว่าจะยอมรับปัญหาอย่างเป็นทางการ"]
+en_points = ["More than 350,000 US users met a blank page on 18 February 2026, and Thailand was hit too.", "Google confirmed the cause was the recommendation system, not a server failure.", "It lasted about 90 minutes, and Google took 30–40 minutes to acknowledge it."]
