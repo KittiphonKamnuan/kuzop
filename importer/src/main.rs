@@ -644,11 +644,24 @@ fn run() -> Res<ExitCode> {
                     it.post_id
                 );
             }
+            // edited on Medium since the last import: the feed's version replaces the page
+            let edited = it.source != "export"
+                && fs::read_to_string(page_dir.join(file))
+                    .is_ok_and(|disk| disk != page && edited_on_medium(&fm, &disk));
+            if edited {
+                println!("updated on Medium: {} {}", it.post_id, it.title);
+                if translated_en && en.is_none() {
+                    println!(
+                        "  check the hand translation {}: its Thai original changed",
+                        en_path.strip_prefix(&root).unwrap_or(&en_path).display()
+                    );
+                }
+            }
             write_tracked(
                 &root,
                 &page_dir.join(file),
                 &page,
-                args.force || replace,
+                args.force || replace || edited,
                 &mut report,
             )?;
             summary.push((
@@ -982,8 +995,19 @@ fn auto_pair(items: &[&Item]) -> BTreeMap<String, Pair> {
 /// Max distance between twins for automatic pairing of new stories.
 const AUTO_PAIR_MAX_SECS: i64 = 2 * 3600;
 
+/// Medium image ids in a post ("1*AbC..."). Twins are published with the same pictures.
+fn image_ids(html: &str) -> HashSet<&str> {
+    html.split(['/', '"', '?'])
+        .filter(|p| {
+            p.split_once('*')
+                .is_some_and(|(n, id)| matches!(n, "0" | "1" | "2") && id.len() > 10)
+        })
+        .collect()
+}
+
 /// New TH/EN twins that can be paired without a human: both stories are new (no slug yet),
 /// unpaired, opposite language, at most `max_secs` apart, and each is the other's only candidate.
+/// With several candidates, only those that share a picture count.
 fn unambiguous_pairs<'a>(
     items: &[&'a Item],
     known: &HashSet<String>,
@@ -994,26 +1018,28 @@ fn unambiguous_pairs<'a>(
         .copied()
         .filter(|i| !known.contains(&i.post_id))
         .collect();
-    let near = |a: &Item, b: &Item| (a.published - b.published).num_seconds().abs() <= max_secs;
-    let mut out = Vec::new();
-    for e in fresh.iter().filter(|i| i.lang == Lang::En) {
-        let ths: Vec<&&Item> = fresh
+    let gap = |a: &Item, b: &Item| (a.published - b.published).num_seconds().abs();
+    let only_twin = |a: &Item| -> Option<&'a Item> {
+        let mut near: Vec<&Item> = fresh
             .iter()
-            .filter(|t| t.lang == Lang::Th && near(e, t))
+            .copied()
+            .filter(|b| b.lang != a.lang && gap(a, b) <= max_secs)
             .collect();
-        if ths.len() != 1 {
-            continue;
+        if near.len() > 1 {
+            let mine = image_ids(&a.html);
+            near.retain(|b| !mine.is_disjoint(&image_ids(&b.html)));
         }
-        let t = ths[0];
-        let ens = fresh
-            .iter()
-            .filter(|x| x.lang == Lang::En && near(x, t))
-            .count();
-        if ens == 1 {
-            out.push((*e, *t, (e.published - t.published).num_seconds().abs()));
-        }
-    }
-    out
+        (near.len() == 1).then(|| near[0])
+    };
+    fresh
+        .iter()
+        .copied()
+        .filter(|i| i.lang == Lang::En)
+        .filter_map(|e| {
+            let t = only_twin(e)?;
+            (only_twin(t)?.post_id == e.post_id).then(|| (e, t, gap(e, t)))
+        })
+        .collect()
 }
 
 fn resolve_pairs(
@@ -1974,6 +2000,28 @@ fn keep_feed_version(fm: &mut FrontMatter, body: &str, disk: &str) -> bool {
     same || same_twin
 }
 
+/// True when the feed has a newer edit of this post than the page on disk. A page that differs
+/// without a newer edit time was changed by hand or by a new importer: that still needs a human.
+fn edited_on_medium(fm: &FrontMatter, disk: &str) -> bool {
+    let time = |f: &FrontMatter| {
+        f.updated
+            .as_ref()
+            .unwrap_or(&f.date)
+            .to_string()
+            .parse::<DateTime<Utc>>()
+            .ok()
+    };
+    let old = disk
+        .strip_prefix("+++\n")
+        .and_then(|r| r.split_once("\n+++\n"))
+        .and_then(|(f, _)| toml::from_str::<FrontMatter>(f).ok())
+        .filter(|o| o.extra.post_id == fm.extra.post_id);
+    match (time(fm), old.as_ref().and_then(time)) {
+        (Some(new), Some(old)) => new > old,
+        _ => false,
+    }
+}
+
 fn write_tracked(
     root: &Path,
     file: &Path,
@@ -2046,6 +2094,40 @@ images = []
         // A page that never came from the feed is not protected.
         let plain = render_page(&export(), "<p>x</p>").unwrap();
         assert!(!keep_feed_version(&mut export(), "<p>edited</p>", &plain));
+    }
+
+    #[test]
+    fn only_a_newer_medium_edit_replaces_a_page() {
+        const FM: &str = r#"title = "t"
+date = 2026-02-01T10:00:00Z
+updated = 2026-02-01T10:05:00Z
+slug = "s"
+
+[taxonomies]
+tags = []
+
+[extra]
+medium_url = "https://medium.com/@x/t"
+post_id = "p1"
+story_id = "p1"
+twin_slug = ""
+twin_post_id = ""
+reading_minutes = 1
+word_count = 1
+headings = []
+images = []
+"#;
+        let old = toml::from_str::<FrontMatter>(FM).unwrap();
+        let disk = render_page(&old, "<p>x</p>").unwrap();
+        let mut fm = toml::from_str::<FrontMatter>(FM).unwrap();
+        assert!(!edited_on_medium(&fm, &disk));
+        fm.updated = Some("2026-02-01T09:00:00Z".parse().unwrap());
+        assert!(!edited_on_medium(&fm, &disk));
+        fm.updated = Some("2026-02-03T00:00:00Z".parse().unwrap());
+        assert!(edited_on_medium(&fm, &disk));
+        fm.extra.post_id = "other".into();
+        assert!(!edited_on_medium(&fm, &disk));
+        assert!(!edited_on_medium(&fm, "not a page"));
     }
 
     fn item(id: &str, lang: Lang, published: &str) -> Item {
@@ -2144,6 +2226,18 @@ images = []
         // two Thai candidates: ambiguous
         let t2 = item("t2", Lang::Th, "2026-12-20T19:00:00Z");
         assert!(unambiguous_pairs(&[&e, &t, &t2], &none, AUTO_PAIR_MAX_SECS).is_empty());
+
+        // two Thai candidates, one with the same picture: the picture decides
+        let with_img = |mut i: Item, id: &str| {
+            i.html = format!(r#"<img src="https://cdn-images-1.medium.com/max/1024/1*{id}.png">"#);
+            i
+        };
+        let e_img = with_img(e.clone(), "DjKvTqppUHzeE_E6jz1VGQ");
+        let t_img = with_img(t.clone(), "DjKvTqppUHzeE_E6jz1VGQ");
+        let t2_img = with_img(t2.clone(), "JzsmxVgBbgyYrQJFfMPRJA");
+        let pairs = unambiguous_pairs(&[&e_img, &t2_img, &t_img], &none, AUTO_PAIR_MAX_SECS);
+        assert_eq!(pairs.len(), 1);
+        assert_eq!(pairs[0].1.post_id, "t1");
 
         // more than 2h apart
         let far = item("t3", Lang::Th, "2026-12-20T21:00:00Z");
