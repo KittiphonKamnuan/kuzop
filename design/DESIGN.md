@@ -1354,3 +1354,47 @@ there is room; claps only on the article and in Popular; related tiles are 3 col
 
 References: nngroup.com/articles/homepage-design-principles, /cards-component, /related-content-pageviews;
 baymard.com/blog/line-length-readability (article lines measured 73 to 81 characters in Thai, 65 to 72 in English).
+
+## 18. Icons (2026-12-23)
+
+Goal: controls and small meta information carry a clear, consistent line icon, so readers recognise an action at a glance. Icons never decorate.
+
+**Family and source.** Lucide 1.96.0 (ISC; lucide-static, npm integrity and licence text in `static/icons/LICENSE-LUCIDE.txt`). Lucide has no clapping hands
+(its thumbs-up means "like"), and no X, Facebook or LINE marks, so `clap`, `brand-x`, `brand-facebook` and `brand-line` are drawn for this site in
+`tools/icons/sprite.py`, on the same 24 px grid with round caps and the shared stroke. The clap is the earlier hand-drawn hand with two fingers and three sparks.
+
+**Sprite and how to add an icon.** One inline sprite, `templates/partials/icons.html`, included once after `<body>` in `partials/top.html`
+(generated, never edited by hand; about 1.6 KB gzip). Groups limit what a page pays for: `core` (every page), `article`, `account` (login, settings),
+`comments` (only when giscus is configured). To add an icon: add `<lucide name> <group>` to `tools/icons/icons.txt`, unpack lucide-static 1.96.0,
+run `python3 -I tools/icons/sprite.py <dir>/icons`, use `<svg class="i" aria-hidden="true"><use href="#i-name"/></svg>`. JS builds the same markup with
+`window.kzIcon(name, sizeClass)` (site.js). Symbols carry no colour, stroke or size; CSS does.
+
+**Stroke.** `--icon-sw: 1.75` for every icon at every size (one weight, not one per size); `--icon-sw-bold: 2.25` only for the pressed clap.
+Round caps and joins, `fill:none`, `stroke:currentColor`.
+
+**Size scale.** 16 px (`.i-s`, next to 14 px text: meta, buttons, small labels), 20 px (`.i`, default: icon buttons), 24 px (`.i-l`, image lightbox close).
+Icon-only controls are 40x40 from 728 px and 44x44 below; a small icon inside a text button never shrinks the 44 px height. Gap between icon and text: 4 px in meta,
+6 px in clap and buttons, 8 px in headings. In meta lines the icon is vertically centred on the text (`vertical-align:-3px`); server and JS rendering use the same markup (`.mi`, `.stat`).
+
+**Colour.** Icons follow the text colour of their control: `--c-text` for controls (`--c-accent` on hover and when pressed), `--c-text-muted` for meta.
+Both pass 3:1 against `--c-bg` in light and dark (light and dark: text 16.1:1 and 14.9:1, muted 5.5:1 and 7.3:1, accent 5.5:1 and 7.5:1; the accent on the pressed fill 4.5:1 and 4.7:1).
+
+**Where icons are used.** Header: search, theme (auto, light, dark), account. Article: copy link (turns into a check for 1.6 s), Web Share, X, Facebook, LINE,
+more share options, clap (top bar, article end, Popular list), contents list, language twin, previous and next, selection toolbar (copy, share), code copy (turns into a check),
+resume chip and keyboard help close, image lightbox close. Meta: clock before reading time, calendar before the date, eye before views. Lists: pager arrows. Forms: mail
+(newsletter, send code), log-in, check (save), log-out, trash (delete account), search. Search dialog: search and close.
+
+**Where they are not used.** Navigation links, tags, language switch (text, TH | EN), the "Aa" text-size button (the letters are the icon), headings, body text,
+feeds, llms.txt, JSON-LD, print and search excerpts (the sprite and every `.i` are `display:none` in print, `data-pagefind-ignore` keeps the sprite out of the index).
+No bookmark, back-to-top or menu icons: those features do not exist. Nothing about comments shows while giscus is off.
+
+**Label rules.** Every icon-only control has `aria-label` and `title` in the page language (Thai and English); the icon itself is `aria-hidden`. Controls with a visible label
+(clap, share and copy link from 728 px, code copy, buttons) use that text as the name and add no `aria-label`, so the name and the visible text can never differ. If JS changes a label
+(code copy, clap), it changes the text node, not the button, so the icon stays. Counts in cards use the icon and the number; the words are in a `sr-only` span.
+
+**Pressed state (clap).** Not colour alone: the label changes to "Clapped" / "ปรบมือแล้ว", the hands are filled with `--c-selection`, the stroke is heavier (`--icon-sw-bold`), the
+colour is `--c-accent`, and `aria-pressed="true"`. Up to 50 claps per reader stay possible (repeat presses; the "+N" bubble shows the count). The text slot is as wide as the longest state
+(pressed label and a four-digit count), left aligned right after the icon, so the button never changes width. The 0.3 s pop of the icon runs only under `prefers-reduced-motion: no-preference`.
+
+**Checks.** `git grep` for emoji finds none; icon-only targets are at least 44x44 below 728 px (the 16 px icons in text buttons sit in 44 px high buttons); the sprite adds about 1 KB gzip to each page and the
+scripts about 0.7 KB.

@@ -50,12 +50,19 @@
     var o = { timeZone: "Asia/Bangkok", year: "numeric", month: "short", day: "numeric" };
     return new Date(s * 1000).toLocaleDateString(lang === "th" ? "th-TH-u-ca-gregory" : "en-US", o);
   }
-  /* Same markup as the "card" component in templates/components.html. */
+  /* Same markup as the "card" component in templates/components.html (icons from site.js: w.kzIcon). */
   function card(s, h) {
     var li = el("li", "card" + (s.thumb.length ? "" : " no-thumb")), box = el("div"), t = el(h);
     t.appendChild(link(s.url, s.title)); box.appendChild(t);
     if (s.desc) box.appendChild(el("p", "deck", s.desc));
-    box.appendChild(el("p", "meta", [s.date ? when(s.date) : "", s.minutes ? L.min(s.minutes) : ""].filter(Boolean).join(" · ")));
+    var meta = el("p", "meta", s.date ? when(s.date) : "");
+    if (s.minutes) {
+      var mi = el("span", "mi");
+      mi.appendChild(w.kzIcon("clock", "i-s")); mi.appendChild(d.createTextNode(L.min(s.minutes)));
+      if (s.date) meta.appendChild(d.createTextNode(" \u00b7 "));
+      meta.appendChild(mi);
+    }
+    box.appendChild(meta);
     li.appendChild(box);
     if (s.thumb.length) {
       var a = link(s.url, ""), i = el("img");

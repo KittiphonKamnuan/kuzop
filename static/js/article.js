@@ -24,7 +24,7 @@
   var mm = function (q) { return w.matchMedia && w.matchMedia(q).matches; };
   var reduce = mm("(prefers-reduced-motion: reduce)");
   var el = function (tag, cls, html) { var e = d.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
-  var X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  var ic = w.kzIcon || function () { return d.createElement("span"); };
   var head = $(".art-head"), url = (head && head.getAttribute("data-canonical")) || location.href.split("#")[0];
   var title = ($("h1.title") || {}).textContent || d.title;
   var sid = art.getAttribute("data-story"), lang = de.lang;
@@ -102,8 +102,15 @@
     b.hidden = false;
     b.addEventListener("click", function () { share({ title: title, url: url }); });
   });
+  /* after copying, the link icon turns into a check for a moment (the toast says it too) */
+  function flash(b) {
+    var u = $("use", b);
+    if (!u || b.kzF) return;
+    u.setAttribute("href", "#i-check");
+    b.kzF = setTimeout(function () { u.setAttribute("href", "#i-link"); b.kzF = 0; }, 1600);
+  }
   $$("[data-cp]").forEach(function (b) {
-    b.addEventListener("click", function () { closePop(); copyText(url).then(function () { toast(L.linkCopied); }, function () {}); });
+    b.addEventListener("click", function () { closePop(); copyText(url).then(function () { toast(L.linkCopied); flash(b); }, function () {}); });
   });
   var more = $("[data-more]"); if (more) popover(more);
 
@@ -153,11 +160,11 @@
   }
   function hideChip() { if (chip) { chip.remove(); chip = null; } }
   if (mine && mine.p >= 5 && mine.p <= 95 && !location.hash && pct() < 5) {
-    chip = el("div", "resume-chip", '<button type="button" class="go"></button><button type="button" class="x">' + X_ICON + "</button>");
+    chip = el("div", "resume-chip", '<button type="button" class="go"></button><button type="button" class="x"></button>');
     chip.setAttribute("role", "status");
     var gb = $(".go", chip), x = $(".x", chip);
     gb.textContent = mine.ht ? L.cont + cut(mine.ht, 32) : L.contAny;
-    x.setAttribute("aria-label", L.dismiss);
+    x.setAttribute("aria-label", L.dismiss); x.title = L.dismiss; x.appendChild(ic("x", "i-s"));
     gb.addEventListener("click", function () {
       var r = prose.getBoundingClientRect(), vh = w.innerHeight;
       var y = w.scrollY + r.top + mine.p / 100 * (r.height - vh * 0.5) - vh * 0.5;
@@ -222,7 +229,7 @@
     hl = el("div", "hl-pop", '<button type="button"></button><button type="button"></button>');
     hl.setAttribute("role", "toolbar"); hl.setAttribute("aria-label", L.sel);
     var b = $$("button", hl);
-    b[0].textContent = L.quote; b[1].textContent = L.share;
+    [[b[0], "copy", L.quote], [b[1], "share", L.share]].forEach(function (q) { q[0].appendChild(ic(q[1], "i-s")); q[0].appendChild(d.createTextNode(q[2])); });
     b[0].addEventListener("click", function () { copyText("“" + q + "”\n" + link).then(function () { toast(L.quoteCopied); }, function () {}); hideHl(); });
     b[1].addEventListener("click", function () {
       if (canShare) { share({ text: "“" + q + "”", url: link }); hideHl(); return; }
@@ -282,9 +289,10 @@
       var rows = L.k.map(function (r) {
         return "<dt><kbd class=kbd>" + r[0] + "</kbd>" + (r[1] ? "<kbd class=kbd>" + r[1] + "</kbd>" : "") + "</dt><dd>" + r[2] + "</dd>";
       }).join("");
-      help.innerHTML = '<h2 id="kbd-help-h" tabindex="-1"></h2><button type="button" class="icon-btn x">' + X_ICON + "</button><dl>" + rows + '</dl><label><input type="checkbox"><span></span></label>';
+      help.innerHTML = '<h2 id="kbd-help-h" tabindex="-1"></h2><button type="button" class="icon-btn x"></button><dl>' + rows + '</dl><label><input type="checkbox"><span></span></label>';
       $("h2", help).textContent = L.keys;
-      $(".x", help).setAttribute("aria-label", L.dismiss);
+      var hx = $(".x", help);
+      hx.setAttribute("aria-label", L.dismiss); hx.title = L.dismiss; hx.appendChild(ic("x"));
       $("label span", help).textContent = L.off;
       var cb = $("input", help);
       cb.addEventListener("change", function () { put("kz-keys", cb.checked ? "off" : "on"); });
@@ -344,7 +352,7 @@
       a: function () { if (fsBtn) { fsBtn.scrollIntoView({ block: "nearest" }); fsBtn.click(); } },
       s: function () {
         if (canShare) share({ title: title, url: url });
-        else copyText(url).then(function () { toast(L.linkCopied); }, function () {});
+        else copyText(url).then(function () { toast(L.linkCopied); $$("[data-cp]").forEach(flash); }, function () {});
       },
       l: function () { go("a.twin-card"); },
       d: function () { var b = $("[data-theme-btn]"); if (b) b.click(); }

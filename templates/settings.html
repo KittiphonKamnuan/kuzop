@@ -5,6 +5,7 @@
 {%- set doc_desc = page.description -%}
 {%- set doc_robots = "noindex, follow" -%}
 {%- set extra_script = "js/account.js" -%}
+{%- set acct_icons = true -%}
 {%- set lt_th = "/settings/" -%}
 {%- set lt_en = "/en/settings/" -%}
 {%- set colors = [["clay", "อิฐ", "Clay"], ["ochre", "เหลืองดิน", "Ochre"], ["moss", "มอส", "Moss"], ["teal", "เขียวน้ำทะเล", "Teal"], ["indigo", "คราม", "Indigo"], ["plum", "ม่วงพลัม", "Plum"]] -%}
@@ -45,12 +46,12 @@
 <label class="check"><input type="checkbox" name="personalize" aria-describedby="ac-rec-hint"><span>{{ "แนะนำบทความจากสิ่งที่ฉันอ่าน" if th else "Recommend stories based on what I read" }}</span></label>
 <p class="hint" id="ac-rec-hint">{{ "เราเก็บว่าคุณอ่านบทความไหนและอ่านไปแค่ไหน ไว้กับบัญชีนี้เพื่อเลือกบทความให้คุณเท่านั้น เมื่อปิดแล้วบันทึก ประวัตินี้จะถูกลบ" if th else "We keep which stories you read, and how far, with this account, only to pick stories for you. Turning this off and saving deletes that history." }}</p>
 <div class="row"><button class="btn-ghost" type="button" data-clear-reads>{{ "ล้างประวัติการอ่าน" if th else "Clear reading history" }}</button><span class="msg" data-cleared role="status"></span></div>
-<div class="row"><button class="btn" type="submit">{{ "บันทึก" if th else "Save" }}</button><span class="msg" data-saved role="status"></span></div>
+<div class="row"><button class="btn" type="submit"><svg class="i i-s" aria-hidden="true"><use href="#i-check"/></svg>{{ "บันทึก" if th else "Save" }}</button><span class="msg" data-saved role="status"></span></div>
 </form>
 
 <section>
 <h2>{{ "การเข้าสู่ระบบ" if th else "Sessions" }}</h2>
-<div class="row"><button class="btn-ghost" type="button" data-logout>{{ "ออกจากระบบ" if th else "Sign out" }}</button><button class="btn-ghost" type="button" data-logout="all">{{ "ออกจากระบบทุกอุปกรณ์" if th else "Sign out everywhere" }}</button></div>
+<div class="row"><button class="btn-ghost" type="button" data-logout><svg class="i i-s" aria-hidden="true"><use href="#i-log-out"/></svg>{{ "ออกจากระบบ" if th else "Sign out" }}</button><button class="btn-ghost" type="button" data-logout="all"><svg class="i i-s" aria-hidden="true"><use href="#i-log-out"/></svg>{{ "ออกจากระบบทุกอุปกรณ์" if th else "Sign out everywhere" }}</button></div>
 <p class="err" data-logout-err role="alert"></p>
 </section>
 
@@ -61,7 +62,7 @@
 <label for="ac-del">{{ "อีเมลของบัญชีนี้" if th else "This account's email" }}</label>
 <input id="ac-del" type="email" name="email" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="ac-del-err">
 <p class="err" id="ac-del-err" role="alert"></p>
-<button class="btn-ghost" type="submit">{{ "ลบบัญชีถาวร" if th else "Delete account permanently" }}</button>
+<button class="btn-ghost" type="submit"><svg class="i i-s" aria-hidden="true"><use href="#i-trash-2"/></svg>{{ "ลบบัญชีถาวร" if th else "Delete account permanently" }}</button>
 </form>
 </details>
 </div>

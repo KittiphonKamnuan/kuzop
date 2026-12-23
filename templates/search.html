@@ -21,7 +21,7 @@
 <form action="" method="get" role="search">
 <label class="sr-only" for="q0">{{ trans(key="search_ph", lang=lang) }}</label>
 <input id="q0" type="search" name="q" placeholder="{{ trans(key="search_ph", lang=lang) }}">
-<button class="btn" type="submit">{{ trans(key="search", lang=lang) }}</button>
+<button class="btn" type="submit"><svg class="i i-s" aria-hidden="true"><use href="#i-search"/></svg>{{ trans(key="search", lang=lang) }}</button>
 </form>
 <noscript><p class="srch-note">{{ trans(key="search_nojs", lang=lang) }}. <a href="{{ "/" if lang == config.default_language else "/" ~ lang ~ "/" }}posts/">{{ trans(key="archive", lang=lang) }}</a></p></noscript>
 </div>

@@ -27,7 +27,7 @@
     var box = d.createElement("div");
     box.className = "srch";
     box.innerHTML =
-      '<div class="srch-row"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>' +
+      '<div class="srch-row"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>' +
       '<input type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="search">' +
       (opts.modal ? '<button type="button" class="srch-close"></button>' : "") + "</div>" +
       '<div class="srch-out"><ul class="srch-list" role="listbox"></ul><div class="srch-note"></div><p class="sr-only" role="status" aria-live="polite"></p></div>';
@@ -39,7 +39,8 @@
     list.id = "srch-list-" + n;
     input.setAttribute("aria-controls", list.id);
     if (closeBtn) {
-      closeBtn.textContent = w.matchMedia("(min-width: 728px)").matches ? "Esc" : L.close;
+      closeBtn.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>';
+      closeBtn.title = L.close + (w.matchMedia("(min-width: 728px)").matches ? " (Esc)" : "");
       closeBtn.setAttribute("aria-label", L.close);
       closeBtn.addEventListener("click", function () { host.close && host.close(); });
     }
