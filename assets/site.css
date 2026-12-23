@@ -215,7 +215,7 @@ font:600 12px/1 var(--font-sans);padding:5px 8px;opacity:0;pointer-events:none}
 @media (min-width:1232px){
 .toc{display:none}
 .art-body{display:grid;grid-template-columns:1fr var(--measure) 1fr;column-gap:32px;padding:0 var(--gutter)}
-.art-body>.prose{grid-column:2;padding:0;max-width:none}
+.art-body>.prose{grid-column:2;width:100%;padding:0;max-width:none}
 .toc-rail{display:block;grid-column:1;grid-row:1;justify-self:end;width:240px;position:sticky;top:32px;align-self:start;margin-top:40px;
 max-height:calc(100vh - 64px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;font-family:var(--font-sans)}
 .toc-rail .lbl{font:600 12px/1 var(--font-sans);color:var(--c-text-muted);margin:0 0 12px;letter-spacing:.08em}
