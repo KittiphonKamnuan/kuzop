@@ -3,17 +3,17 @@ title = "Node.js อุด 17 ช่องโหว่ในรอบเดี�
 description = "เช็กว่า service ไหนเสี่ยง ควรอัปเดตอะไรก่อน และ Node 20 กับ 25 ควรย้ายไปไหน"
 date = 2026-12-22T16:41:23Z
 updated = 2026-12-22T16:41:23Z
-slug = "node-js-17-respondwithfd"
+slug = "node-js-just-fixed-17-vulnerabilities-not-using-respondwithfd-doesnt-clear-you"
 
 [taxonomies]
-tags = []
+tags = ["nodejs", "cybersecurity", "vulnerability", "web-development", "software-development"]
 
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/node-js-%E0%B8%AD%E0%B8%B8%E0%B8%94-17-%E0%B8%8A%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B9%82%E0%B8%AB%E0%B8%A7%E0%B9%88%E0%B9%83%E0%B8%99%E0%B8%A3%E0%B8%AD%E0%B8%9A%E0%B9%80%E0%B8%94%E0%B8%B5%E0%B8%A2%E0%B8%A7-%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B9%84%E0%B8%94%E0%B9%89%E0%B9%83%E0%B8%8A%E0%B9%89-respondwithfd-%E0%B8%81%E0%B9%87%E0%B8%A2%E0%B8%B1%E0%B8%87%E0%B8%95%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B8%AD%E0%B8%B1%E0%B8%9B%E0%B9%80%E0%B8%94%E0%B8%95-eafa5cfd63e9"
 post_id = "eafa5cfd63e9"
-story_id = "eafa5cfd63e9"
-twin_slug = ""
-twin_post_id = ""
+story_id = "e6e7cd561240"
+twin_slug = "node-js-just-fixed-17-vulnerabilities-not-using-respondwithfd-doesnt-clear-you"
+twin_post_id = "e6e7cd561240"
 reading_minutes = 13
 word_count = 3737
 cover = "img/1_DjKvTqppUHzeE_E6jz1VGQ.png"
