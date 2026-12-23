@@ -5,6 +5,7 @@
 {%- set doc_desc = page.description -%}
 {%- set doc_robots = "noindex, follow" -%}
 {%- set extra_script = "js/account.js" -%}
+{%- set acct_icons = true -%}
 {%- set lt_th = "/login/" -%}
 {%- set lt_en = "/en/login/" -%}
 {% include "partials/head.html" %}
@@ -19,14 +20,14 @@
 <label for="ac-email">{{ "อีเมล" if th else "Email" }}</label>
 <input id="ac-email" type="email" name="email" required maxlength="254" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" aria-describedby="ac-email-err">
 <p class="err" id="ac-email-err" role="alert"></p>
-<button class="btn" type="submit">{{ "ส่งรหัส" if th else "Send code" }}</button>
+<button class="btn" type="submit"><svg class="i i-s" aria-hidden="true"><use href="#i-mail"/></svg>{{ "ส่งรหัส" if th else "Send code" }}</button>
 </form>
 <form data-step="code" novalidate hidden>
 <p class="hint">{{ "ส่งรหัสไปที่" if th else "We sent a code to" }} <strong data-sent-to></strong> {{ "แล้ว รหัสใช้ได้ 10 นาที ถ้าไม่พบ ให้ดูในโฟลเดอร์สแปม" if th else ". It works for 10 minutes. If you cannot find it, check your spam folder." }}</p>
 <label for="ac-code">{{ "รหัส 6 หลัก" if th else "6-digit code" }}</label>
 <input id="ac-code" class="code" type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-describedby="ac-code-err">
 <p class="err" id="ac-code-err" role="alert"></p>
-<button class="btn" type="submit">{{ "เข้าสู่ระบบ" if th else "Sign in" }}</button>
+<button class="btn" type="submit"><svg class="i i-s" aria-hidden="true"><use href="#i-log-in"/></svg>{{ "เข้าสู่ระบบ" if th else "Sign in" }}</button>
 <p class="alt"><button type="button" class="link" data-resend></button><button type="button" class="link" data-back>{{ "เปลี่ยนอีเมล" if th else "Use another email" }}</button></p>
 </form>
 <p class="fine">{{ "เราใช้อีเมลของคุณสำหรับเข้าสู่ระบบ และส่งบทความใหม่เฉพาะเมื่อคุณเลือกรับ เมื่อเข้าสู่ระบบ เราเก็บประวัติการอ่านไว้กับบัญชีเพื่อแนะนำบทความ ปิดได้ในหน้าตั้งค่า เราใช้คุกกี้หนึ่งตัวเพื่อจำว่าคุณเข้าสู่ระบบอยู่ ลบบัญชีได้ทุกเมื่อในหน้าตั้งค่า" if th else "We use your email for signing in, and for new stories only if you turn that on. While you are signed in, your reading history is kept with your account to recommend stories; you can turn this off in settings. We use one cookie to remember that you are signed in. You can delete your account any time in settings." }}</p>
