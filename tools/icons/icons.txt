@@ -1,5 +1,7 @@
 # Icons used by the site: <lucide name> <group>. Groups: core (every page), article (article pages),
 # account (login and settings), comments (article pages when giscus is configured).
+# Not listed here, drawn in tools/icons/sprite.py: brand-x, brand-facebook, brand-line (article group) and clap (core; Lucide only has
+# thumbs-up, which reads as "like").
 # Regenerate templates/partials/icons.html with tools/icons/sprite.py (see design/DESIGN.md section 18).
 search core
 sun core
@@ -9,7 +11,6 @@ user core
 clock core
 eye core
 x core
-thumbs-up core
 arrow-left core
 arrow-right core
 mail core

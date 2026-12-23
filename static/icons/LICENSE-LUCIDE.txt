@@ -3,7 +3,7 @@ Source: lucide-static@1.96.0 (https://www.npmjs.com/package/lucide-static), icon
 Tarball: https://registry.npmjs.org/lucide-static/-/lucide-static-1.96.0.tgz
 npm integrity: sha512-xjj8LLed8VFbH0iG45D7SCUkA/kZbGWP0vCwsufIeZE2TaGMJ4b8yKMY6dguauvTaNpliK1ofjAfiIuHY0USzQ==
 Downloaded as data and checked against the registry integrity; no install scripts were run.
-Used icons: see tools/icons/icons.txt. The X, Facebook and LINE marks are simple outlines drawn for this site (not Lucide).
+Used icons: see tools/icons/icons.txt. The X, Facebook and LINE marks and the clapping hands (clap) are simple outlines drawn for this site (not Lucide).
 Regenerate the sprite with tools/icons/sprite.py. The licence text below is copied unchanged from the package (LICENSE).
 
 ISC License

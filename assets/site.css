@@ -199,7 +199,7 @@ font:600 16px/1 var(--font-sans);color:var(--c-text);overflow:hidden;text-decora
 font:600 14px/1 var(--font-sans);position:relative;border-radius:4px}
 .clap:hover{color:var(--c-accent)}
 /* the text slot is as wide as the longest state (pressed label + count), so the button never changes width */
-.clap-t{display:inline-grid;white-space:pre;font-variant-numeric:tabular-nums}
+.clap-t{display:inline-grid;justify-items:start;text-align:start;white-space:pre;font-variant-numeric:tabular-nums}
 .clap-t::after{content:attr(data-w);height:0;overflow:hidden;visibility:hidden}
 .clap.mine{color:var(--c-accent)}
 .clap.mine .i{fill:var(--c-selection);stroke-width:var(--icon-sw-bold)}

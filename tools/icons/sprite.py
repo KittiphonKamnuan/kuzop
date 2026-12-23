@@ -4,18 +4,21 @@
 Usage: python3 -I tools/icons/sprite.py <dir containing the lucide-static icons/*.svg> [out.html]
 
 The release (name, version, npm integrity) is recorded in static/icons/LICENSE-LUCIDE.txt.
-Brand marks (X, Facebook, LINE) are not part of Lucide; they are drawn here in the same 24 px grid.
+Brand marks (X, Facebook, LINE) and the clap (clapping hands; Lucide has only thumbs-up, which means "like") are not
+part of Lucide; they are drawn here in the same 24 px grid, for round caps and the shared stroke width.
 Colors, stroke width and caps come from CSS (.i in assets/site.css), never from the symbols.
 """
 import re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent
+CLAP = '<path d="M8 12 5 9a1.5 1.5 0 0 1 2.2-2.2L12 11.6"/><path d="M10 9 8 7a1.5 1.5 0 0 1 2.2-2.2l6 6c2.6 2.6 2.4 6.2 0 8.6s-6.2 2.6-8.6 0L4 13.2a1.5 1.5 0 0 1 2.2-2.2L9 13.8"/><path d="M15 2.5v2M18.5 3.5l-1.2 1.6M20.5 6.5l-1.8.6"/>'
 BRANDS = {
     "brand-x": '<path d="M4.5 4.5h4l11 15h-4z"/><path d="M19 4.5l-5.8 6.3M10.8 13.2 5 19.5"/>',
     "brand-facebook": '<path d="M14 21v-7.5h3l.5-3.5H14V8c0-1 .4-1.8 1.8-1.8H18V3.2a22 22 0 0 0-2.7-.2C12.6 3 11 4.6 11 7.5V10H8v3.5h3V21"/>',
     "brand-line": '<path d="M12 4C7 4 3 7.1 3 11c0 3.5 3.2 6.4 7.5 6.9l-.5 2.6 3.7-2.7C17.8 17.4 21 14.5 21 11c0-3.9-4-7-9-7z"/>',
 }
 BRAND_GROUP = "article"
+SITE_CORE = {"clap": CLAP}
 
 def inner(svg: str) -> str:
     body = svg[svg.index(">", svg.index("<svg")) + 1 : svg.rindex("</svg>")]
@@ -39,6 +42,8 @@ def main():
         groups.setdefault(group, []).append((name, inner(f.read_text())))
     for name, body in BRANDS.items():
         groups.setdefault(BRAND_GROUP, []).append((name, body))
+    for name, body in SITE_CORE.items():
+        groups.setdefault("core", []).append((name, body))
     sym = lambda items: "".join(f'<symbol id="i-{n}" viewBox="0 0 24 24">{b}</symbol>' for n, b in items)
     cond = {
         "article": "article_tools",

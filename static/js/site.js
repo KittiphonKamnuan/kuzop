@@ -339,7 +339,7 @@
             a.href = s.url[lang]; a.textContent = (s.title && s.title[lang]) || s.id;
             m2.className = "meta";
             if (k.views > 0) { var v1 = d.createElement("span"); v1.className = "mi"; v1.appendChild(ic("eye", "i-s")); v1.appendChild(d.createTextNode(L.views(fmt(k.views), +k.views))); m2.appendChild(v1); }
-            if (k.claps > 0) { var c1 = d.createElement("span"); c1.className = "mi"; c1.appendChild(ic("thumbs-up", "i-s")); c1.appendChild(d.createTextNode(L.claps(fmt(k.claps), +k.claps))); if (k.views > 0) m2.appendChild(d.createTextNode(" \u00b7 ")); m2.appendChild(c1); }
+            if (k.claps > 0) { var c1 = d.createElement("span"); c1.className = "mi"; c1.appendChild(ic("clap", "i-s")); c1.appendChild(d.createTextNode(L.claps(fmt(k.claps), +k.claps))); if (k.views > 0) m2.appendChild(d.createTextNode(" \u00b7 ")); m2.appendChild(c1); }
             li.appendChild(a); li.appendChild(m2);
             if (s.thumb && s.thumb.length) {
               var im = d.createElement("img");
