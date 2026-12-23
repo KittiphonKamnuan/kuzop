@@ -17,7 +17,7 @@
 <div>
 <{{ heading }}><a href="{{ p.path }}"{% if plang %} hreflang="{{ plang }}"{% endif %}>{{ p.extra.headline or p.title }}</a></{{ heading }}>
 {%- if p.description %}<p class="deck">{{ p.description }}</p>{% endif %}
-<p class="meta"{% if plang %} lang="{{ lang }}"{% endif %}><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={offset} />}}</time>{% if p.extra.reading_minutes %} · {{ rta }}{{ p.extra.reading_minutes }}{{ rtb }}{% endif %}<span class="stat" data-stat hidden></span></p>
+<p class="meta"{% if plang %} lang="{{ lang }}"{% endif %}><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={offset} />}}</time>{% if p.extra.reading_minutes %} · <span class="mi"><svg class="i i-s" aria-hidden="true"><use href="#i-clock"/></svg>{{ rta }}{{ p.extra.reading_minutes }}{{ rtb }}</span>{% endif %}<span class="stat" data-stat hidden></span></p>
 </div>
 {%- if cover -%}
 {%- set src = p.colocated_path ~ cover -%}
@@ -57,7 +57,7 @@
 {%- if tag %}<a class="label" href="{{ get_taxonomy_url(kind="tags", term=tag, lang=(plang or lang)) | replace(from=base, to="") }}"{% if plang %} lang="{{ lang }}"{% endif %}>{{ names?[tag] or (tag | replace(from="-", to=" ") | title) }}</a>{% endif %}
 <h2 class="fc-t"><a href="{{ p.path }}"{% if plang %} hreflang="{{ plang }}"{% endif %}>{{ p.extra.headline or p.title }}</a></h2>
 {%- if p.description and k != "side" %}<p class="fc-d">{{ p.description }}</p>{% endif %}
-<p class="meta"{% if plang %} lang="{{ lang }}"{% endif %}><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={offset} />}}</time>{% if p.extra.reading_minutes %} · {{ rta }}{{ p.extra.reading_minutes }}{{ rtb }}{% endif %}<span class="stat" data-stat hidden></span></p>
+<p class="meta"{% if plang %} lang="{{ lang }}"{% endif %}><time datetime="{{ p.date }}">{{<fdate d={p.date} lang={lang} months={months} offset={offset} />}}</time>{% if p.extra.reading_minutes %} · <span class="mi"><svg class="i i-s" aria-hidden="true"><use href="#i-clock"/></svg>{{ rta }}{{ p.extra.reading_minutes }}{{ rtb }}</span>{% endif %}<span class="stat" data-stat hidden></span></p>
 </div>
 </article>
 {%- endcomponent feedcard -%}

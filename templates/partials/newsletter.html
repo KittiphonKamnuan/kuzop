@@ -4,7 +4,7 @@
 <form data-nl-form data-ok="{{ trans(key="nl_ok", lang=lang) }}" data-err="{{ trans(key="nl_err", lang=lang) }}" data-lang="{{ lang }}" action="{{ config.extra.api_base }}/newsletter/subscribe" method="post">
 <label class="sr-only" for="nl-email">{{ trans(key="nl_email", lang=lang) }}</label>
 <input id="nl-email" type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-<button class="btn" type="submit">{{ trans(key="nl_submit", lang=lang) }}</button>
+<button class="btn" type="submit"><svg class="i i-s" aria-hidden="true"><use href="#i-mail"/></svg>{{ trans(key="nl_submit", lang=lang) }}</button>
 </form>
 <p class="msg" role="status" aria-live="polite"></p>
 </section>

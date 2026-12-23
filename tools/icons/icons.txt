@@ -1,0 +1,27 @@
+# Icons used by the site: <lucide name> <group>. Groups: core (every page), article (article pages),
+# account (login and settings), comments (article pages when giscus is configured).
+# Regenerate templates/partials/icons.html with tools/icons/sprite.py (see design/DESIGN.md section 18).
+search core
+sun core
+moon core
+sun-moon core
+user core
+clock core
+eye core
+x core
+thumbs-up core
+arrow-left core
+arrow-right core
+mail core
+check core
+link article
+share article
+ellipsis article
+calendar article
+list article
+languages article
+copy article
+log-in account
+log-out account
+trash-2 account
+message-circle comments

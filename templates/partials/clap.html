@@ -1,0 +1,7 @@
+{#- Clap button (top bar and article end). Needs the API, so it is only rendered when it can work.
+    data-hold keeps its space (visibility) until site.js has the numbers; data-w is the longest text (pressed label and a four
+    character count) so the button never changes width when its label or count changes. Behaviour: static/js/site.js (setupClaps). -#}
+{%- set th = lang == "th" -%}
+{%- set l_on = "ปรบมือแล้ว" if th else "Clapped" -%}
+{%- set cap = config.extra.claps_cap -%}
+<button class="clap" type="button" data-clap data-hold aria-pressed="false" data-l-off="{{ trans(key="clap", lang=lang) }}" data-l-on="{{ l_on }}" title="{{ "กดซ้ำเพื่อปรบมือได้สูงสุด " ~ cap ~ " ครั้ง" if th else "Press again to clap more, up to " ~ cap ~ " times" }}"><svg class="i" aria-hidden="true"><use href="#i-thumbs-up"/></svg><span class="clap-t" data-w="{{ l_on }} 8888"><span><span data-clap-label>{{ trans(key="clap", lang=lang) }}</span> <span data-clap-count></span></span></span><span class="burst" aria-hidden="true"></span></button>

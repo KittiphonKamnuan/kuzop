@@ -168,13 +168,12 @@
 <a class="avatar" href="{{ home }}" tabindex="-1" aria-hidden="true">{% if config.extra.author_photo %}<img src="{{ config.extra.author_photo }}" alt="" width="44" height="44">{% else %}{{ config.extra.author_initials }}{% endif %}</a>
 <div>
 <a class="name" href="{{ home }}" rel="author">{{ config.extra.author }}</a>
-<p class="meta">{% if ex.reading_minutes %}{{ rta }}{{ ex.reading_minutes }}{{ rtb }} · {% endif %}<time datetime="{{ page.date }}" data-pagefind-sort="date">{{<fdate d={page.date} lang={lang} months={months} offset={off} />}}</time></p>
+<p class="meta{% if config.extra.api_enabled %} m2{% endif %}">{% if ex.reading_minutes %}<span class="mi"><svg class="i i-s" aria-hidden="true"><use href="#i-clock"/></svg>{{ rta }}{{ ex.reading_minutes }}{{ rtb }}</span> · {% endif %}<span class="mi"><svg class="i i-s" aria-hidden="true"><use href="#i-calendar"/></svg><time datetime="{{ page.date }}" data-pagefind-sort="date">{{<fdate d={page.date} lang={lang} months={months} offset={off} />}}</time></span>{% if config.extra.api_enabled %}<span class="views" data-views data-hold><span class="sep"> · </span><span class="mi"><svg class="i i-s" aria-hidden="true"><use href="#i-eye"/></svg><span data-vt>&nbsp;</span></span></span>{% endif %}</p>
 </div>
 </div>
 <div class="actions" data-pagefind-ignore>
 <div class="grp">
-<button class="clap" type="button" data-clap hidden aria-label="{{ trans(key="clap", lang=lang) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11.5 5 9a1.4 1.4 0 0 1 2-2l4.5 4.5M9.5 9.5 7 7a1.4 1.4 0 0 1 2-2l5 5M11.5 7.5 10.5 6.5a1.4 1.4 0 0 1 2-2l5.2 5.2c2.6 2.6 2.4 6.2 0 8.6s-6.2 2.6-8.6 0L4 13.2a1.4 1.4 0 0 1 2-2l3 3"/><path d="M15 2.5v2M18.5 3.5l-1.2 1.6M20.5 6.5l-1.8.6"/></svg><span data-clap-count></span><span class="burst" aria-hidden="true"></span></button>
-<span class="views" data-views hidden></span>
+{% if config.extra.api_enabled %}{% include "partials/clap.html" %}{% endif %}
 </div>
 <div class="grp">
 {% set at = "actions" %}{% include "partials/article-tools.html" %}
@@ -187,7 +186,7 @@
 {%- set heads = ex.headings | default(value=[]) -%}
 {%- if heads | length > 1 %}
 <details class="toc" data-pagefind-ignore>
-<summary>{{ trans(key="toc", lang=lang) }} ({{ heads | length }})</summary>
+<summary><span class="ih"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>{{ trans(key="toc", lang=lang) }} ({{ heads | length }})</span></summary>
 <nav aria-label="{{ trans(key="toc", lang=lang) }}">
 <ol>{% for h in heads %}<li class="l{{ h.level }}"><a href="#{{ h.id }}">{{ h.text }}</a></li>{% endfor %}</ol>
 </nav>
@@ -197,7 +196,7 @@
 <div class="art-body">
 {%- if heads | length > 1 %}
 <aside class="toc-rail" data-pagefind-ignore>
-<p class="lbl">{{ trans(key="toc", lang=lang) }}</p>
+<p class="lbl ih"><svg class="i i-s" aria-hidden="true"><use href="#i-list"/></svg>{{ trans(key="toc", lang=lang) }}</p>
 <nav aria-label="{{ trans(key="toc", lang=lang) }} (sidebar)">
 <ol>{% for h in heads %}<li class="l{{ h.level }}"><a href="#{{ h.id }}">{{ h.text }}</a></li>{% endfor %}</ol>
 </nav>
@@ -220,9 +219,9 @@
 
 <footer class="art-end wrap" data-pagefind-ignore>
 <div class="end-row">
-<div class="end-claps" data-clap-end hidden>
-<button class="clap" type="button" data-clap aria-label="{{ trans(key="clap", lang=lang) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11.5 5 9a1.4 1.4 0 0 1 2-2l4.5 4.5M9.5 9.5 7 7a1.4 1.4 0 0 1 2-2l5 5M11.5 7.5 10.5 6.5a1.4 1.4 0 0 1 2-2l5.2 5.2c2.6 2.6 2.4 6.2 0 8.6s-6.2 2.6-8.6 0L4 13.2a1.4 1.4 0 0 1 2-2l3 3"/><path d="M15 2.5v2M18.5 3.5l-1.2 1.6M20.5 6.5l-1.8.6"/></svg><span data-clap-count></span><span class="burst" aria-hidden="true"></span></button>
-</div>
+{% if config.extra.api_enabled %}<div class="end-claps" data-clap-end data-hold>
+{% include "partials/clap.html" %}
+</div>{% endif %}
 {% set at = "end" %}{% include "partials/article-tools.html" %}
 </div>
 
@@ -254,7 +253,7 @@
 </ul>
 {%- endif %}
 {%- if twin %}
-<a class="twin-card" href="{{ twin.permalink | replace(from=config.base_url, to="") }}" hreflang="{{ twin.lang }}" lang="{{ twin.lang }}"><small>{{ trans(key="twin_card", lang=twin.lang) }}</small><span>{{ twin_title }}</span></a>
+<a class="twin-card" href="{{ twin.permalink | replace(from=config.base_url, to="") }}" hreflang="{{ twin.lang }}" lang="{{ twin.lang }}"><small class="ih"><svg class="i i-s" aria-hidden="true"><use href="#i-languages"/></svg>{{ trans(key="twin_card", lang=twin.lang) }}</small><span>{{ twin_title }}</span></a>
 {%- endif %}
 {% include "partials/newsletter.html" %}
 {%- if ex.medium_url %}
@@ -265,8 +264,8 @@
 <nav class="box" aria-labelledby="pn-h">
 <h2 id="pn-h" class="sr-only">{{ trans(key="prev", lang=lang) }} / {{ trans(key="next", lang=lang) }}</h2>
 <div class="prevnext">
-{%- if page.higher %}<a href="{{ page.higher.path }}" rel="prev"><small>{{ trans(key="prev", lang=lang) }}</small><span>{{ page.higher.extra.headline or page.higher.title }}</span></a>{% else %}<span></span>{% endif %}
-{%- if page.lower %}<a class="nx" href="{{ page.lower.path }}" rel="next"><small>{{ trans(key="next", lang=lang) }}</small><span>{{ page.lower.extra.headline or page.lower.title }}</span></a>{% endif %}
+{%- if page.higher %}<a href="{{ page.higher.path }}" rel="prev"><small class="ih"><svg class="i i-s" aria-hidden="true"><use href="#i-arrow-left"/></svg>{{ trans(key="prev", lang=lang) }}</small><span>{{ page.higher.extra.headline or page.higher.title }}</span></a>{% else %}<span></span>{% endif %}
+{%- if page.lower %}<a class="nx" href="{{ page.lower.path }}" rel="next"><small class="ih">{{ trans(key="next", lang=lang) }}<svg class="i i-s" aria-hidden="true"><use href="#i-arrow-right"/></svg></small><span>{{ page.lower.extra.headline or page.lower.title }}</span></a>{% endif %}
 </div>
 </nav>
 {%- endif %}
@@ -274,9 +273,9 @@
 {%- set gc = config.extra.giscus -%}
 {%- if gc.repo and gc.repo_id and gc.category and gc.category_id %}
 <section class="comments box" aria-labelledby="cm-h">
-<h2 id="cm-h">{{ trans(key="comments", lang=lang) }}</h2>
+<h2 class="ih" id="cm-h"><svg class="i i-s" aria-hidden="true"><use href="#i-message-circle"/></svg>{{ trans(key="comments", lang=lang) }}</h2>
 <p>{{ trans(key="comments_note", lang=lang) }}</p>
-<button class="btn-ghost" type="button" data-giscus data-repo="{{ gc.repo }}" data-repo-id="{{ gc.repo_id }}" data-category="{{ gc.category }}" data-category-id="{{ gc.category_id }}" data-mapping="{{ gc.mapping }}" data-reactions="{{ gc.reactions_enabled }}" data-theme="{{ gc.theme }}" data-lang="{{ lang }}">{{ trans(key="comments_load", lang=lang) }}</button>
+<button class="btn-ghost" type="button" data-giscus data-repo="{{ gc.repo }}" data-repo-id="{{ gc.repo_id }}" data-category="{{ gc.category }}" data-category-id="{{ gc.category_id }}" data-mapping="{{ gc.mapping }}" data-reactions="{{ gc.reactions_enabled }}" data-theme="{{ gc.theme }}" data-lang="{{ lang }}"><svg class="i i-s" aria-hidden="true"><use href="#i-message-circle"/></svg>{{ trans(key="comments_load", lang=lang) }}</button>
 <div class="giscus"></div>
 </section>
 {%- endif %}

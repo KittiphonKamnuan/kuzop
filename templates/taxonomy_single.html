@@ -42,9 +42,9 @@
 </ul>
 {%- if paginator.number_pagers > 1 %}
 <nav class="pager" aria-label="{{ trans(key="pagination", lang=lang) }}">
-{% if paginator.previous %}<a href="{{ paginator.previous | replace(from=config.base_url, to="") }}" rel="prev">&larr; {{ trans(key="newer", lang=lang) }}</a>{% else %}<span></span>{% endif %}
+{% if paginator.previous %}<a href="{{ paginator.previous | replace(from=config.base_url, to="") }}" rel="prev"><svg class="i i-s" aria-hidden="true"><use href="#i-arrow-left"/></svg>{{ trans(key="newer", lang=lang) }}</a>{% else %}<span></span>{% endif %}
 <span class="cur">{{ pg }} / {{ paginator.number_pagers }}</span>
-{% if paginator.next %}<a href="{{ paginator.next | replace(from=config.base_url, to="") }}" rel="next">{{ trans(key="older", lang=lang) }} &rarr;</a>{% else %}<span></span>{% endif %}
+{% if paginator.next %}<a href="{{ paginator.next | replace(from=config.base_url, to="") }}" rel="next">{{ trans(key="older", lang=lang) }}<svg class="i i-s" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>{% else %}<span></span>{% endif %}
 </nav>
 {%- endif %}
 </div>
