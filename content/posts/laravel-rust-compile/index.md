@@ -6,14 +6,14 @@ updated = 2026-12-22T16:46:56Z
 slug = "laravel-rust-compile"
 
 [taxonomies]
-tags = []
+tags = ["rust", "php", "web-development", "framework", "software-development"]
 
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/laravel-rust-%E0%B9%80%E0%B8%9B%E0%B8%B4%E0%B8%94%E0%B9%80%E0%B8%9A%E0%B8%95%E0%B9%89%E0%B8%B2%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7-%E0%B9%80%E0%B8%8A%E0%B9%87%E0%B8%81%E0%B8%95%E0%B8%AD%E0%B8%99-compile-%E0%B8%88%E0%B8%A3%E0%B8%B4%E0%B8%87%E0%B9%81%E0%B8%84%E0%B9%88%E0%B9%84%E0%B8%AB%E0%B8%99-%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%84%E0%B8%A7%E0%B8%A3%E0%B8%A3%E0%B8%B5%E0%B8%9A%E0%B8%A5%E0%B8%AD%E0%B8%87%E0%B8%AB%E0%B8%A3%E0%B8%B7%E0%B8%AD%E0%B8%A2%E0%B8%B1%E0%B8%87-b27c9d74f333"
 post_id = "b27c9d74f333"
 story_id = "b27c9d74f333"
-twin_slug = ""
-twin_post_id = ""
+twin_slug = "laravel-rust-compile"
+twin_post_id = "translation"
 reading_minutes = 14
 word_count = 4050
 cover = "img/1_JzsmxVgBbgyYrQJFfMPRJA.png"

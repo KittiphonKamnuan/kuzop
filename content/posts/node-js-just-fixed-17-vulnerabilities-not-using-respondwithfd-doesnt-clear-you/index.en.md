@@ -6,14 +6,14 @@ updated = 2026-12-22T16:41:53Z
 slug = "node-js-just-fixed-17-vulnerabilities-not-using-respondwithfd-doesnt-clear-you"
 
 [taxonomies]
-tags = []
+tags = ["nodejs", "cybersecurity", "vulnerability", "web-development", "software-development"]
 
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/node-js-just-fixed-17-vulnerabilities-not-using-respondwithfd-doesnt-clear-you-e6e7cd561240"
 post_id = "e6e7cd561240"
 story_id = "e6e7cd561240"
-twin_slug = ""
-twin_post_id = ""
+twin_slug = "node-js-just-fixed-17-vulnerabilities-not-using-respondwithfd-doesnt-clear-you"
+twin_post_id = "eafa5cfd63e9"
 reading_minutes = 13
 word_count = 3197
 cover = "img/1_DjKvTqppUHzeE_E6jz1VGQ.png"
