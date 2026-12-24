@@ -1,9 +1,11 @@
 //! Reader accounts: passwordless sign-in (emailed 6-digit code), cookie sessions, profile.
 
-use std::time::Duration;
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
-use axum::extract::State;
-use axum::extract::rejection::JsonRejection;
+use axum::extract::rejection::{JsonRejection, QueryRejection};
+use axum::extract::{Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -15,7 +17,7 @@ use sqlx::PgPool;
 use crate::AppState;
 use crate::crypto;
 use crate::mailer::{self, SendOutcome};
-use crate::ratelimit::Policy;
+use crate::ratelimit::{MailKind, Policy};
 use crate::recommend;
 use crate::routes::{
     ApiError, ApiResult, body_error, normalize_email, rate_keys, require_same_origin,
@@ -23,16 +25,20 @@ use crate::routes::{
 use crate::visitor::Visitor;
 
 pub const CODE_TTL_MIN: i32 = 10;
+/// Wrong tries per code. The network that asked for the code has its own, which nobody else can
+/// use up; all other networks together have as many again, and each of them fewer.
+/// So at most 10 tries in 1,000,000 per code, and 100 per address and day.
 pub const MAX_CODE_ATTEMPTS: i32 = 5;
+const MAX_CODE_ATTEMPTS_OTHER_NETWORK: i32 = 3;
 /// Minimum gap between two codes to one address.
 pub const CODE_COOLDOWN_SECS: i32 = 60;
 /// Codes per address per 24 h: bounds both mail-bombing and guessing across codes.
 pub const MAX_CODES_PER_DAY: i32 = 10;
+/// Of those, codes requested from one network, so it cannot use up the address's allowance.
+pub const MAX_CODES_PER_NETWORK: u32 = 5;
 pub const SESSION_DAYS: i32 = 60;
 pub const MAX_NAME_CHARS: usize = 50;
 pub const AVATAR_COLORS: [&str; 6] = ["clay", "ochre", "moss", "teal", "indigo", "plum"];
-/// Below the request timeout, so a slow provider still gets a proper error response.
-const SEND_TIMEOUT: Duration = Duration::from_secs(8);
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -95,8 +101,7 @@ fn session_token(st: &AppState, headers: &HeaderMap) -> Option<String> {
 // ---- helpers ----
 
 fn allow(st: &AppState, policy: &Policy, v: &Visitor) -> ApiResult<()> {
-    let (vk, ik) = rate_keys(st, v);
-    if policy.allow(&vk, &ik) {
+    if policy.allow(&rate_keys(st, v)) {
         Ok(())
     } else {
         Err(ApiError::TooManyRequests)
@@ -130,6 +135,58 @@ fn clean_name(raw: &str) -> Result<Option<String>, ()> {
         return Err(());
     }
     Ok(Some(name.to_string()))
+}
+
+/// Who asked for each live code and who tried it. In memory: after a restart nobody counts as the
+/// one who asked, which only makes the limit stricter. The total is kept in the database.
+#[derive(Default)]
+pub struct LoginGuesses(Mutex<HashMap<[u8; 32], CodeGuesses>>);
+
+struct CodeGuesses {
+    since: Instant,
+    asked_by: Option<[u8; 32]>,
+    wrong: HashMap<[u8; 32], i32>,
+}
+
+impl LoginGuesses {
+    fn entry<T>(&self, code_hash: &[u8; 32], f: impl FnOnce(&mut CodeGuesses) -> T) -> T {
+        let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        f(map.entry(*code_hash).or_insert_with(|| CodeGuesses {
+            since: Instant::now(),
+            asked_by: None,
+            wrong: HashMap::new(),
+        }))
+    }
+
+    fn asked(&self, code_hash: &[u8; 32], network: &[u8; 32]) {
+        self.entry(code_hash, |g| {
+            g.since = Instant::now();
+            g.asked_by = Some(*network);
+            g.wrong.clear();
+        });
+    }
+
+    /// Whether `network` may try the code, which has seen `total` wrong tries so far.
+    fn may_try(&self, code_hash: &[u8; 32], network: &[u8; 32], total: i32) -> bool {
+        self.entry(code_hash, |g| {
+            let wrong = |n: &[u8; 32]| g.wrong.get(n).copied().unwrap_or(0);
+            if g.asked_by.as_ref() == Some(network) {
+                return wrong(network) < MAX_CODE_ATTEMPTS && total < 2 * MAX_CODE_ATTEMPTS;
+            }
+            let others = total - g.asked_by.as_ref().map_or(0, wrong);
+            wrong(network) < MAX_CODE_ATTEMPTS_OTHER_NETWORK && others < MAX_CODE_ATTEMPTS
+        })
+    }
+
+    fn failed(&self, code_hash: &[u8; 32], network: &[u8; 32]) {
+        self.entry(code_hash, |g| *g.wrong.entry(*network).or_insert(0) += 1);
+    }
+
+    pub fn sweep(&self, now: Instant) {
+        let ttl = Duration::from_secs(CODE_TTL_MIN as u64 * 60);
+        let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        map.retain(|_, g| now.duration_since(g.since) <= ttl);
+    }
 }
 
 // ---- database ----
@@ -215,13 +272,16 @@ async fn store_code(
     })
 }
 
-/// After a failed delivery: drop the undelivered code and allow an immediate retry.
-async fn code_not_sent(pool: &PgPool, email_norm: &str) -> Result<(), sqlx::Error> {
+/// After a failed delivery: drop the undelivered code and allow an immediate retry. It counts
+/// towards the daily limit unless the email certainly did not go out.
+async fn code_not_sent(pool: &PgPool, email_norm: &str, certain: bool) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "UPDATE login_codes SET expires_at = now(), sent_at = now() - interval '1 day'
+        "UPDATE login_codes SET expires_at = now(), sent_at = now() - interval '1 day',
+                sent_count = sent_count - CASE WHEN $2 AND sent_count > 0 THEN 1 ELSE 0 END
           WHERE email_norm = $1",
     )
     .bind(email_norm)
+    .bind(certain)
     .execute(pool)
     .await?;
     Ok(())
@@ -231,25 +291,31 @@ async fn code_not_sent(pool: &PgPool, email_norm: &str) -> Result<(), sqlx::Erro
 /// session is stored; returns false for a wrong, used, expired or exhausted code.
 async fn sign_in(
     pool: &PgPool,
+    guesses: &LoginGuesses,
+    network: &[u8; 32],
     email: &str,
     email_norm: &str,
     hash: &[u8; 32],
     session_hash: &[u8; 32],
 ) -> Result<bool, sqlx::Error> {
     let mut tx = pool.begin().await?;
-    let stored: Option<Vec<u8>> = sqlx::query_scalar(
-        "SELECT code_hash FROM login_codes
-          WHERE email_norm = $1 AND expires_at > now() AND attempts < $2
+    // The row lock also keeps tries on one code in order for `guesses`.
+    let stored: Option<([u8; 32], i32)> = sqlx::query_as(
+        "SELECT code_hash, attempts FROM login_codes
+          WHERE email_norm = $1 AND expires_at > now()
             FOR UPDATE",
     )
     .bind(email_norm)
-    .bind(MAX_CODE_ATTEMPTS)
     .fetch_optional(&mut *tx)
     .await?;
-    let Some(stored) = stored else {
+    let Some((stored, attempts)) = stored else {
         return Ok(false);
     };
+    if !guesses.may_try(&stored, network, attempts) {
+        return Ok(false);
+    }
     if !crypto::ct_eq(&stored, hash) {
+        guesses.failed(&stored, network);
         sqlx::query("UPDATE login_codes SET attempts = attempts + 1 WHERE email_norm = $1")
             .bind(email_norm)
             .execute(&mut *tx)
@@ -372,7 +438,10 @@ async fn request_code(
     body: Result<Json<CodeBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_same_origin(&st, &headers)?;
-    allow(&st, &st.limits.login_code, &v)?;
+    let keys = rate_keys(&st, &v);
+    if !st.limits.login_code.allow(&keys) {
+        return Err(ApiError::TooManyRequests);
+    }
     let Json(body) = body.map_err(body_error)?;
     let lang = match body.lang.as_deref() {
         None | Some("th") => "th",
@@ -384,22 +453,57 @@ async fn request_code(
 
     let code = random_code();
     let hash = code_hash(&st.cfg.hash_secret, &email_norm, &code);
+    // Reserved before the code is stored: a refused request must not replace a code in use.
+    let asker = crypto::hmac_parts(
+        &st.cfg.hash_secret,
+        &[b"login-asker-v1", email_norm.as_bytes(), keys.network()],
+    );
+    let per_network = &st.limits.login_code_network;
+    if !per_network.check(&asker, Instant::now()) {
+        return Err(ApiError::TooManyRequests);
+    }
+    if let Err(e) = st.limits.mail.take(MailKind::LoginCode, keys.network()) {
+        per_network.give_back(&asker);
+        return Err(e.into());
+    }
+    let give_back = || {
+        per_network.give_back(&asker);
+        st.limits
+            .mail
+            .give_back(MailKind::LoginCode, keys.network());
+    };
     let retry_after = match store_code(&st.db, &email_norm, &hash).await? {
-        CodeRequest::DailyLimit => return Err(ApiError::TooManyRequests),
-        CodeRequest::Cooldown(s) => s,
+        CodeRequest::DailyLimit => {
+            give_back();
+            return Err(ApiError::TooManyRequests);
+        }
+        CodeRequest::Cooldown(s) => {
+            give_back();
+            s
+        }
         CodeRequest::Send => {
-            // Awaited, unlike the newsletter confirmation: every address gets the same
+            st.limits.login_guesses.asked(&hash, keys.network());
+            // Awaited, like the newsletter confirmation: every address gets the same
             // treatment here, so timing reveals nothing and the reader learns of a failure.
             let msg = mailer::login_code_email(&email, lang, &code, CODE_TTL_MIN);
-            match tokio::time::timeout(SEND_TIMEOUT, st.mailer.send(&msg)).await {
+            match tokio::time::timeout(mailer::SEND_TIMEOUT, st.mailer.send(&msg)).await {
                 Ok(Ok(SendOutcome::Sent)) => tracing::info!("login code sent"),
                 other => {
-                    match other {
-                        Ok(Err(e)) => tracing::error!(error = %e, "login code email failed"),
-                        Err(_) => tracing::error!("login code email timed out"),
-                        Ok(Ok(_)) => {}
+                    let not_sent = match other {
+                        Ok(Err(e)) => {
+                            tracing::error!(error = %e, "login code email failed");
+                            e.not_sent()
+                        }
+                        Err(_) => {
+                            tracing::error!("login code email timed out");
+                            false
+                        }
+                        Ok(Ok(_)) => true,
+                    };
+                    if not_sent {
+                        give_back();
                     }
-                    code_not_sent(&st.db, &email_norm).await?;
+                    code_not_sent(&st.db, &email_norm, not_sent).await?;
                     return Err(ApiError::Unavailable("email_unavailable"));
                 }
             }
@@ -426,7 +530,10 @@ async fn verify_code(
     body: Result<Json<VerifyBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_same_origin(&st, &headers)?;
-    allow(&st, &st.limits.login_verify, &v)?;
+    let keys = rate_keys(&st, &v);
+    if !st.limits.login_verify.allow(&keys) {
+        return Err(ApiError::TooManyRequests);
+    }
     let Json(body) = body.map_err(body_error)?;
     let (email, email_norm) =
         normalize_email(&body.email).ok_or(ApiError::BadRequest("invalid_email"))?;
@@ -437,7 +544,18 @@ async fn verify_code(
     let token = crypto::random_token();
     let session_hash = crypto::token_hash(&token);
     let hash = code_hash(&st.cfg.hash_secret, &email_norm, &code);
-    if !sign_in(&st.db, &email, &email_norm, &hash, &session_hash).await? {
+    let guesses = &st.limits.login_guesses;
+    if !sign_in(
+        &st.db,
+        guesses,
+        keys.network(),
+        &email,
+        &email_norm,
+        &hash,
+        &session_hash,
+    )
+    .await?
+    {
         return Err(ApiError::BadRequest("invalid_code"));
     }
     // Replace, rather than orphan, a session this browser already had.
@@ -514,15 +632,24 @@ struct ProfileBody {
     personalize: Option<bool>,
 }
 
+/// What the form showed before the reader changed it. In the query, not the body, so that a page
+/// can send it to an API that does not know it yet.
+#[derive(Deserialize)]
+struct ProfileQuery {
+    newsletter_was: Option<String>,
+}
+
 async fn patch_me(
     State(st): State<AppState>,
     headers: HeaderMap,
     v: Visitor,
+    q: Result<Query<ProfileQuery>, QueryRejection>,
     body: Result<Json<ProfileBody>, JsonRejection>,
 ) -> ApiResult<Json<serde_json::Value>> {
     require_same_origin(&st, &headers)?;
     allow(&st, &st.limits.account, &v)?;
     let (user, session) = require_user(&st, &headers).await?;
+    let Query(q) = q.map_err(|_| ApiError::BadRequest("invalid_query"))?;
     let Json(body) = body.map_err(body_error)?;
     let name = body
         .display_name
@@ -542,7 +669,8 @@ async fn patch_me(
     }
 
     let mut tx = st.db.begin().await?;
-    sqlx::query(
+    // Also locks the row: the account cannot be deleted while the rest is written.
+    let updated = sqlx::query(
         "UPDATE users SET display_name = CASE WHEN $2 THEN $3 ELSE display_name END,
                           avatar_color = COALESCE($4, avatar_color),
                           personalize = COALESCE($5, personalize)
@@ -554,18 +682,37 @@ async fn patch_me(
     .bind(body.avatar_color)
     .bind(body.personalize)
     .execute(&mut *tx)
-    .await?;
+    .await?
+    .rows_affected();
+    if updated == 0 {
+        // Deleted from another tab since `require_user`: write nothing.
+        return Err(ApiError::Unauthorized);
+    }
     if body.personalize == Some(false) {
         recommend::clear_reads(&mut *tx, user.id).await?;
     }
+    if body.newsletter.is_some()
+        && let Some(was) = q.newsletter_was.as_deref()
+    {
+        let now: Option<String> = sqlx::query_scalar(
+            "SELECT lang FROM subscribers WHERE email_norm = $1 AND status = 'confirmed' FOR UPDATE",
+        )
+        .bind(&user.email_norm)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if now.as_deref().unwrap_or("off") != was {
+            return Err(ApiError::Conflict("newsletter_changed"));
+        }
+    }
     match body.newsletter.as_deref() {
         None => {}
+        // A sign-up still waiting for its confirmation link already shows as off; leave it alone.
         Some("off") => {
             sqlx::query(
                 "UPDATE subscribers
                     SET status = 'unsubscribed', unsubscribed_at = now(),
                         confirm_token_hash = NULL, confirm_expires_at = NULL
-                  WHERE email_norm = $1 AND status <> 'unsubscribed'",
+                  WHERE email_norm = $1 AND status = 'confirmed'",
             )
             .bind(&user.email_norm)
             .execute(&mut *tx)
@@ -618,10 +765,12 @@ async fn delete_me(
         return Err(ApiError::BadRequest("email_mismatch"));
     }
     let mut tx = st.db.begin().await?;
+    // The account first: its row lock makes a settings change from another tab either finish
+    // before this, or find the account gone.
     for sql in [
+        "DELETE FROM users WHERE email_norm = $1",
         "DELETE FROM subscribers WHERE email_norm = $1",
         "DELETE FROM login_codes WHERE email_norm = $1",
-        "DELETE FROM users WHERE email_norm = $1",
     ] {
         sqlx::query(sql)
             .bind(&user.email_norm)

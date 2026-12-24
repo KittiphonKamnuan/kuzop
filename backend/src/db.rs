@@ -245,10 +245,13 @@ pub async fn stats(
 pub enum SubscribeAction {
     /// A (new) confirmation email should be sent; carries the subscriber's lang.
     SendConfirmation,
-    /// Nothing to do (already confirmed, or a confirmation was sent very recently).
+    /// Nothing to do: a confirmation was sent very recently.
     Nothing,
 }
 
+/// Starts or repeats a subscription. An address that is already confirmed keeps its status and
+/// language but gets the email too: otherwise a failed or slow send would tell a stranger which
+/// addresses are subscribed.
 pub async fn subscribe(
     pool: &PgPool,
     email: &str,
@@ -258,8 +261,8 @@ pub async fn subscribe(
     unsubscribe_nonce: &[u8; 16],
 ) -> Result<SubscribeAction, sqlx::Error> {
     let mut tx = pool.begin().await?;
-    let existing = sqlx::query_as::<_, (i64, String, bool)>(
-        "SELECT id, status,
+    let existing = sqlx::query_as::<_, (i64, bool)>(
+        "SELECT id,
                 (confirm_sent_at IS NULL
                  OR confirm_sent_at < now() - make_interval(mins => $2)) AS may_resend
          FROM subscribers WHERE email_norm = $1 FOR UPDATE",
@@ -294,12 +297,13 @@ pub async fn subscribe(
                 SubscribeAction::Nothing
             }
         }
-        Some((_, status, _)) if status == "confirmed" => SubscribeAction::Nothing,
-        Some((_, _, false)) => SubscribeAction::Nothing,
-        Some((id, _, true)) => {
+        Some((_, false)) => SubscribeAction::Nothing,
+        Some((id, true)) => {
             sqlx::query(
                 "UPDATE subscribers
-                    SET status = 'pending', lang = $2, confirm_token_hash = $3,
+                    SET status = CASE WHEN status = 'confirmed' THEN status ELSE 'pending' END,
+                        lang = CASE WHEN status = 'confirmed' THEN lang ELSE $2 END,
+                        confirm_token_hash = $3,
                         confirm_expires_at = now() + make_interval(hours => $4),
                         confirm_sent_at = now()
                   WHERE id = $1",
@@ -315,6 +319,18 @@ pub async fn subscribe(
     };
     tx.commit().await?;
     Ok(action)
+}
+
+/// After a failed delivery: allow an immediate retry.
+pub async fn confirmation_not_sent(
+    pool: &PgPool,
+    confirm_token_hash: &[u8; 32],
+) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE subscribers SET confirm_sent_at = NULL WHERE confirm_token_hash = $1")
+        .bind(&confirm_token_hash[..])
+        .execute(pool)
+        .await?;
+    Ok(())
 }
 
 /// Confirms a pending subscriber by token hash. Clicking the link again before it
@@ -402,13 +418,25 @@ pub async fn pending_recipients(
         .collect())
 }
 
+/// Whether a recipient is still subscribed; asked right before each email of a long send.
+pub async fn is_confirmed(pool: &PgPool, subscriber_id: i64) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM subscribers WHERE id = $1 AND status = 'confirmed')",
+    )
+    .bind(subscriber_id)
+    .fetch_one(pool)
+    .await
+}
+
+/// Does nothing when the subscriber was deleted meanwhile.
 pub async fn mark_sent(
     pool: &PgPool,
     story_id: &str,
     subscriber_id: i64,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO newsletter_sends (story_id, subscriber_id) VALUES ($1, $2)
+        "INSERT INTO newsletter_sends (story_id, subscriber_id)
+         SELECT $1, id FROM subscribers WHERE id = $2 FOR KEY SHARE
          ON CONFLICT DO NOTHING",
     )
     .bind(story_id)
@@ -426,13 +454,29 @@ pub async fn cleanup(pool: &PgPool) -> Result<(u64, u64), sqlx::Error> {
         .rows_affected();
     let subs = sqlx::query(
         "DELETE FROM subscribers
-          WHERE status = 'pending' AND confirmed_at IS NULL
+          WHERE status = 'pending' AND confirmed_at IS NULL AND unsubscribed_at IS NULL
             AND confirm_expires_at < now() - interval '5 days'",
     )
     .execute(pool)
     .await?
     .rows_affected();
     Ok((views, subs))
+}
+
+/// Someone who had unsubscribed was signed up again, but the link was never opened: put the
+/// unsubscribe record back. Deleting the row would forget that the person had opted out.
+pub async fn restore_unsubscribed(pool: &PgPool) -> Result<u64, sqlx::Error> {
+    Ok(sqlx::query(
+        "UPDATE subscribers
+            SET status = 'unsubscribed', unsubscribed_at = COALESCE(unsubscribed_at, now()),
+                confirm_token_hash = NULL, confirm_expires_at = NULL
+          WHERE status = 'pending'
+            AND (confirmed_at IS NOT NULL OR unsubscribed_at IS NOT NULL)
+            AND confirm_expires_at < now() - interval '5 days'",
+    )
+    .execute(pool)
+    .await?
+    .rows_affected())
 }
 
 /// Records story ids from STORIES_FILE. The very first sync marks every id as
@@ -461,7 +505,8 @@ pub async fn sync_catalog(pool: &PgPool, ids: &[String]) -> Result<u64, sqlx::Er
     Ok(n)
 }
 
-/// Non-baseline catalog ids not included in any sent digest, oldest first.
+/// Non-baseline catalog ids not included in any sent digest nor sent on their own with
+/// `send-newsletter`, oldest first.
 pub async fn unsent_new_stories(pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT c.story_id FROM story_catalog c
@@ -469,6 +514,7 @@ pub async fn unsent_new_stories(pool: &PgPool) -> Result<Vec<String>, sqlx::Erro
             AND NOT EXISTS (SELECT 1 FROM newsletter_drafts d
                              WHERE d.status IN ('sending', 'sent')
                                AND c.story_id = ANY(d.story_ids))
+            AND NOT EXISTS (SELECT 1 FROM newsletter_sends n WHERE n.story_id = c.story_id)
           ORDER BY c.first_seen_at, c.story_id",
     )
     .fetch_all(pool)
@@ -571,6 +617,20 @@ pub async fn get_draft(pool: &PgPool, id: i64) -> Result<Option<Draft>, sqlx::Er
     )
 }
 
+/// Stories of an unsent draft that went out on their own after the draft was made.
+pub async fn sent_since_draft(pool: &PgPool, id: i64) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT DISTINCT n.story_id
+           FROM newsletter_drafts d
+           JOIN newsletter_sends n ON n.story_id = ANY(d.story_ids) AND n.sent_at > d.created_at
+          WHERE d.id = $1 AND d.status = 'draft'
+          ORDER BY n.story_id",
+    )
+    .bind(id)
+    .fetch_all(pool)
+    .await
+}
+
 pub async fn set_draft_status(pool: &PgPool, id: i64, status: &str) -> Result<(), sqlx::Error> {
     sqlx::query(
         "UPDATE newsletter_drafts
@@ -608,13 +668,15 @@ pub async fn draft_recipients(pool: &PgPool, draft_id: i64) -> Result<Vec<Recipi
         .collect())
 }
 
+/// Does nothing when the subscriber was deleted meanwhile.
 pub async fn mark_draft_sent(
     pool: &PgPool,
     draft_id: i64,
     subscriber_id: i64,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO newsletter_draft_sends (draft_id, subscriber_id) VALUES ($1, $2)
+        "INSERT INTO newsletter_draft_sends (draft_id, subscriber_id)
+         SELECT $1, id FROM subscribers WHERE id = $2 FOR KEY SHARE
          ON CONFLICT DO NOTHING",
     )
     .bind(draft_id)

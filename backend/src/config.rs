@@ -7,6 +7,9 @@ use ipnet::IpNet;
 
 pub const DEFAULT_RESEND_FROM: &str = "kuzop <newsletter@kuzop.com>";
 pub const DEFAULT_RESEND_API_BASE: &str = "https://api.resend.com";
+/// Below the provider's smallest plan (100 a day).
+pub const DEFAULT_MAIL_MAX_PER_HOUR: u32 = 40;
+pub const DEFAULT_MAIL_MAX_PER_DAY: u32 = 90;
 
 #[derive(Clone)]
 pub struct Config {
@@ -24,6 +27,11 @@ pub struct Config {
     pub log_json: bool,
     /// Kill switch for real newsletter sending. Default false: send commands only dry-run.
     pub newsletter_autosend: bool,
+    /// Site-wide caps on the emails visitors trigger (sign-in codes, newsletter confirmations).
+    pub mail_max_per_hour: u32,
+    pub mail_max_per_day: u32,
+    /// Returns never-confirmed resubscribes to `unsubscribed`. Changes stored rows, so opt-in.
+    pub cleanup_lapsed_resubscribes: bool,
 }
 
 impl std::fmt::Debug for Config {
@@ -44,6 +52,12 @@ impl std::fmt::Debug for Config {
             .field("allowed_origins", &self.allowed_origins)
             .field("log_json", &self.log_json)
             .field("newsletter_autosend", &self.newsletter_autosend)
+            .field("mail_max_per_hour", &self.mail_max_per_hour)
+            .field("mail_max_per_day", &self.mail_max_per_day)
+            .field(
+                "cleanup_lapsed_resubscribes",
+                &self.cleanup_lapsed_resubscribes,
+            )
             .finish()
     }
 }
@@ -69,6 +83,31 @@ where
             Ok(non_empty(Some(content)))
         }
         None => Ok(None),
+    }
+}
+
+/// An on/off setting; off when unset.
+fn flag<L: Fn(&str) -> Option<String>>(lookup: &L, name: &str) -> Result<bool, String> {
+    match non_empty(lookup(name))
+        .map(|v| v.to_ascii_lowercase())
+        .as_deref()
+    {
+        None | Some("false") | Some("0") | Some("no") => Ok(false),
+        Some("true") | Some("1") | Some("yes") => Ok(true),
+        Some(other) => Err(format!("{name}: invalid boolean '{other}'")),
+    }
+}
+
+fn number<L: Fn(&str) -> Option<String>>(
+    lookup: &L,
+    name: &str,
+    default: u32,
+) -> Result<u32, String> {
+    match non_empty(lookup(name)) {
+        None => Ok(default),
+        Some(v) => v
+            .parse()
+            .map_err(|_| format!("{name}: invalid number '{v}'")),
     }
 }
 
@@ -126,7 +165,11 @@ impl Config {
                 .map(|s| s.trim().trim_end_matches('/').to_string())
                 .filter(|s| !s.is_empty())
                 .collect(),
-            None => vec![site_url.clone(), "http://127.0.0.1".to_string()],
+            // Loopback pages may write only to a local http site, never to the real one.
+            None if site_url.starts_with("http://") => {
+                vec![site_url.clone(), "http://127.0.0.1".to_string()]
+            }
+            None => vec![site_url.clone()],
         };
 
         let log_json = matches!(
@@ -134,14 +177,10 @@ impl Config {
             Some("json") | Some("JSON")
         );
 
-        let newsletter_autosend = match non_empty(lookup("NEWSLETTER_AUTOSEND"))
-            .map(|v| v.to_ascii_lowercase())
-            .as_deref()
-        {
-            None | Some("false") | Some("0") | Some("no") => false,
-            Some("true") | Some("1") | Some("yes") => true,
-            Some(other) => return Err(format!("NEWSLETTER_AUTOSEND: invalid boolean '{other}'")),
-        };
+        let newsletter_autosend = flag(&lookup, "NEWSLETTER_AUTOSEND")?;
+        let mail_max_per_hour = number(&lookup, "MAIL_MAX_PER_HOUR", DEFAULT_MAIL_MAX_PER_HOUR)?;
+        let mail_max_per_day = number(&lookup, "MAIL_MAX_PER_DAY", DEFAULT_MAIL_MAX_PER_DAY)?;
+        let cleanup_lapsed_resubscribes = flag(&lookup, "CLEANUP_LAPSED_RESUBSCRIBES")?;
 
         Ok(Self {
             database_url,
@@ -156,6 +195,9 @@ impl Config {
             allowed_origins,
             log_json,
             newsletter_autosend,
+            mail_max_per_hour,
+            mail_max_per_day,
+            cleanup_lapsed_resubscribes,
         })
     }
 }
@@ -209,10 +251,9 @@ mod tests {
         assert_eq!(c.resend_api_base, DEFAULT_RESEND_API_BASE);
         assert!(c.resend_api_key.is_none());
         assert!(c.trusted_proxies.is_empty());
-        assert_eq!(
-            c.allowed_origins,
-            vec!["https://kuzop.com", "http://127.0.0.1"]
-        );
+        assert_eq!(c.allowed_origins, vec!["https://kuzop.com"]);
+        assert_eq!((c.mail_max_per_hour, c.mail_max_per_day), (40, 90));
+        assert!(!c.cleanup_lapsed_resubscribes);
         assert!(!c.log_json);
         assert!(!c.newsletter_autosend);
         assert!(!format!("{c:?}").contains("0123456789abcdef"));
@@ -233,6 +274,23 @@ mod tests {
     }
 
     #[test]
+    fn loopback_origins_only_for_local_sites_or_on_request() {
+        let with = |k, v| {
+            let mut vars = BASE.to_vec();
+            vars.push((k, v));
+            cfg(&vars).unwrap().allowed_origins
+        };
+        assert_eq!(
+            with("SITE_URL", "http://127.0.0.1:1111"),
+            vec!["http://127.0.0.1:1111", "http://127.0.0.1"]
+        );
+        assert_eq!(
+            with("ALLOWED_ORIGINS", "https://kuzop.com, http://127.0.0.1"),
+            vec!["https://kuzop.com", "http://127.0.0.1"]
+        );
+    }
+
+    #[test]
     fn rejects_bad_values() {
         assert!(cfg(&BASE[..2]).is_err());
         let mut short = BASE.to_vec();
@@ -244,6 +302,9 @@ mod tests {
         let mut bad_bool = BASE.to_vec();
         bad_bool.push(("NEWSLETTER_AUTOSEND", "maybe"));
         assert!(cfg(&bad_bool).is_err());
+        let mut bad_number = BASE.to_vec();
+        bad_number.push(("MAIL_MAX_PER_DAY", "-1"));
+        assert!(cfg(&bad_number).is_err());
         let mut missing_file = BASE.to_vec();
         missing_file.push(("RESEND_API_KEY_FILE", "/missing"));
         assert!(cfg(&missing_file).is_err());

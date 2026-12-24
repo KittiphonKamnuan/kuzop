@@ -24,6 +24,7 @@ use crate::db;
 use crate::mailer;
 use crate::origin::is_same_origin;
 use crate::popular;
+use crate::ratelimit::{MailKind, MailRefused, RateKeys};
 use crate::recommend;
 use crate::traffic;
 use crate::visitor::{self, Visitor};
@@ -40,6 +41,7 @@ pub enum ApiError {
     Unauthorized,
     Forbidden,
     NotFound(&'static str),
+    Conflict(&'static str),
     TooManyRequests,
     PayloadTooLarge,
     Unavailable(&'static str),
@@ -62,6 +64,7 @@ impl IntoResponse for ApiError {
             ApiError::Unauthorized => (StatusCode::UNAUTHORIZED, "not_signed_in"),
             ApiError::Forbidden => (StatusCode::FORBIDDEN, "cross_origin_rejected"),
             ApiError::NotFound(c) => (StatusCode::NOT_FOUND, c),
+            ApiError::Conflict(c) => (StatusCode::CONFLICT, c),
             ApiError::TooManyRequests => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
             ApiError::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large"),
             ApiError::Unavailable(c) => (StatusCode::SERVICE_UNAVAILABLE, c),
@@ -73,6 +76,15 @@ impl IntoResponse for ApiError {
                 .insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
         }
         resp
+    }
+}
+
+impl From<MailRefused> for ApiError {
+    fn from(e: MailRefused) -> Self {
+        match e {
+            MailRefused::Network => ApiError::TooManyRequests,
+            MailRefused::Site => ApiError::Unavailable("email_unavailable"),
+        }
     }
 }
 
@@ -173,11 +185,8 @@ fn story_from_path(st: &AppState, path: Result<Path<String>, PathRejection>) -> 
     }
 }
 
-pub(crate) fn rate_keys(st: &AppState, v: &Visitor) -> ([u8; 32], [u8; 32]) {
-    (
-        visitor::visitor_key(&st.cfg.hash_secret, v),
-        visitor::ip_key(&st.cfg.hash_secret, v.ip),
-    )
+pub(crate) fn rate_keys(st: &AppState, v: &Visitor) -> RateKeys {
+    visitor::rate_keys(&st.cfg.hash_secret, v)
 }
 
 async fn post_view(
@@ -187,8 +196,7 @@ async fn post_view(
     path: Result<Path<String>, PathRejection>,
 ) -> ApiResult<Json<serde_json::Value>> {
     require_same_origin(&st, &headers)?;
-    let (vk, ik) = rate_keys(&st, &v);
-    if !st.limits.views.allow(&vk, &ik) {
+    if !st.limits.views.allow(&rate_keys(&st, &v)) {
         return Err(ApiError::TooManyRequests);
     }
     let story = story_from_path(&st, path)?;
@@ -216,8 +224,7 @@ async fn post_claps(
     body: Result<Json<ClapBody>, JsonRejection>,
 ) -> ApiResult<Json<serde_json::Value>> {
     require_same_origin(&st, &headers)?;
-    let (vk, ik) = rate_keys(&st, &v);
-    if !st.limits.claps.allow(&vk, &ik) {
+    if !st.limits.claps.allow(&rate_keys(&st, &v)) {
         return Err(ApiError::TooManyRequests);
     }
     let story = story_from_path(&st, path)?;
@@ -235,6 +242,7 @@ async fn post_claps(
             "max": db::MAX_CLAPS_PER_VISITOR,
         })));
     }
+    let vk = visitor::visitor_key(&st.cfg.hash_secret, &v);
     let r = db::add_claps(&st.db, &story, &vk, body.count as i32).await?;
     Ok(Json(json!({
         "views": r.views,
@@ -255,9 +263,7 @@ async fn get_stats(
     v: Visitor,
     q: Result<Query<StatsQuery>, QueryRejection>,
 ) -> ApiResult<Response> {
-    let ik = visitor::ip_key(&st.cfg.hash_secret, v.ip);
-    let vk = visitor::visitor_key(&st.cfg.hash_secret, &v);
-    if !st.limits.stats.allow(&vk, &ik) {
+    if !st.limits.stats.allow(&rate_keys(&st, &v)) {
         return Err(ApiError::TooManyRequests);
     }
     let Query(q) = q.map_err(|_| ApiError::BadRequest("invalid_query"))?;
@@ -307,9 +313,7 @@ async fn get_popular(
     v: Visitor,
     q: Result<Query<PopularQuery>, QueryRejection>,
 ) -> ApiResult<Response> {
-    let ik = visitor::ip_key(&st.cfg.hash_secret, v.ip);
-    let vk = visitor::visitor_key(&st.cfg.hash_secret, &v);
-    if !st.limits.stats.allow(&vk, &ik) {
+    if !st.limits.stats.allow(&rate_keys(&st, &v)) {
         return Err(ApiError::TooManyRequests);
     }
     let Query(q) = q.map_err(|_| ApiError::BadRequest("invalid_query"))?;
@@ -386,6 +390,42 @@ pub fn normalize_email(raw: &str) -> Option<(String, String)> {
 const SUBSCRIBE_ACCEPTED: &str =
     "If this address can receive email, a confirmation link is on its way.";
 
+/// Sends a confirmation email. After a failure the reader may ask again at once.
+async fn send_confirmation(
+    st: &AppState,
+    keys: &RateKeys,
+    msg: &mailer::OutgoingEmail,
+    token_hash: &[u8; 32],
+) -> bool {
+    let not_sent = match tokio::time::timeout(mailer::SEND_TIMEOUT, st.mailer.send(msg)).await {
+        Ok(Ok(mailer::SendOutcome::Sent)) => {
+            tracing::info!("confirmation email sent");
+            return true;
+        }
+        Ok(Ok(mailer::SendOutcome::Disabled)) => {
+            tracing::warn!("email sending disabled; subscriber stored as pending");
+            return true;
+        }
+        Ok(Err(e)) => {
+            tracing::error!(error = %e, "confirmation email failed");
+            e.not_sent()
+        }
+        Err(_) => {
+            tracing::error!("confirmation email timed out");
+            false
+        }
+    };
+    if not_sent {
+        st.limits
+            .mail
+            .give_back(MailKind::Confirmation, keys.network());
+    }
+    if let Err(e) = db::confirmation_not_sent(&st.db, token_hash).await {
+        tracing::error!(error = %e, "database error");
+    }
+    false
+}
+
 async fn subscribe(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -393,8 +433,8 @@ async fn subscribe(
     body: Result<Json<SubscribeBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_same_origin(&st, &headers)?;
-    let (vk, ik) = rate_keys(&st, &v);
-    if !st.limits.subscribe.allow(&vk, &ik) {
+    let keys = rate_keys(&st, &v);
+    if !st.limits.subscribe.allow(&keys) {
         return Err(ApiError::TooManyRequests);
     }
     let Json(body) = body.map_err(body_error)?;
@@ -406,13 +446,19 @@ async fn subscribe(
     let (email, email_norm) =
         normalize_email(&body.email).ok_or(ApiError::BadRequest("invalid_email"))?;
 
+    // Every address gets the same treatment, confirmed ones included, so the reader can be told
+    // when the email failed without the answer or its timing revealing who is subscribed.
+    st.limits
+        .mail
+        .take(MailKind::Confirmation, keys.network())?;
     let token = crypto::random_token();
+    let token_hash = crypto::token_hash(&token);
     let action = db::subscribe(
         &st.db,
         &email,
         &email_norm,
         lang,
-        &crypto::token_hash(&token),
+        &token_hash,
         &crypto::random_bytes::<16>(),
     )
     .await?;
@@ -423,17 +469,16 @@ async fn subscribe(
             st.cfg.site_url, token, lang
         );
         let msg = mailer::confirmation_email(&email, lang, &url);
-        let mailer = st.mailer.clone();
-        // Send in the background so response time does not reveal whether an email went out.
-        tokio::spawn(async move {
-            match mailer.send(&msg).await {
-                Ok(mailer::SendOutcome::Sent) => tracing::info!("confirmation email sent"),
-                Ok(mailer::SendOutcome::Disabled) => {
-                    tracing::warn!("email sending disabled; subscriber stored as pending")
-                }
-                Err(e) => tracing::error!(error = %e, "confirmation email failed"),
-            }
-        });
+        // A task of its own, so a reader who leaves meanwhile cannot interrupt the bookkeeping.
+        let sent =
+            tokio::spawn(async move { send_confirmation(&st, &keys, &msg, &token_hash).await });
+        if !sent.await.unwrap_or(false) {
+            return Err(ApiError::Unavailable("email_unavailable"));
+        }
+    } else {
+        st.limits
+            .mail
+            .give_back(MailKind::Confirmation, keys.network());
     }
 
     Ok((
@@ -471,8 +516,7 @@ async fn confirm(
     v: Visitor,
     q: Result<Query<TokenQuery>, QueryRejection>,
 ) -> ApiResult<Response> {
-    let (vk, ik) = rate_keys(&st, &v);
-    if !st.limits.links.allow(&vk, &ik) {
+    if !st.limits.links.allow(&rate_keys(&st, &v)) {
         return Err(ApiError::TooManyRequests);
     }
     let q = q.ok().map(|Query(q)| q);
@@ -498,8 +542,7 @@ async fn unsubscribe(
     v: Visitor,
     q: Result<Query<TokenQuery>, QueryRejection>,
 ) -> ApiResult<Response> {
-    let (vk, ik) = rate_keys(&st, &v);
-    if !st.limits.links.allow(&vk, &ik) {
+    if !st.limits.links.allow(&rate_keys(&st, &v)) {
         return Err(ApiError::TooManyRequests);
     }
     let q = q.ok().map(|Query(q)| q);
