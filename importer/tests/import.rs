@@ -776,3 +776,51 @@ fn one_tag_per_topic() {
     s.write("source/tags.toml", "alias = { a = \"b\", b = \"a\" }\n");
     assert_eq!(s.import_xml(&xml(&[&new])), 1);
 }
+
+#[test]
+fn our_alt_wins_only_on_a_hand_translation() {
+    let mut s = Site::new("trans-alt");
+    s.cached_picture("1*AAAAAAAAAAAAAA");
+    s.cached_picture("1*BBBBBBBBBBBBBB");
+    let mut th = post("777777777777", "เรื่อง Rust one two", "th", TH, 1);
+    let pictures = img("1*AAAAAAAAAAAAAA", "from Medium") + &img("1*BBBBBBBBBBBBBB", "kept");
+    th.html += &pictures;
+    let mut en = post(
+        "888888888888",
+        "An English story",
+        "an-english-story-here",
+        EN,
+        4,
+    );
+    en.html += &pictures;
+    assert_eq!(s.import(&[&th, &en]), 0);
+    assert_eq!(s.cmd(&["new-translation", "rust-one-two"]), 0);
+    s.write(
+        "source/alts.toml",
+        "[\"1*AAAAAAAAAAAAAA\"]\nen = \"Table, headings in Thai\"\n",
+    );
+    let tr = "content/posts/rust-one-two/index.en.md";
+    let ours = r#"alt="Table, headings in Thai""#;
+    let both = [r#"alt="from Medium""#, r#"alt="kept""#];
+    assert_eq!(s.import(&[&th, &en]), 0);
+    let text = s.read(tr);
+    assert!(text.contains(ours) && text.contains(both[1]) && !text.contains(both[0]));
+    for page in [
+        "content/posts/rust-one-two/index.md",
+        "content/posts/an-english-story-here/index.en.md",
+    ] {
+        let text = s.read(page);
+        assert!(both.iter().all(|a| text.contains(a)) && !text.contains(ours));
+    }
+    // the translation commands keep it
+    s.write(
+        tr,
+        &text.replace(TH, EN).replace("เรื่อง Rust", "The Rust story"),
+    );
+    assert_eq!(s.cmd(&["finalize-translation", "rust-one-two"]), 0);
+    assert!(s.read(tr).contains(ours));
+    assert_eq!(s.cmd(&["check-translation", "rust-one-two"]), 0);
+    let before = s.files();
+    assert_eq!(s.import(&[&th, &en]), 0);
+    assert_eq!(s.files(), before);
+}

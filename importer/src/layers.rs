@@ -170,6 +170,8 @@ impl Layers {
 
     /// Fill empty alts of the page's pictures. An alt is only replaced when it is empty or when it
     /// is one of `ours` (a text this file put there earlier); an alt from Medium always stays.
+    /// A hand translation has no alt of its own from Medium, only what it took over from the Thai
+    /// page, so there an entry for its language always wins.
     pub fn fill_alts(
         &self,
         fm: &mut FrontMatter,
@@ -177,20 +179,18 @@ impl Layers {
         lang: Lang,
         ours: &[&AltTexts],
     ) -> Res<()> {
+        let translated = fm.extra.translated == Some(true);
         let want = |id: &str, current: &str| -> Option<String> {
+            let entry = self.alts.get(id).and_then(|t| t.get(lang.code()));
             let is_ours = |a: &&AltTexts| {
                 a.get(id)
                     .is_some_and(|t| t.values().any(|v| v.as_str() == current))
             };
-            if !current.is_empty() && !ours.iter().any(is_ours) {
+            let wins = translated && entry.is_some();
+            if !current.is_empty() && !wins && !ours.iter().any(is_ours) {
                 return None;
             }
-            let new = self
-                .alts
-                .get(id)
-                .and_then(|t| t.get(lang.code()))
-                .cloned()
-                .unwrap_or_default();
+            let new = entry.cloned().unwrap_or_default();
             (new != current).then_some(new)
         };
         let srcs: HashMap<String, String> = fm
