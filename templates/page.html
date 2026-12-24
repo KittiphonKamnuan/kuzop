@@ -81,7 +81,7 @@
 {%- endif %}
 <meta property="article:published_time" content="{{ page.date | date(format="%Y-%m-%dT%H:%M:%S%:z") }}">
 <meta property="article:modified_time" content="{{ updated | date(format="%Y-%m-%dT%H:%M:%S%:z") }}">
-<meta property="article:author" content="{{ home_abs }}">
+<meta property="article:author" content="{{ home_abs }}about/">
 {%- for t in tags %}
 <meta property="article:tag" content="{{ t }}">
 {%- endfor %}
@@ -91,7 +91,7 @@
 {%- if not og_gen %}
 <meta name="twitter:image" content="{{ og_url }}">
 {%- endif %}
-{%- set person = {"@type": "Person", "@id": config.base_url ~ "/#person", "name": config.extra.author, "url": config.base_url ~ "/", "sameAs": config.extra.same_as} -%}
+{%- set person = {"@type": "Person", "@id": config.base_url ~ "/#person", "name": config.extra.author, "url": config.base_url ~ "/about/", "sameAs": config.extra.same_as} -%}
 {%- set ld_post = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
@@ -169,9 +169,9 @@
 {%- endif %}
 <div class="art-bar">
 <div class="byline" data-pagefind-ignore>
-<a class="avatar" href="{{ home }}" tabindex="-1" aria-hidden="true">{% if config.extra.author_photo %}<img src="{{ config.extra.author_photo }}" alt="" width="44" height="44">{% else %}{{ config.extra.author_initials }}{% endif %}</a>
+<a class="avatar" href="{{ home }}about/" tabindex="-1" aria-hidden="true">{% if config.extra.author_photo %}<img src="{{ config.extra.author_photo }}" alt="" width="44" height="44">{% else %}{{ config.extra.author_initials }}{% endif %}</a>
 <div>
-<a class="name" href="{{ home }}" rel="author">{{ config.extra.author }}</a>
+<a class="name" href="{{ home }}about/" rel="author">{{ config.extra.author }}</a>
 <p class="meta{% if config.extra.api_enabled %} m2{% endif %}">{% if ex.reading_minutes %}<span class="mi"><svg class="i i-s" aria-hidden="true"><use href="#i-clock"/></svg>{{ rta }}{{ ex.reading_minutes }}{{ rtb }}</span> · {% endif %}<span class="mi"><svg class="i i-s" aria-hidden="true"><use href="#i-calendar"/></svg><time datetime="{{ page.date }}" data-pagefind-sort="date">{{<fdate d={page.date} lang={lang} months={months} offset={off} />}}</time></span>{% if config.extra.api_enabled %}<span class="views" data-views data-hold><span class="sep"> · </span><span class="mi"><svg class="i i-s" aria-hidden="true"><use href="#i-eye"/></svg><span data-vt>&nbsp;</span></span></span>{% endif %}</p>
 </div>
 </div>
