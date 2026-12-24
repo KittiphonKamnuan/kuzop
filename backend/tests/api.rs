@@ -1957,6 +1957,59 @@ async fn strangers_cannot_use_up_the_owners_tries() {
     assert_eq!(r.status, StatusCode::OK, "the owner still has a try left");
 }
 
+/// The reader may leave the page while the email is on its way: its code still works.
+#[tokio::test]
+async fn login_code_works_when_the_reader_left_before_the_answer() {
+    let c = setup().await;
+    let gate = Arc::new(tokio::sync::Semaphore::new(0));
+    let open = gate.clone();
+    let (mailer, seen) = provider(move |_| {
+        let open = open.clone();
+        async move {
+            open.acquire().await.unwrap().forget();
+            StatusCode::OK
+        }
+    })
+    .await;
+    let mut state = c.state.clone();
+    state.mailer = mailer;
+    let app = routes::router(state);
+    let ask = tokio::spawn({
+        let app = app.clone();
+        async move { call(&app, ask_code("a@example.com")).await.status }
+    });
+    while seen.lock().unwrap().is_empty() {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    ask.abort();
+    assert!(ask.await.unwrap_err().is_cancelled());
+    gate.add_permits(1);
+    let text = seen.lock().unwrap()[0]["text"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let code = text
+        .split(|ch: char| !ch.is_ascii_alphanumeric())
+        .find(|w| w.len() == 6 && w.bytes().all(|b| b.is_ascii_digit()))
+        .unwrap();
+    let mut valid = false;
+    for _ in 0..200 {
+        valid = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM login_codes WHERE expires_at > now())",
+        )
+        .fetch_one(&c.state.db)
+        .await
+        .unwrap();
+        if valid {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(valid);
+    let r = call(&app, verify("a@example.com", code)).await;
+    assert_eq!(r.status, StatusCode::OK);
+}
+
 #[tokio::test]
 async fn a_code_someone_else_asked_for_works_for_the_owner() {
     let c = setup_with(&[], true).await;

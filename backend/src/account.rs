@@ -17,7 +17,7 @@ use sqlx::PgPool;
 use crate::AppState;
 use crate::crypto;
 use crate::mailer::{self, SendOutcome};
-use crate::ratelimit::{MailKind, Policy};
+use crate::ratelimit::{MailKind, Policy, RateKeys};
 use crate::recommend;
 use crate::routes::{
     ApiError, ApiResult, body_error, normalize_email, rate_keys, require_same_origin,
@@ -466,7 +466,29 @@ async fn request_code(
     };
     let (email, email_norm) =
         normalize_email(&body.email).ok_or(ApiError::BadRequest("invalid_email"))?;
+    // In a task of its own: when the reader disconnects this handler is dropped, and that must not
+    // happen between the email going out and its code becoming valid.
+    let retry_after = tokio::spawn(send_code(st, keys, email, email_norm, lang))
+        .await
+        .map_err(|e| {
+            tracing::error!(error = %e, "login code task failed");
+            ApiError::Internal
+        })??;
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(json!({ "ok": true, "retry_after": retry_after })),
+    )
+        .into_response())
+}
 
+/// Stores and emails a new code; seconds until the next one may be asked for.
+async fn send_code(
+    st: AppState,
+    keys: RateKeys,
+    email: String,
+    email_norm: String,
+    lang: &'static str,
+) -> ApiResult<i32> {
     let code = random_code();
     let hash = code_hash(&st.cfg.hash_secret, &email_norm, &code);
     // Reserved before the code is stored: a refused request must not replace a code in use.
@@ -488,14 +510,14 @@ async fn request_code(
             .mail
             .give_back(MailKind::LoginCode, keys.network());
     };
-    let retry_after = match store_code(&st.db, &email_norm, &hash).await? {
+    match store_code(&st.db, &email_norm, &hash).await? {
         CodeRequest::DailyLimit => {
             give_back();
-            return Err(ApiError::TooManyRequests);
+            Err(ApiError::TooManyRequests)
         }
         CodeRequest::Cooldown(s) => {
             give_back();
-            s
+            Ok(s)
         }
         CodeRequest::Send => {
             st.limits.login_guesses.asked(&hash, keys.network());
@@ -526,14 +548,9 @@ async fn request_code(
                     return Err(ApiError::Unavailable("email_unavailable"));
                 }
             }
-            CODE_COOLDOWN_SECS
+            Ok(CODE_COOLDOWN_SECS)
         }
-    };
-    Ok((
-        StatusCode::ACCEPTED,
-        Json(json!({ "ok": true, "retry_after": retry_after })),
-    )
-        .into_response())
+    }
 }
 
 #[derive(Deserialize)]
