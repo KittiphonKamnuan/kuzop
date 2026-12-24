@@ -1,6 +1,5 @@
 +++
 title = "Claude Opus 4.6: The Dawn of the ‘Agentic Economy’, or the End of SaaS as We Know It?"
-description = "5 February 2026"
 date = 2026-02-06T15:20:03Z
 slug = "claude-opus-4-6-agentic-economy-saas"
 
@@ -14,7 +13,7 @@ story_id = "729fea2872e8"
 twin_slug = "claude-opus-4-6-agentic-economy-saas"
 twin_post_id = "729fea2872e8"
 reading_minutes = 3
-word_count = 663
+word_count = 660
 cover = "img/0_yUjWmVkJ3LStalG8.jpg"
 cover_width = 1600
 cover_height = 900

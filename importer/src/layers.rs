@@ -147,6 +147,7 @@ impl Layers {
                 fix(h);
             }
             fix(body);
+            fm.description.take_if(|d| d.trim().is_empty());
             out.push((
                 i,
                 match (hits, present) {

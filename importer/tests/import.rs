@@ -824,3 +824,67 @@ fn our_alt_wins_only_on_a_hand_translation() {
     assert_eq!(s.import(&[&th, &en]), 0);
     assert_eq!(s.files(), before);
 }
+
+#[test]
+fn a_correction_can_remove_the_subtitle_and_a_link() {
+    let mut s = Site::new("remove");
+    s.cached_picture("1*AAAAAAAAAAAAAA");
+    let mut p = post(
+        "888888888888",
+        "About a launch",
+        "about-a-launch-today",
+        EN,
+        1,
+    );
+    let html = format!(
+        r#"<p>5 February 2026</p><figure><img src="http://127.0.0.1:9/max/1024/1*AAAAAAAAAAAAAA.png" alt="x"></figure><p>{EN} <a href="https://gone.example/">Gone</a></p>"#
+    );
+    p.html = html.clone();
+    assert_eq!(s.import(&[&p]), 0);
+    let page = "content/posts/about-a-launch-today/index.en.md";
+    assert!(s.read(page).contains(r#"description = "5 February 2026""#));
+    s.write(
+        "source/edits.toml",
+        r#"
+[[edit]]
+id = "888888888888"
+lang = "en"
+find = "5 February 2026"
+replace = ""
+note = "not a subtitle"
+
+[[edit]]
+id = "888888888888"
+lang = "en"
+find = '<a href="https://gone.example/">Gone</a>'
+replace = "Gone"
+note = "404"
+"#,
+    );
+    let other = post(
+        "a00000000001",
+        "Another story",
+        "another-story-is-here",
+        EN,
+        9,
+    );
+    let right = |s: &Site| {
+        let text = s.read(page);
+        assert!(
+            !text.contains("description") && !text.contains("February"),
+            "{text}"
+        );
+        assert!(text.contains("words. Gone</p>"), "{text}");
+    };
+    assert_eq!(s.import(&[&other]), 0);
+    right(&s);
+    let before = s.files();
+    assert_eq!(s.import(&[&other, &p]), 0);
+    assert_eq!(s.files(), before);
+    // edited on Medium since, with the old text still in it
+    p.html = html + "<p>One more line.</p>";
+    p.updated_day = 8;
+    assert_eq!(s.import(&[&other, &p]), 0);
+    right(&s);
+    assert!(s.read(page).contains("One more line."));
+}

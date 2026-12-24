@@ -1,6 +1,5 @@
 +++
 title = "Claude Opus 4.6: ปฐมบทแห่ง ‘Agentic Economy’ หรือจุดจบของ SaaS แบบเดิม?"
-description = "5 กุมภาพันธ์ 2569"
 date = 2026-02-06T15:20:03Z
 slug = "claude-opus-4-6-agentic-economy-saas"
 
@@ -14,7 +13,7 @@ story_id = "729fea2872e8"
 twin_slug = "claude-opus-4-6-agentic-economy-saas"
 twin_post_id = "translation"
 reading_minutes = 3
-word_count = 758
+word_count = 755
 cover = "img/0_yUjWmVkJ3LStalG8.jpg"
 cover_width = 1600
 cover_height = 900
