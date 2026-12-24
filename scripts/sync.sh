@@ -129,6 +129,7 @@ finish() {
   if [ $code = 0 ]; then save_state ok 0 "$detail"; else save_state failed "$code" "$detail"; fi
 }
 trap 'rc=$?; [ $rc = 0 ] || [ $code != 0 ] || code=$rc; finish' EXIT
+trap 'code=143 detail="stopped by a signal"; exit 143' TERM INT HUP
 
 # A step runs in a subshell, so that its failure does not stop the steps after it.
 # It ends early with: stop <now|retry> <exit code> <reason> <what to do>
@@ -173,6 +174,8 @@ forward() { # forward <branch> <commit>
   [ "$from" != "$to" ] || return 0
   at=$(git -C "$REPO" worktree list --porcelain |
     awk -v b="branch refs/heads/$b" '/^worktree /{w=substr($0,10)} $0==b{print w}')
+  git -C "$REPO" merge-base --is-ancestor "$from" "$to" ||
+    { log "$b got a commit (${from:0:7}) during this run that is not on origin"; return 1; }
   if [ -z "$at" ]; then
     git -C "$REPO" update-ref "refs/heads/$b" "$to" "$from" || return 1
   elif [ "$at" = "$top" ]; then
@@ -189,7 +192,7 @@ forward_all() {
     forward "$b" "$to" || { log "local $b could not be moved to ${to:0:7}"; ok=0; }
   done
   [ $ok = 1 ] || stop now 4 "local develop or main cannot be moved to origin" \
-    "in $REPO: commit or stash the open changes, then git merge --ff-only origin/<branch>"
+    "see $LOG; in $REPO: push new commits, commit or stash open changes, then git merge --ff-only origin/<branch>"
 }
 
 check_branches() {
@@ -218,6 +221,9 @@ if sys.argv[2] == "fatal" and r["fatal"]:
 elif sys.argv[2] == "problems":
     for p in r["problems"]:
         print(p["id"] or "unknown", how(p), one(p["message"]), sep="\t")
+elif sys.argv[2] == "pairs":
+    for p in r.get("auto_pairs", []):
+        print(one(p))
 elif sys.argv[2] == "changes":
     for k in ("written", "removed"):
         for f in r[k]:
@@ -305,6 +311,11 @@ import_posts() {
     return
   fi
   commit_and_push
+  # a pair made without a person: status.sh shows it for a week
+  if [ -d "$STATE" ]; then
+    result pairs | sed "s/^/$(date -u +%Y-%m-%dT%H:%M:%SZ) /" >>"$STATE/auto-pairs.log" ||
+      log "cannot write $STATE/auto-pairs.log"
+  fi
 }
 
 in_clone() {
@@ -391,8 +402,21 @@ if [ $can_import = 1 ]; then
 fi
 
 # ---------- publish ----------
+# rollback.sh writes the commits it takes out of service to state/REJECTED; a successful publish.sh
+# removes the file. New articles alone do not make rolled back code good again.
+rolled_back_code() { # rolled_back_code <commit>: prints the rejected commit it still contains
+  local r other
+  [ -f "$STATE/REJECTED" ] || return 1
+  while read -r r; do
+    if [ "${1:0:7}" = "$r" ]; then echo "$r"; return 0; fi
+    git -C "$REPO" merge-base --is-ancestor "$r^{commit}" "$1" 2>/dev/null || continue
+    other=$(git -C "$REPO" -c core.quotePath=false diff --no-renames --name-only "$r" "$1" | grep -vE "$ALLOWED" || true)
+    if [ -z "$other" ]; then echo "$r"; return 0; fi
+  done <"$STATE/REJECTED"
+  return 1
+}
 publish_main() {
-  local sha served previous tried="" n=0 rc=0
+  local sha served rejected tried="" n=0 rc=0
   local tries="$STATE/publish-tries"
   sha=$(ref refs/heads/main)
   if [ $push = 1 ] && [ "$sha" != "$(ref refs/remotes/origin/main)" ]; then
@@ -407,11 +431,10 @@ publish_main() {
     [ ! -f "$STATE/alerts/public" ] || "$PUBLISH" --if-changed || true
     return
   fi
-  previous=$(cat "$STATE/PREVIOUS" 2>/dev/null || true)
-  if [[ "$previous" == *"-${sha:0:7}" ]]; then
-    log "main (${sha:0:7}) was rolled back by hand: not publishing it again"
-    alert_raise publish "main (${sha:0:7}) was rolled back by hand and is not being served" \
-      "fix it with a new commit on main, or run $PUBLISH to publish it again"
+  if rejected=$(rolled_back_code "$sha"); then
+    log "main (${sha:0:7}) has the code of $rejected, which was rolled back by hand: not publishing it"
+    alert_raise publish "release $rejected was rolled back by hand; main (${sha:0:7}) still has its code and is not being served" \
+      "fix the cause with a commit on main; or run $PUBLISH to publish main as it is"
     return
   fi
   if [ -f "$tries" ]; then read -r tried n <"$tries" || true; fi
