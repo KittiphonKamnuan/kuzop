@@ -275,7 +275,8 @@ max-height:calc(100vh - 64px);overflow-y:auto;overscroll-behavior:contain;scroll
 @media (min-width:728px){.prose figure img{width:100%;margin-inline:0}}
 .prose figcaption{margin-top:12px;text-align:center;font:14px/var(--lh-caption) var(--font-sans);color:var(--c-text-muted)}
 .zoom-box{position:relative}
-.zoom{position:absolute;top:0;left:calc(-1*var(--gutter));width:calc(100% + 2*var(--gutter));height:100%;padding:0;margin:0;border:0;background:none;cursor:zoom-in}
+.zoom{position:absolute;top:0;left:calc(-1*var(--gutter));width:calc(100% + 2*var(--gutter));height:100%;padding:0;margin:0;border:0;background:none;pointer-events:none}
+.zoom-box img{cursor:zoom-in}
 @media (min-width:728px){.zoom{left:0;width:100%}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .prose figure img{outline:1px solid var(--c-border);outline-offset:-1px}}
 [data-theme="dark"] .prose figure img{outline:1px solid var(--c-border);outline-offset:-1px}
