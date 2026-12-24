@@ -130,6 +130,8 @@
     var scrolls = function () { if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0; else pre.removeAttribute("tabindex"); };
     scrolls();
     if (w.ResizeObserver) new ResizeObserver(scrolls).observe(pre);
+    /* a late font makes the text wider, not the box */
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(scrolls);
     lab.textContent = btn.textContent; btn.textContent = ""; btn.appendChild(ico); btn.appendChild(lab);
     var use = $("use", ico), back;
     btn.addEventListener("click", function () {
@@ -144,12 +146,14 @@
   if (prose && w.HTMLDialogElement) {
     var dlg, big, cap;
     $$("figure img", prose).forEach(function (img) {
-      /* the button lies over the picture, not around it: reader modes drop buttons with their content */
+      /* the button lies over the picture, not around it: reader modes drop buttons with their content.
+         It is for the keyboard; the pointer reaches the picture, so its own menu (save, copy) works. */
       var b = d.createElement("button"), box = d.createElement("div");
-      b.type = "button"; b.className = "zoom"; b.setAttribute("aria-label", img.alt ? L.zoom + ": " + img.alt : L.zoom);
+      b.type = "button"; b.className = "zoom"; b.setAttribute("aria-label", L.zoom);
       box.className = "zoom-box";
       img.parentNode.insertBefore(box, img);
       box.appendChild(img); box.appendChild(b);
+      img.addEventListener("click", function () { b.focus({ preventScroll: true }); b.click(); });
       b.addEventListener("click", function () {
         if (!dlg) {
           dlg = d.createElement("dialog");
