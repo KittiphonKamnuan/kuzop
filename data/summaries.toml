@@ -6,7 +6,7 @@
 [2026-ai-6a5a3abc55dd]
 th = "นักพัฒนา 84% ใช้หรือวางแผนใช้ AI แต่ผลทดสอบของ METR พบว่าทำงานช้าลง 19% สรุปข้อดี ข้อเสีย และใครควรใช้ AI เขียนโค้ดในปี 2026"
 en = "84% of developers use or plan to use AI, yet METR measured experienced ones working 19% slower with it. The gains, the risks, and who should wait."
-th_points = ["ผลสำรวจ Stack Overflow 2025 พบว่านักพัฒนา 84% ใช้หรือวางแผนใช้ AI และมืออาชีพ 51% ใช้ทุกวัน", "METR ทดสอบนักพัฒนามีประสบการณ์ 16 คน พวกเขาเชื่อว่าเร็วขึ้น 20% แต่วัดจริงช้าลง 19%", "จุดที่ต้องระวังคือการรีวิวโค้ดที่กลายเป็นคอขวด ความปลอดภัย และทักษะพื้นฐานที่ค่อยๆ หายไป"]
+th_points = ["ผลสำรวจ Stack Overflow 2025 พบว่านักพัฒนา 84% ใช้หรือวางแผนใช้ AI และมืออาชีพ 51% ใช้ทุกวัน", "METR ทดสอบนักพัฒนามีประสบการณ์ 16 คน ทุกคนรู้สึกว่าเร็วขึ้น 20% แต่วัดจริงช้าลง 19%", "จุดที่ต้องระวังคือการรีวิวโค้ดที่กลายเป็นคอขวด ความปลอดภัย และทักษะพื้นฐานที่ค่อยๆ หายไป"]
 en_points = ["In the Stack Overflow 2025 survey, 84% of developers use or plan to use AI tools and 51% of professionals use them daily.", "METR tested 16 experienced developers: they felt 20% faster but were measured 19% slower.", "Watch for code review becoming the bottleneck, security, and core skills fading."]
 
 [agentic-era-best-of-next]
@@ -198,5 +198,5 @@ en = "Who pays for AI's electricity? The day AMD hit $1 trillion and Texas pause
 [youtube-3b2ee9003b67]
 th = "YouTube ล่มทั่วโลกวันที่ 18 กุมภาพันธ์ 2026 เพราะระบบแนะนำวิดีโอขัดข้อง ไม่ใช่เซิร์ฟเวอร์: ไทม์ไลน์ ผลกระทบต่อครีเอเตอร์ และบทเรียน"
 en = "YouTube's worldwide outage on 18 February 2026 came from its recommendation system, not its servers. The timeline, the impact on creators, and the lesson."
-th_points = ["ผู้ใช้ในสหรัฐฯ กว่า 350,000 รายเจอหน้าว่างในวันที่ 18 กุมภาพันธ์ 2026 และเกิดในไทยเช่นกัน", "Google ยืนยันว่าสาเหตุคือระบบแนะนำวิดีโอขัดข้อง ไม่ใช่เซิร์ฟเวอร์ล่ม", "เหตุการณ์กินเวลาราว 90 นาทีถึง 2.5 ชั่วโมงแล้วแต่อุปกรณ์ และ Google ใช้เวลา 30–40 นาทีกว่าจะยอมรับปัญหาอย่างเป็นทางการ"]
-en_points = ["More than 350,000 US users met a blank page on 18 February 2026, and Thailand was hit too.", "Google confirmed the cause was the recommendation system, not a server failure.", "It lasted about 90 minutes to 2.5 hours depending on the device, and Google took 30–40 minutes to acknowledge it."]
+th_points = ["ผู้ใช้ในสหรัฐฯ กว่า 350,000 รายเจอหน้าว่างในวันที่ 18 กุมภาพันธ์ 2026 และเกิดในไทยเช่นกัน", "Google ยืนยันว่าสาเหตุคือระบบแนะนำวิดีโอขัดข้อง ไม่ใช่เซิร์ฟเวอร์ล่ม", "เหตุการณ์กินเวลาราว 90 นาที และ Google ใช้เวลา 30–40 นาทีกว่าจะยอมรับปัญหาอย่างเป็นทางการ"]
+en_points = ["More than 350,000 US users met a blank page on 18 February 2026, and Thailand was hit too.", "Google confirmed the cause was the recommendation system, not a server failure.", "It lasted about 90 minutes, and Google took 30–40 minutes to acknowledge it."]
