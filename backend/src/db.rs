@@ -402,13 +402,25 @@ pub async fn pending_recipients(
         .collect())
 }
 
+/// Whether a recipient is still subscribed; asked right before each email of a long send.
+pub async fn is_confirmed(pool: &PgPool, subscriber_id: i64) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM subscribers WHERE id = $1 AND status = 'confirmed')",
+    )
+    .bind(subscriber_id)
+    .fetch_one(pool)
+    .await
+}
+
+/// Does nothing when the subscriber was deleted meanwhile.
 pub async fn mark_sent(
     pool: &PgPool,
     story_id: &str,
     subscriber_id: i64,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO newsletter_sends (story_id, subscriber_id) VALUES ($1, $2)
+        "INSERT INTO newsletter_sends (story_id, subscriber_id)
+         SELECT $1, id FROM subscribers WHERE id = $2 FOR KEY SHARE
          ON CONFLICT DO NOTHING",
     )
     .bind(story_id)
@@ -461,7 +473,8 @@ pub async fn sync_catalog(pool: &PgPool, ids: &[String]) -> Result<u64, sqlx::Er
     Ok(n)
 }
 
-/// Non-baseline catalog ids not included in any sent digest, oldest first.
+/// Non-baseline catalog ids not included in any sent digest nor sent on their own with
+/// `send-newsletter`, oldest first.
 pub async fn unsent_new_stories(pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT c.story_id FROM story_catalog c
@@ -469,6 +482,7 @@ pub async fn unsent_new_stories(pool: &PgPool) -> Result<Vec<String>, sqlx::Erro
             AND NOT EXISTS (SELECT 1 FROM newsletter_drafts d
                              WHERE d.status IN ('sending', 'sent')
                                AND c.story_id = ANY(d.story_ids))
+            AND NOT EXISTS (SELECT 1 FROM newsletter_sends n WHERE n.story_id = c.story_id)
           ORDER BY c.first_seen_at, c.story_id",
     )
     .fetch_all(pool)
@@ -571,6 +585,20 @@ pub async fn get_draft(pool: &PgPool, id: i64) -> Result<Option<Draft>, sqlx::Er
     )
 }
 
+/// Stories of an unsent draft that went out on their own after the draft was made.
+pub async fn sent_since_draft(pool: &PgPool, id: i64) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT DISTINCT n.story_id
+           FROM newsletter_drafts d
+           JOIN newsletter_sends n ON n.story_id = ANY(d.story_ids) AND n.sent_at > d.created_at
+          WHERE d.id = $1 AND d.status = 'draft'
+          ORDER BY n.story_id",
+    )
+    .bind(id)
+    .fetch_all(pool)
+    .await
+}
+
 pub async fn set_draft_status(pool: &PgPool, id: i64, status: &str) -> Result<(), sqlx::Error> {
     sqlx::query(
         "UPDATE newsletter_drafts
@@ -608,13 +636,15 @@ pub async fn draft_recipients(pool: &PgPool, draft_id: i64) -> Result<Vec<Recipi
         .collect())
 }
 
+/// Does nothing when the subscriber was deleted meanwhile.
 pub async fn mark_draft_sent(
     pool: &PgPool,
     draft_id: i64,
     subscriber_id: i64,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO newsletter_draft_sends (draft_id, subscriber_id) VALUES ($1, $2)
+        "INSERT INTO newsletter_draft_sends (draft_id, subscriber_id)
+         SELECT $1, id FROM subscribers WHERE id = $2 FOR KEY SHARE
          ON CONFLICT DO NOTHING",
     )
     .bind(draft_id)
