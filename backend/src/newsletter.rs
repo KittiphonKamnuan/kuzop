@@ -19,6 +19,8 @@ pub struct Summary {
     pub en: usize,
     pub sent: usize,
     pub failed: usize,
+    /// Unsubscribed or deleted their account while the send was running.
+    pub skipped: usize,
     pub dry_run: bool,
 }
 
@@ -94,6 +96,13 @@ pub async fn send(
         );
     }
     for r in &recipients {
+        if !db::is_confirmed(pool, r.id)
+            .await
+            .map_err(|e| format!("database error: {e}"))?
+        {
+            s.skipped += 1;
+            continue;
+        }
         let mut email = mailer::newsletter_email(
             &r.email,
             &r.lang,
@@ -157,7 +166,7 @@ fn digest_for(cfg: &Config, stories: &[StoryMeta], lang: &str) -> Option<db::Dra
 }
 
 /// Builds a digest draft of stories that are new since the catalog baseline and not
-/// in any sent digest, plus `include` (explicit ids). Returns `None` when there is
+/// in any sent digest or sent on their own, plus `include` (explicit ids). Returns `None` when there is
 /// nothing new. Never sends anything.
 pub async fn create_digest_draft(
     pool: &PgPool,
@@ -241,6 +250,13 @@ pub async fn send_draft(
             draft.status
         ));
     }
+    let already = db::sent_since_draft(pool, draft_id).await.map_err(dbe)?;
+    if !already.is_empty() {
+        return Err(format!(
+            "already sent with send-newsletter since draft {draft_id} was made: {}; create a new draft",
+            already.join(", ")
+        ));
+    }
     let recipients: Vec<db::Recipient> = db::draft_recipients(pool, draft_id)
         .await
         .map_err(dbe)?
@@ -270,6 +286,10 @@ pub async fn send_draft(
         let Some(body) = draft.body(&r.lang) else {
             continue;
         };
+        if !db::is_confirmed(pool, r.id).await.map_err(dbe)? {
+            s.skipped += 1;
+            continue;
+        }
         let mut email = mailer::personalize_digest(
             &r.email,
             &body.subject,

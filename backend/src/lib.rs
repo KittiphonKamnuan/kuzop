@@ -37,11 +37,12 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(db: PgPool, cfg: Config, stories: StoryStore, mailer: Mailer) -> Self {
+        let limits = Limits::new(cfg.mail_max_per_hour, cfg.mail_max_per_day);
         Self {
             db,
             cfg: Arc::new(cfg),
             stories,
-            limits: Arc::new(Limits::default()),
+            limits: Arc::new(limits),
             mailer,
             popular: Arc::new(popular::PopularCache::default()),
         }
@@ -73,6 +74,7 @@ pub fn spawn_maintenance(state: &AppState) {
         }
     });
     let pool = state.db.clone();
+    let lapsed = state.cfg.cleanup_lapsed_resubscribes;
     tokio::spawn(async move {
         let mut t = tokio::time::interval(Duration::from_secs(3600));
         loop {
@@ -82,6 +84,12 @@ pub fn spawn_maintenance(state: &AppState) {
                     tracing::info!(view_rows = v, pending_subscribers = s, "cleanup done")
                 }
                 Err(e) => tracing::error!(error = %e, "cleanup failed"),
+            }
+            if lapsed {
+                match db::restore_unsubscribed(&pool).await {
+                    Ok(n) => tracing::info!(subscribers = n, "lapsed resubscribes undone"),
+                    Err(e) => tracing::error!(error = %e, "lapsed resubscribe cleanup failed"),
+                }
             }
             match account::cleanup(&pool).await {
                 Ok((s, c)) => tracing::info!(sessions = s, login_codes = c, "account cleanup done"),

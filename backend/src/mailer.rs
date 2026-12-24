@@ -5,6 +5,9 @@ use std::time::Duration;
 
 use serde_json::json;
 
+/// Below the request timeout, so a slow provider still gets a proper error response.
+pub const SEND_TIMEOUT: Duration = Duration::from_secs(8);
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OutgoingEmail {
     pub to: String,
@@ -25,7 +28,10 @@ pub enum SendOutcome {
 pub enum MailError {
     /// Provider asked us to slow down (HTTP 429).
     RateLimited,
+    /// The provider was not reached.
     Http(String),
+    /// The connection failed later on; the email may have been accepted.
+    Unknown(String),
     Status(u16, String),
 }
 
@@ -33,13 +39,20 @@ impl std::fmt::Display for MailError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             MailError::RateLimited => write!(f, "rate limited by email provider"),
-            MailError::Http(e) => write!(f, "email request failed: {e}"),
+            MailError::Http(e) | MailError::Unknown(e) => write!(f, "email request failed: {e}"),
             MailError::Status(s, body) => write!(f, "email provider returned {s}: {body}"),
         }
     }
 }
 
 impl std::error::Error for MailError {}
+
+impl MailError {
+    /// The email certainly did not go out.
+    pub fn not_sent(&self) -> bool {
+        !matches!(self, MailError::Unknown(_))
+    }
+}
 
 #[derive(Clone)]
 pub enum Mailer {
@@ -127,10 +140,15 @@ impl Mailer {
                 if let Some(k) = &email.idempotency_key {
                     req = req.header("Idempotency-Key", k);
                 }
-                let resp = req
-                    .send()
-                    .await
-                    .map_err(|e| MailError::Http(e.without_url().to_string()))?;
+                let resp = req.send().await.map_err(|e| {
+                    let reached = !e.is_connect();
+                    let e = e.without_url().to_string();
+                    if reached {
+                        MailError::Unknown(e)
+                    } else {
+                        MailError::Http(e)
+                    }
+                })?;
                 let status = resp.status();
                 if status.is_success() {
                     return Ok(SendOutcome::Sent);
@@ -186,14 +204,14 @@ pub fn confirmation_email(to: &str, lang: &str, confirm_url: &str) -> OutgoingEm
             "Confirm your kuzop newsletter subscription",
             "Please confirm that you want to receive new articles from kuzop.com by email.",
             "Confirm subscription",
-            "If you did not request this, you can ignore this email and you will not be subscribed.",
+            "If you did not request this, ignore this email and nothing changes.",
         )
     } else {
         (
             "ยืนยันการรับจดหมายข่าว kuzop",
             "กรุณายืนยันว่าต้องการรับบทความใหม่จาก kuzop.com ทางอีเมล",
             "ยืนยันการสมัคร",
-            "หากคุณไม่ได้สมัคร ไม่ต้องทำอะไร อีเมลนี้จะไม่ถูกเพิ่มในรายชื่อ",
+            "หากคุณไม่ได้สมัคร ไม่ต้องทำอะไร และจะไม่มีอะไรเปลี่ยนแปลง",
         )
     };
     let html = layout(

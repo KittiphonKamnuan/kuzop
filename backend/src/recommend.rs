@@ -543,8 +543,7 @@ async fn recommend(
 }
 
 fn limit(st: &AppState, v: &Visitor) -> ApiResult<()> {
-    let (vk, ik) = rate_keys(st, v);
-    if st.limits.recommend.allow(&vk, &ik) {
+    if st.limits.recommend.allow(&rate_keys(st, v)) {
         Ok(())
     } else {
         Err(ApiError::TooManyRequests)

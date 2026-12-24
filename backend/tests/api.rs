@@ -11,7 +11,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
-use axum::http::{Request, StatusCode, header};
+use axum::http::{HeaderValue, Request, StatusCode, header};
 use http_body_util::BodyExt;
 use kuzop_api::mailer::OutgoingEmail;
 use kuzop_api::{AppState, Config, Mailer, StoryStore, db, newsletter, routes};
@@ -55,7 +55,12 @@ async fn fresh_db() -> (PgPool, String) {
 }
 
 fn config(url: &str, extra: &[(&str, &str)]) -> Config {
-    let mut vars: Vec<(String, String)> = vec![
+    // The first entry of a name wins, so `extra` overrides the defaults.
+    let mut vars: Vec<(String, String)> = extra
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+    vars.extend([
         ("DATABASE_URL".into(), url.into()),
         (
             "HASH_SALT_SECRET".into(),
@@ -63,10 +68,7 @@ fn config(url: &str, extra: &[(&str, &str)]) -> Config {
         ),
         ("STORIES_FILE".into(), "/nonexistent".into()),
         ("SITE_URL".into(), "https://kuzop.com".into()),
-    ];
-    for (k, v) in extra {
-        vars.push((k.to_string(), v.to_string()));
-    }
+    ]);
     Config::from_lookup(
         move |k| vars.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone()),
         |_| Err(std::io::Error::other("no files in tests")),
@@ -153,7 +155,8 @@ struct Resp {
 async fn call(app: &Router, r: Req) -> Resp {
     let mut b = Request::builder().method(r.method).uri(&r.uri);
     for (k, v) in &r.headers {
-        b = b.header(*k, v);
+        // Bytes: browsers may send values outside ASCII.
+        b = b.header(*k, HeaderValue::from_bytes(v.as_bytes()).expect("header"));
     }
     let mut req = b
         .body(r.body.map(Body::from).unwrap_or_else(Body::empty))
@@ -339,10 +342,23 @@ async fn cross_origin_writes_are_rejected() {
         assert_eq!(r.status, StatusCode::FORBIDDEN, "{uri}");
         assert_eq!(r.body["error"], "cross_origin_rejected");
     }
-    // Allowed: exact site origin, loopback dev origin, or same-origin fetch metadata.
+    // Loopback pages have no business with the real site.
+    let r = call(
+        &c.app,
+        Req::post("/api/views/story-a").header("origin", "http://127.0.0.1:1111"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    let dev = setup_with(&[("SITE_URL", "http://127.0.0.1:1111")], false).await;
+    let r = call(
+        &dev.app,
+        Req::post("/api/views/story-a").header("origin", "http://127.0.0.1:3000"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    // Allowed: exact site origin or same-origin fetch metadata.
     for req in [
         Req::post("/api/views/story-a"),
-        Req::post("/api/views/story-a").header("origin", "http://127.0.0.1:1111"),
         Req::post("/api/views/story-a")
             .without("origin")
             .header("sec-fetch-site", "same-origin"),
@@ -1321,6 +1337,61 @@ async fn login_code_reports_email_failure_and_allows_retry() {
     }
 }
 
+/// A code is stored before its email goes out. Until the provider accepts the email nobody can
+/// use it, so failed deliveries never add to the number of tries.
+#[tokio::test]
+async fn login_code_works_only_after_its_email_was_accepted() {
+    let c = setup().await;
+    let gate = Arc::new(tokio::sync::Semaphore::new(0));
+    let open = gate.clone();
+    let (mailer, seen) = provider(move |n| {
+        let open = open.clone();
+        async move {
+            open.acquire().await.unwrap().forget();
+            if n < 3 {
+                StatusCode::INTERNAL_SERVER_ERROR
+            } else {
+                StatusCode::OK
+            }
+        }
+    })
+    .await;
+    let mut state = c.state.clone();
+    state.mailer = mailer;
+    let app = routes::router(state);
+    for round in 1..=3 {
+        let ask = tokio::spawn({
+            let app = app.clone();
+            async move { call(&app, ask_code("a@example.com")).await.status }
+        });
+        while seen.lock().unwrap().len() < round {
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        let text = seen.lock().unwrap()[round - 1]["text"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let digits = |w: &&str| w.len() == 6 && w.bytes().all(|b| b.is_ascii_digit());
+        let code = text
+            .split(|ch: char| !ch.is_ascii_alphanumeric())
+            .find(digits)
+            .unwrap()
+            .to_string();
+        let early = call(&app, verify("a@example.com", &code)).await;
+        assert_eq!(early.status, StatusCode::BAD_REQUEST, "round {round}");
+        gate.add_permits(1);
+        let asked = ask.await.unwrap();
+        let after = call(&app, verify("a@example.com", &code)).await;
+        if round < 3 {
+            assert_eq!(asked, StatusCode::SERVICE_UNAVAILABLE);
+            assert_eq!(after.status, StatusCode::BAD_REQUEST);
+        } else {
+            assert_eq!(asked, StatusCode::ACCEPTED);
+            assert_eq!(after.status, StatusCode::OK);
+        }
+    }
+}
+
 #[tokio::test]
 async fn profile_settings() {
     let c = setup_with(&[], true).await;
@@ -1757,4 +1828,621 @@ async fn concurrent_first_visits_count_once() {
             .await
             .unwrap();
     assert_eq!(t, (1, 20));
+}
+
+// ---- limits, races and cleanup ----
+
+fn sign_up(email: &str) -> Req {
+    Req::post("/api/newsletter/subscribe").json(json!({"email": email, "lang": "en"}))
+}
+
+fn patch_me(cookie: &str, uri: &str, v: Value) -> Req {
+    Req::new("PATCH", uri)
+        .header("origin", ORIGIN)
+        .header("cookie", cookie)
+        .json(v)
+}
+
+async fn subscriber_status(pool: &PgPool, email: &str) -> Option<String> {
+    sqlx::query_scalar("SELECT status FROM subscribers WHERE email_norm = $1")
+        .bind(email)
+        .fetch_optional(pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn one_visitor_over_the_limit_does_not_block_the_address() {
+    let c = setup_with(&[], true).await;
+    let mut ok = 0;
+    for i in 0..25 {
+        let r = call(&c.app, sign_up(&format!("n{i}@example.com"))).await;
+        ok += i32::from(r.status == StatusCode::ACCEPTED);
+    }
+    assert_eq!(ok, 5);
+    let r = call(
+        &c.app,
+        sign_up("b@example.com").header("user-agent", OTHER_UA),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::ACCEPTED);
+}
+
+#[tokio::test]
+async fn ipv6_addresses_of_one_line_share_the_mail_limits() {
+    let c = setup_with(&[("TRUSTED_PROXY", "10.0.0.0/8")], true).await;
+    let ask = |i: usize, ip: String| {
+        ask_code(&format!("v{i}@example.com"))
+            .peer("10.0.0.5:1")
+            .header("cf-connecting-ip", ip)
+    };
+    let mut ok = 0;
+    for i in 0..60 {
+        // Half in one /64, half spread over the /48.
+        let ip = if i < 30 {
+            format!("2001:db8:1:1::{i:x}")
+        } else {
+            format!("2001:db8:1:{i:x}::1")
+        };
+        ok += i32::from(call(&c.app, ask(i, ip)).await.status == StatusCode::ACCEPTED);
+    }
+    assert_eq!(ok, 10, "a quarter of the hourly cap");
+    assert_eq!(c.outbox.as_ref().unwrap().lock().unwrap().len(), 10);
+    let r = call(&c.app, ask(99, "2001:db8:2::1".into())).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "other networks go on");
+}
+
+#[tokio::test]
+async fn outgoing_mail_is_capped_for_the_whole_site() {
+    let c = setup_with(&[("MAIL_MAX_PER_DAY", "8")], true).await;
+    let peers = ["198.51.100.1:1", "198.51.100.2:1", "198.51.100.3:1"];
+    let mut confirmations = vec![];
+    for i in 0..6 {
+        let r = call(
+            &c.app,
+            sign_up(&format!("s{i}@example.com")).peer(peers[i / 2]),
+        )
+        .await;
+        confirmations.push(r.status.as_u16());
+    }
+    assert_eq!(confirmations, [202, 202, 202, 202, 503, 503]);
+    confirmed_subscriber(&c.pool, "member@example.com", "en").await;
+    let r = call(&c.app, sign_up("member@example.com").peer(peers[2])).await;
+    assert_eq!(r.status.as_u16(), 503, "same answer for a subscriber");
+    // Sign-in still works on the other half, then stops as well.
+    let mut codes = vec![];
+    for (i, peer) in [
+        "198.51.100.4:1",
+        "198.51.100.4:1",
+        "198.51.100.5:1",
+        "198.51.100.5:1",
+        "198.51.100.6:1",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let r = call(&c.app, ask_code(&format!("c{i}@example.com")).peer(peer)).await;
+        codes.push(r.status.as_u16());
+    }
+    assert_eq!(codes, [202, 202, 202, 202, 503]);
+    assert_eq!(c.outbox.as_ref().unwrap().lock().unwrap().len(), 8);
+}
+
+#[tokio::test]
+async fn strangers_cannot_use_up_the_owners_tries() {
+    let c = setup_with(&[], true).await;
+    call(&c.app, ask_code("a@example.com")).await;
+    let code = last_code(c.outbox.as_ref().unwrap());
+    let bad = wrong(&code);
+    for peer in ["198.51.100.1:1", "198.51.100.2:1", "198.51.100.3:1"] {
+        for _ in 0..5 {
+            call(&c.app, verify("a@example.com", bad).peer(peer)).await;
+        }
+    }
+    let r = call(
+        &c.app,
+        verify("a@example.com", &code).peer("198.51.100.4:1"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "5 tries for strangers");
+    for _ in 0..4 {
+        call(&c.app, verify("a@example.com", bad)).await;
+    }
+    let attempts: i32 = sqlx::query_scalar("SELECT attempts FROM login_codes")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(attempts, 9);
+    let r = call(&c.app, verify("a@example.com", &code)).await;
+    assert_eq!(r.status, StatusCode::OK, "the owner still has a try left");
+}
+
+/// The reader may leave the page while the email is on its way: its code still works.
+#[tokio::test]
+async fn login_code_works_when_the_reader_left_before_the_answer() {
+    let c = setup().await;
+    let gate = Arc::new(tokio::sync::Semaphore::new(0));
+    let open = gate.clone();
+    let (mailer, seen) = provider(move |_| {
+        let open = open.clone();
+        async move {
+            open.acquire().await.unwrap().forget();
+            StatusCode::OK
+        }
+    })
+    .await;
+    let mut state = c.state.clone();
+    state.mailer = mailer;
+    let app = routes::router(state);
+    let ask = tokio::spawn({
+        let app = app.clone();
+        async move { call(&app, ask_code("a@example.com")).await.status }
+    });
+    while seen.lock().unwrap().is_empty() {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    ask.abort();
+    assert!(ask.await.unwrap_err().is_cancelled());
+    gate.add_permits(1);
+    let text = seen.lock().unwrap()[0]["text"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let code = text
+        .split(|ch: char| !ch.is_ascii_alphanumeric())
+        .find(|w| w.len() == 6 && w.bytes().all(|b| b.is_ascii_digit()))
+        .unwrap();
+    let mut valid = false;
+    for _ in 0..200 {
+        valid = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM login_codes WHERE expires_at > now())",
+        )
+        .fetch_one(&c.state.db)
+        .await
+        .unwrap();
+        if valid {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(valid);
+    let r = call(&app, verify("a@example.com", code)).await;
+    assert_eq!(r.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_code_someone_else_asked_for_works_for_the_owner() {
+    let c = setup_with(&[], true).await;
+    let stranger = "198.51.100.1:1";
+    call(&c.app, ask_code("a@example.com").peer(stranger)).await;
+    let code = last_code(c.outbox.as_ref().unwrap());
+    for _ in 0..8 {
+        call(&c.app, verify("a@example.com", wrong(&code)).peer(stranger)).await;
+    }
+    let r = call(&c.app, verify("a@example.com", &code)).await;
+    assert_eq!(r.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn never_more_than_ten_wrong_tries_per_code() {
+    let c = setup_with(&[], true).await;
+    call(&c.app, ask_code("a@example.com")).await;
+    let code = last_code(c.outbox.as_ref().unwrap());
+    let mut set = tokio::task::JoinSet::new();
+    for peer in [
+        "203.0.113.7:1",
+        "198.51.100.1:1",
+        "198.51.100.2:1",
+        "198.51.100.3:1",
+        "198.51.100.4:1",
+    ] {
+        for _ in 0..8 {
+            let app = c.app.clone();
+            let req = verify("a@example.com", wrong(&code)).peer(peer);
+            set.spawn(async move { call(&app, req).await.status });
+        }
+    }
+    while let Some(s) = set.join_next().await {
+        assert_eq!(s.unwrap(), StatusCode::BAD_REQUEST);
+    }
+    let attempts: i32 = sqlx::query_scalar("SELECT attempts FROM login_codes")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(attempts, 10);
+}
+
+#[tokio::test]
+async fn one_network_cannot_use_up_an_address_daily_codes() {
+    let c = setup_with(&[], true).await;
+    let ask = |peer: &'static str| ask_code("a@example.com").peer(peer);
+    let mut stranger = vec![];
+    for _ in 0..12 {
+        stranger.push(call(&c.app, ask("198.51.100.1:1")).await.status.as_u16());
+        sqlx::query("UPDATE login_codes SET sent_at = now() - interval '2 minutes'")
+            .execute(&c.pool)
+            .await
+            .unwrap();
+    }
+    let sent = stranger.iter().filter(|s| **s == 202).count();
+    assert_eq!(sent, 5, "{stranger:?}");
+    let r = call(&c.app, ask("203.0.113.7:1")).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED);
+    assert_eq!(c.outbox.as_ref().unwrap().lock().unwrap().len(), 6);
+}
+
+#[tokio::test]
+async fn user_agents_outside_ascii_are_readers() {
+    let c = setup().await;
+    let ua = format!("{BROWSER_UA} Caf\u{e9}");
+    let r = call(
+        &c.app,
+        Req::post("/api/views/story-a").header("user-agent", ua.clone()),
+    )
+    .await;
+    assert_eq!(r.body["views"], 1);
+    let r = call(
+        &c.app,
+        Req::post("/api/claps/story-a")
+            .header("user-agent", ua)
+            .json(json!({"count": 3})),
+    )
+    .await;
+    assert_eq!((&r.body["added"], &r.body["mine"]), (&json!(3), &json!(3)));
+}
+
+#[tokio::test]
+async fn saving_settings_leaves_a_pending_sign_up_alone() {
+    let c = setup_with(&[], true).await;
+    let cookie = sign_in(&c, "a@example.com").await;
+    call(&c.app, sign_up("a@example.com")).await;
+    let mails = wait_for_mail(c.outbox.as_ref().unwrap(), 2).await;
+    // Older pages send every field, whether it was changed or not.
+    let r = call(
+        &c.app,
+        patch_me(
+            &cookie,
+            "/api/me",
+            json!({"display_name": "New", "newsletter": "off"}),
+        ),
+    )
+    .await;
+    assert_eq!(r.body["user"]["display_name"], "New");
+    let link = extract_path(&mails[1].text, "https://kuzop.com/api/newsletter/confirm?");
+    let r = call(&c.app, Req::new("GET", link)).await;
+    assert_eq!(location(&r), "/en/newsletter/confirmed/");
+    assert_eq!(me(&c, &cookie).await["newsletter"], "en");
+}
+
+#[tokio::test]
+async fn a_stale_settings_page_cannot_change_the_newsletter() {
+    let c = setup_with(&[], true).await;
+    let cookie = sign_in(&c, "a@example.com").await;
+    // The page was loaded while subscribed in Thai; meanwhile a link in an email unsubscribed.
+    let stale = "/api/me?newsletter_was=th";
+    let r = call(
+        &c.app,
+        patch_me(
+            &cookie,
+            stale,
+            json!({"display_name": "New", "newsletter": "en"}),
+        ),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CONFLICT);
+    assert_eq!(r.body, json!({"error": "newsletter_changed"}));
+    let user = me(&c, &cookie).await;
+    assert_eq!(
+        (&user["display_name"], &user["newsletter"]),
+        (&Value::Null, &json!("off")),
+        "nothing is written"
+    );
+    let r = call(
+        &c.app,
+        patch_me(
+            &cookie,
+            "/api/me?newsletter_was=off",
+            json!({"newsletter": "en"}),
+        ),
+    )
+    .await;
+    assert_eq!(r.body["user"]["newsletter"], "en");
+}
+
+#[tokio::test]
+async fn settings_saved_while_the_account_is_deleted_write_nothing() {
+    let c = setup_with(&[], true).await;
+    let cookie = sign_in(&c, "a@example.com").await;
+    // Another tab is deleting the account: the row is locked, not yet gone.
+    let mut tx = c.pool.begin().await.unwrap();
+    sqlx::query("DELETE FROM users")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let app = c.app.clone();
+    let req = patch_me(
+        &cookie,
+        "/api/me",
+        json!({"display_name": "x", "newsletter": "th"}),
+    );
+    let save = tokio::spawn(async move { call(&app, req).await });
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    tx.commit().await.unwrap();
+    let r = save.await.unwrap();
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(subscriber_status(&c.pool, "a@example.com").await, None);
+}
+
+#[tokio::test]
+async fn an_account_deleted_while_settings_are_saved_leaves_nothing() {
+    let c = setup_with(&[], true).await;
+    let cookie = sign_in(&c, "a@example.com").await;
+    // Another tab is saving: it holds the user row and is about to subscribe the address.
+    let mut tx = c.pool.begin().await.unwrap();
+    sqlx::query("UPDATE users SET display_name = 'x'")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let app = c.app.clone();
+    let req = Req::new("DELETE", "/api/me")
+        .header("origin", ORIGIN)
+        .header("cookie", cookie)
+        .json(json!({"email": "a@example.com"}));
+    let delete = tokio::spawn(async move { call(&app, req).await });
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    sqlx::query(
+        "INSERT INTO subscribers (email, email_norm, lang, status, unsubscribe_nonce, confirmed_at)
+         VALUES ('a@example.com', 'a@example.com', 'th', 'confirmed', decode(repeat('00', 16), 'hex'), now())",
+    )
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(delete.await.unwrap().status, StatusCode::OK);
+    assert_eq!(subscriber_status(&c.pool, "a@example.com").await, None);
+}
+
+/// A provider that runs `on_mail(n)` while handling its n-th email and answers with its status.
+async fn provider<F, Fut>(on_mail: F) -> (Mailer, MockSeen)
+where
+    F: Fn(usize) -> Fut + Clone + Send + Sync + 'static,
+    Fut: Future<Output = StatusCode> + Send + 'static,
+{
+    use axum::routing::post;
+    let seen: MockSeen = Arc::new(Mutex::new(Vec::new()));
+    let s2 = seen.clone();
+    let app = Router::new().route(
+        "/emails",
+        post(move |body: String| {
+            let (seen, on_mail) = (s2.clone(), on_mail.clone());
+            async move {
+                let n = {
+                    let mut seen = seen.lock().unwrap();
+                    seen.push(serde_json::from_str(&body).unwrap());
+                    seen.len()
+                };
+                (on_mail(n).await, "{}")
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let mailer = Mailer::resend(
+        "k".into(),
+        "f <f@kuzop.com>".into(),
+        format!("http://{addr}"),
+    )
+    .unwrap();
+    (mailer, seen)
+}
+
+fn recipients(seen: &MockSeen) -> Vec<String> {
+    let seen = seen.lock().unwrap();
+    seen.iter()
+        .map(|m| m["to"][0].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[tokio::test]
+async fn failed_confirmation_is_told_and_can_be_retried_at_once() {
+    let c = setup().await;
+    let (mailer, seen) = provider(|n| async move {
+        if n <= 3 {
+            StatusCode::INTERNAL_SERVER_ERROR
+        } else {
+            StatusCode::OK
+        }
+    })
+    .await;
+    let mut state = c.state.clone();
+    state.mailer = mailer;
+    let app = routes::router(state);
+    confirmed_subscriber(&c.pool, "member@example.com", "th").await;
+    let mut answers = vec![];
+    for email in ["new@example.com", "member@example.com", "new@example.com"] {
+        let r = call(&app, sign_up(email)).await;
+        answers.push((r.status.as_u16(), r.body["error"].clone()));
+    }
+    let failed = (503, json!("email_unavailable"));
+    assert_eq!(answers, [failed.clone(), failed.clone(), failed]);
+    // The provider is back: the same reader succeeds without waiting, and both addresses
+    // still look the same from outside.
+    let new = call(&app, sign_up("new@example.com")).await;
+    let member = call(&app, sign_up("member@example.com")).await;
+    assert_eq!(new.status, StatusCode::ACCEPTED);
+    assert_eq!((new.status, &new.body), (member.status, &member.body));
+    assert_eq!(seen.lock().unwrap().len(), 5);
+    // Asking for a subscribed address changes nothing about the subscription.
+    let row: (String, String) = sqlx::query_as(
+        "SELECT status, lang FROM subscribers WHERE email_norm = 'member@example.com'",
+    )
+    .fetch_one(&c.pool)
+    .await
+    .unwrap();
+    assert_eq!(row, ("confirmed".into(), "th".into()));
+}
+
+#[tokio::test]
+async fn deleting_an_account_does_not_stop_a_running_send() {
+    let c = setup_with(&[("NEWSLETTER_AUTOSEND", "true")], false).await;
+    let store = &c.state.stories;
+    let draft = newsletter::create_digest_draft(&c.pool, &c.state.cfg, store, &["story-a".into()])
+        .await
+        .unwrap()
+        .unwrap();
+    for digest in [true, false] {
+        let emails = [
+            "a@example.com",
+            "b@example.com",
+            "c@example.com",
+            "d@example.com",
+        ];
+        for e in emails {
+            confirmed_subscriber(&c.pool, e, "en").await;
+        }
+        let pool = c.pool.clone();
+        // While the first email goes out, its recipient and the next one delete their accounts.
+        let (mailer, seen) = provider(move |n| {
+            let pool = pool.clone();
+            async move {
+                if n == 1 {
+                    sqlx::query(
+                        "DELETE FROM subscribers WHERE email_norm IN ('a@example.com', 'b@example.com')",
+                    )
+                    .execute(&pool)
+                    .await
+                    .unwrap();
+                }
+                StatusCode::OK
+            }
+        })
+        .await;
+        let (pool, cfg) = (&c.pool, &c.state.cfg);
+        let s = if digest {
+            newsletter::send_draft(pool, cfg, &mailer, draft.id, false, Duration::ZERO).await
+        } else {
+            let story = store.get("story-b").unwrap();
+            newsletter::send(pool, cfg, &mailer, &story, false, Duration::ZERO).await
+        }
+        .unwrap();
+        assert_eq!((s.sent, s.failed, s.skipped), (3, 0, 1));
+        assert_eq!(
+            recipients(&seen),
+            ["a@example.com", "c@example.com", "d@example.com"]
+        );
+        sqlx::query("DELETE FROM subscribers")
+            .execute(&c.pool)
+            .await
+            .unwrap();
+    }
+    let d = db::get_draft(&c.pool, draft.id).await.unwrap().unwrap();
+    assert_eq!(d.status, "sent");
+}
+
+#[tokio::test]
+async fn stories_sent_on_their_own_stay_out_of_digests() {
+    let c = setup_with(&[("NEWSLETTER_AUTOSEND", "true")], true).await;
+    let (cfg, store) = (&c.state.cfg, &c.state.stories);
+    db::sync_catalog(&c.pool, &["story-a".into()])
+        .await
+        .unwrap();
+    confirmed_subscriber(&c.pool, "en@example.com", "en").await;
+    let draft = |include: Vec<String>| {
+        let pool = c.pool.clone();
+        async move {
+            newsletter::create_digest_draft(&pool, cfg, store, &include)
+                .await
+                .unwrap()
+                .unwrap()
+        }
+    };
+    let before = draft(vec![]).await;
+    assert_eq!(before.story_ids, ["story-b", "story-c", "story-d"]);
+    let story = store.get("story-b").unwrap();
+    newsletter::send(&c.pool, cfg, &c.state.mailer, &story, false, Duration::ZERO)
+        .await
+        .unwrap();
+    // The draft made earlier would repeat it.
+    let send =
+        |id| newsletter::send_draft(&c.pool, cfg, &c.state.mailer, id, false, Duration::ZERO);
+    let err = send(before.id).await.unwrap_err();
+    assert!(err.contains("story-b"), "{err}");
+    let after = draft(vec![]).await;
+    assert_eq!(after.story_ids, ["story-c", "story-d"]);
+    // Asked for by name it is included, and that draft can be sent.
+    let again = draft(vec!["story-b".into()]).await;
+    assert_eq!(again.story_ids, ["story-c", "story-d", "story-b"]);
+    assert_eq!(send(again.id).await.unwrap().sent, 1);
+}
+
+#[tokio::test]
+async fn lapsed_resubscribes_return_to_unsubscribed() {
+    let c = setup().await;
+    let add = |email: &'static str, status: &'static str, before: bool, age: i32| {
+        let pool = c.pool.clone();
+        async move {
+            sqlx::query(
+                "INSERT INTO subscribers (email, email_norm, lang, status, unsubscribe_nonce,
+                                          confirmed_at, unsubscribed_at, confirm_token_hash, confirm_expires_at)
+                 VALUES ($1, $1, 'th', $2, decode(repeat('00', 16), 'hex'),
+                         CASE WHEN $3 THEN now() - interval '90 days' END,
+                         CASE WHEN $3 THEN now() - interval '80 days' END,
+                         sha256($1::bytea), now() - make_interval(days => $4))",
+            )
+            .bind(email)
+            .bind(status)
+            .bind(before)
+            .bind(age)
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+    };
+    add("lapsed@example.com", "pending", true, 60).await;
+    add("waiting@example.com", "pending", true, 1).await;
+    add("never@example.com", "pending", false, 60).await;
+    add("member@example.com", "confirmed", true, 60).await;
+
+    // The regular cleanup deletes only the one that never was a subscriber.
+    assert_eq!(db::cleanup(&c.pool).await.unwrap().1, 1);
+    assert_eq!(subscriber_status(&c.pool, "never@example.com").await, None);
+    let status = |e| subscriber_status(&c.pool, e);
+    assert_eq!(status("lapsed@example.com").await.unwrap(), "pending");
+
+    assert_eq!(db::restore_unsubscribed(&c.pool).await.unwrap(), 1);
+    assert_eq!(status("lapsed@example.com").await.unwrap(), "unsubscribed");
+    assert_eq!(status("waiting@example.com").await.unwrap(), "pending");
+    assert_eq!(status("member@example.com").await.unwrap(), "confirmed");
+    let kept: bool = sqlx::query_scalar(
+        "SELECT unsubscribed_at < now() - interval '79 days' FROM subscribers
+          WHERE email_norm = 'lapsed@example.com'",
+    )
+    .fetch_one(&c.pool)
+    .await
+    .unwrap();
+    assert!(kept, "the original unsubscribe date stays");
+}
+
+#[tokio::test]
+async fn campaign_names_count_as_their_source() {
+    let c = setup().await;
+    for (ip, source) in [
+        ("198.51.100.1:1", "facebook"),
+        ("198.51.100.2:1", "newsletter"),
+        ("198.51.100.3:1", "made-up"),
+    ] {
+        let r = Req::post("/api/hit")
+            .peer(ip)
+            .json(json!({"path": "/", "source": source}));
+        assert_eq!(call(&c.app, r).await.status, StatusCode::NO_CONTENT);
+    }
+    let keys: Vec<String> =
+        sqlx::query_scalar("SELECT key FROM traffic_daily WHERE kind = 'source' ORDER BY key")
+            .fetch_all(&c.pool)
+            .await
+            .unwrap();
+    assert_eq!(keys, ["newsletter", "other", "social:Facebook"]);
 }
