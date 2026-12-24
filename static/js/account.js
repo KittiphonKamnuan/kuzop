@@ -36,6 +36,8 @@
 
   function login(root) {
     var f1 = root.querySelector("[data-step=email]"), f2 = root.querySelector("[data-step=code]");
+    /* the language switch keeps the page to return to */
+    if (location.search) d.querySelectorAll(".lang a[hreflang]").forEach(function (a) { a.href = a.getAttribute("href") + location.search; });
     var re = root.querySelector("[data-resend]"), email = "", timer, sending = false;
 
     function dest() {
