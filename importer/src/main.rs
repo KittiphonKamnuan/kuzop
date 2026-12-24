@@ -25,11 +25,13 @@ use html5ever::tendril::TendrilSink;
 use html5ever::{Attribute, LocalName, ParseOpts, QualName, local_name, ns, parse_fragment};
 use icu_segmenter::WordSegmenter;
 use icu_segmenter::options::WordBreakInvariantOptions;
-use markup5ever_rcdom::{Handle, NodeData, RcDom, SerializableHandle};
+use markup5ever_rcdom::{Handle, Node, NodeData, RcDom, SerializableHandle};
 use quick_xml::events::Event;
 use serde::{Deserialize, Serialize};
 
+mod ids;
 mod layers;
+mod markup;
 mod pages;
 mod pairing;
 mod plan;
@@ -907,6 +909,7 @@ fn to_item(r: RawItem) -> Res<Item> {
         s if s.is_empty() => slugify(&r.title),
         s => s,
     };
+    check_story(&r.title, &r.html)?;
     let published = DateTime::parse_from_rfc2822(&r.pub_date)?.with_timezone(&Utc);
     let updated = if r.updated.is_empty() {
         None
@@ -926,6 +929,50 @@ fn to_item(r: RawItem) -> Res<Item> {
         subtitle: None,
         source: "rss",
     })
+}
+
+/// Least share of Thai and basic Latin (a-z) letters in a story. The published stories have at
+/// least 99.9%; Japanese with many English terms has about half, Vietnamese about 70%.
+const MIN_KNOWN_LETTERS: f64 = 0.8;
+
+/// Refuse a story the site cannot show: without a title, or in a language it has no edition for.
+/// (French or German use nearly the same letters as English and are not noticed.)
+fn check_story(title: &str, html: &str) -> Res<()> {
+    let invisible = |c: char| {
+        c.is_whitespace()
+            || c.is_control()
+            || matches!(
+                c,
+                '\u{AD}' | '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{FEFF}'
+            )
+    };
+    if title.chars().all(invisible) {
+        return Err("the title is empty".into());
+    }
+    let (_dom, root) = translation::parse_body(html);
+    let mut code = Vec::new();
+    find_all(
+        &root,
+        &|n| matches!(el_name(n), Some("pre" | "code" | "script" | "style")),
+        &mut code,
+    );
+    code.iter().for_each(detach);
+    let text = format!("{title} {}", text_of(&root));
+    let letters = text.chars().filter(|c| c.is_alphabetic() || is_thai(*c));
+    let (mut all, mut known) = (0, 0);
+    for c in letters {
+        all += 1;
+        known += usize::from(c.is_ascii() || is_thai(c));
+    }
+    let share = known as f64 / f64::from(all.max(1));
+    if all > 0 && share < MIN_KNOWN_LETTERS {
+        return Err(format!(
+            "neither Thai nor English: only {:.0}% of the letters outside code are Thai or Latin",
+            share * 100.0
+        )
+        .into());
+    }
+    Ok(())
 }
 
 fn is_thai(c: char) -> bool {
@@ -1412,6 +1459,7 @@ fn parse_export_file(path: &Path, args: &Args, prefix: &str) -> Res<ExportOutcom
     serialize(&mut out, &SerializableHandle::from(body.clone()), opts)?;
     let body_html = String::from_utf8(out)?;
     drop(dom);
+    check_story(&title, &body_html)?;
 
     Ok(ExportOutcome::Item(Box::new(Item {
         post_id,
@@ -1456,8 +1504,11 @@ struct Processed {
     image_nodes: Vec<Handle>,
     images: Vec<ImgRef>,
     cover_index: Option<usize>,
+    /// markup that was changed or removed because the site cannot show it
+    notes: Vec<String>,
 }
 
+/// Only for `markup::clean_dom`, which deals with the headings, tables and embeds left in here.
 fn sanitize(html: &str) -> String {
     let tags: HashSet<&str> = [
         "p",
@@ -1465,6 +1516,16 @@ fn sanitize(html: &str) -> String {
         "h2",
         "h3",
         "h4",
+        "h5",
+        "h6",
+        "table",
+        "caption",
+        "thead",
+        "tbody",
+        "tfoot",
+        "tr",
+        "th",
+        "td",
         "figure",
         "figcaption",
         "img",
@@ -1502,14 +1563,6 @@ fn sanitize(html: &str) -> String {
         .add_tag_attributes("img", &["src", "alt", "width", "height"])
         .add_tag_attributes("iframe", &["src", "width", "height"])
         .add_tag_attributes("pre", &["data-lang"])
-        .attribute_filter(|el, at, v| {
-            // only YouTube embeds survive (Medium exports video embeds as YouTube iframes)
-            if el == "iframe" && at == "src" && !v.starts_with("https://www.youtube.com/embed/") {
-                None
-            } else {
-                Some(v.into())
-            }
-        })
         .url_schemes(schemes)
         .url_relative(ammonia::UrlRelative::PassThrough)
         .link_rel(None)
@@ -1625,32 +1678,13 @@ fn img_ref(src: &str, alt: &str) -> ImgRef {
 }
 
 fn process_html(html: &str, title: &str) -> Processed {
-    let clean = sanitize(html);
-    let dom = parse_fragment(
-        RcDom::default(),
-        ParseOpts::default(),
-        QualName::new(None, ns!(html), local_name!("body")),
-        vec![],
-        false,
-    )
-    .one(clean);
-    // fragment parsing puts the nodes under a single <html> element
-    let root = dom.document.children.borrow()[0].clone();
+    let (dom, root, notes) = markup::clean_dom(html);
 
     // tracking pixels (also any image left without src)
     let mut doomed: Vec<(Handle, Handle)> = Vec::new();
     collect_pixels(&root, &mut doomed);
     for (p, c) in doomed {
         remove_child(&p, &c);
-    }
-    let mut empties: Vec<Handle> = Vec::new();
-    find_all(
-        &root,
-        &|n| el_name(n) == Some("iframe") && attr(n, "src").is_none(),
-        &mut empties,
-    );
-    for n in &empties {
-        detach(n);
     }
     let mut figs: Vec<Handle> = Vec::new();
     find_all(&root, &|n| el_name(n) == Some("figure"), &mut figs);
@@ -1693,13 +1727,15 @@ fn process_html(html: &str, title: &str) -> Processed {
         }
     }
 
-    // deck: first block before the first <figure>, if it is a short p or h3
+    // deck: first block before the first <figure>, if it is a short p or h3. It becomes plain text,
+    // so a block with a link or code stays in the body.
     let mut deck = None;
     let blocks = elements(&root);
     let first_fig = blocks.iter().position(|b| el_name(b) == Some("figure"));
     if let (Some(first), Some(fi)) = (blocks.first(), first_fig)
         && fi > 0
         && matches!(el_name(first), Some("p") | Some("h3"))
+        && find_first(first, &|n| matches!(el_name(n), Some("a" | "code"))).is_none()
     {
         let t = text_of(first).trim().to_string();
         if !t.is_empty() && t.chars().count() <= DECK_MAX_CHARS {
@@ -1708,34 +1744,7 @@ fn process_html(html: &str, title: &str) -> Processed {
         }
     }
 
-    // headings
-    let mut headings = Vec::new();
-    let mut used = HashSet::new();
-    walk(&root, &mut |n| {
-        let level = match el_name(n) {
-            Some("h3") => 3,
-            Some("h4") => 4,
-            _ => return,
-        };
-        let text = text_of(n).split_whitespace().collect::<Vec<_>>().join(" ");
-        let base = {
-            let s = slugify(&text);
-            if s.is_empty() {
-                "section".to_string()
-            } else {
-                s
-            }
-        };
-        let mut id = base.clone();
-        let mut k = 2;
-        while used.contains(&id) {
-            id = format!("{base}-{k}");
-            k += 1;
-        }
-        used.insert(id.clone());
-        set_attrs(n, vec![mk_attr("id", &id)]);
-        headings.push(Heading { id, level, text });
-    });
+    let headings = ids::assign_heading_ids(&root);
 
     // images, document order; cover = first image inside the first top-level figure
     let mut image_nodes = Vec::new();
@@ -1778,6 +1787,7 @@ fn process_html(html: &str, title: &str) -> Processed {
         image_nodes,
         images,
         cover_index,
+        notes,
     }
 }
 
@@ -2320,7 +2330,7 @@ mod tests {
         assert!(
             !body.contains("onclick") && !body.contains("<script") && !body.contains("javascript:")
         );
-        assert!(!body.contains("_/stat") && !body.contains("evil.example"));
+        assert!(!body.contains("_/stat") && !body.contains("<iframe src=\"https://evil.example"));
         assert!(
             body.contains(r#"<a href="https://ok.example/">ok</a>"#),
             "{body}"

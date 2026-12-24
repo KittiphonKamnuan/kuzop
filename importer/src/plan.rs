@@ -512,6 +512,10 @@ impl Ctx<'_> {
         plan: &mut Plan,
     ) -> Res<Draft> {
         let pr = process_html(&it.html, &it.title);
+        for n in &pr.notes {
+            plan.notes
+                .push(format!("{} \"{}\": {n}", it.post_id, it.title));
+        }
         plan.pixels += it.html.matches("medium.com/_/stat").count();
         plan.refs += pr.images.len();
 

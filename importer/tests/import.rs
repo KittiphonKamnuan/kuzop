@@ -626,3 +626,97 @@ fn translation_commands_leave_medium_pages_alone() {
     assert_eq!(s.import(&[&single]), 0);
     assert_eq!(s.files(), before);
 }
+
+#[test]
+fn stories_the_site_cannot_show_are_reported() {
+    let mut s = Site::new("refused");
+    let good = post(
+        "a00000000001",
+        "A good story here",
+        "a-good-story-here",
+        &format!("{EN} It quotes 東京 and Łódź."),
+        1,
+    );
+    let empty = post("a00000000002", "\u{200b} ", "no-title-story-here", EN, 2);
+    let japanese = post(
+        "a00000000003",
+        "Claude Code入門",
+        "claude-code-for-beginners",
+        "この記事ではClaude CodeとRustを使ってWebアプリケーションを作る方法を説明します。",
+        3,
+    );
+    // foreign text in a code block does not count
+    let mut code = post(
+        "a00000000004",
+        "A story with code",
+        "a-story-with-code",
+        EN,
+        4,
+    );
+    code.html += "<pre>この記事ではウェブアプリケーションを作る方法を説明します。この記事ではウェブアプリケーションを作る方法を説明します</pre>";
+    assert_eq!(s.import(&[&good, &empty, &japanese, &code]), 3);
+    let problems = s.list("problems");
+    assert_eq!(problems.len(), 2, "{problems:?}");
+    assert!(problems[0].contains("a00000000002") && problems[0].contains("title is empty"));
+    assert!(problems[1].contains("a00000000003") && problems[1].contains("neither Thai nor"));
+    let mut slugs: Vec<String> = fs::read_dir(s.root.join("content/posts"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    slugs.sort();
+    assert_eq!(slugs, ["a-good-story-here", "a-story-with-code"]);
+    // a published story stays as it is when its new version cannot be used
+    let before = s.read("content/posts/a-good-story-here/index.en.md");
+    let mut blank = post("a00000000001", "", "a-good-story-here", EN, 1);
+    blank.updated_day = 8;
+    assert_eq!(s.import(&[&blank, &code]), 3);
+    assert_eq!(
+        s.read("content/posts/a-good-story-here/index.en.md"),
+        before
+    );
+}
+
+#[test]
+fn unusual_markup_is_kept_readable_and_reported() {
+    let mut s = Site::new("markup");
+    s.cached_picture("1*AAAAAAAAAAAAAA");
+    let mut p = post(
+        "a00000000001",
+        "Unusual markup",
+        "unusual-markup-in-a-story",
+        EN,
+        1,
+    );
+    let cover =
+        r#"<figure><img src="http://127.0.0.1:9/max/1024/1*AAAAAAAAAAAAAA.png" alt="x"></figure>"#;
+    p.html = format!(
+        r#"<p>See <a href="https://example.org/docs">the docs</a> and <code>npm i</code></p>{cover}<p>{EN}</p><h5>Main</h5><table><tr><td>cellA</td><td>cellB</td></tr></table><iframe src="https://player.vimeo.com/video/1"></iframe>"#
+    );
+    // a plain first line is still the subtitle
+    let mut q = post(
+        "a00000000002",
+        "Plain first line",
+        "plain-first-line-story",
+        EN,
+        1,
+    );
+    q.html = format!("<p>A plain <em>subtitle</em></p>{cover}<p>{EN}</p>");
+    assert_eq!(s.import(&[&p, &q]), 0);
+    let text = s.read("content/posts/unusual-markup-in-a-story/index.en.md");
+    assert!(!text.contains("description ="), "{text}");
+    assert!(
+        text.contains(r#"<a href="https://example.org/docs">the docs</a> and <code>npm i</code>"#)
+    );
+    assert!(text.contains(r#"<h4 id="section-main">Main</h4><ul><li>cellA | cellB</li></ul>"#));
+    assert!(text.contains(r#"<a href="https://player.vimeo.com/video/1">"#));
+    let notes = s.list("notes");
+    assert_eq!(notes.len(), 3, "{notes:?}");
+    assert!(notes.iter().all(|n| n.contains("a00000000001")));
+    assert!(
+        s.read("content/posts/plain-first-line-story/index.en.md")
+            .contains(r#"description = "A plain subtitle""#)
+    );
+    let before = s.files();
+    assert_eq!(s.import(&[&p, &q]), 0);
+    assert_eq!(s.files(), before);
+}
