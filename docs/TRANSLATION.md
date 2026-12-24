@@ -15,7 +15,8 @@ the same).
    `img`, `pre`, `code`, `a`, `strong`, `em`, `hr`. Do not merge or split paragraphs or list items,
    do not add or remove bold/italic.
 3. **Attributes are untouchable.** Every `href`, `src`, `width`, `height` stays byte-identical.
-   Exceptions: heading `id`s (regenerated in English by the tool) and image `alt` text (may be translated).
+   Exceptions: heading `id`s (regenerated in English by the tool) and image `alt` text (may be translated;
+   an `en` text for the picture in `source/alts.toml` replaces it on every import).
 4. **Code is untouchable.** Everything inside `<pre>` and `<code>` stays byte-identical, including
    comments and Thai text inside code.
 5. **Keep names as they are.** Product, company, project and people names (npm, pnpm, Claude Code,
@@ -41,7 +42,8 @@ alias kimp='docker run --rm -u 1000:1000 -v "$PWD":/site -w /site rust:1.100.1-s
    with the translation fields set, and points the Thai page at it.
 2. Translate `title`, `description` (if present), `extra.headline` (if present) and the body text in
    `index.en.md`. The body is one long line; any editor works, line breaks between tags are fine.
-3. `kimp finalize-translation <slug>` normalizes the body (same cleaning as the importer, one line),
+3. `kimp finalize-translation <slug>` (only for pages with `translated = true`; it refuses a page that came
+   from Medium) normalizes the body (same cleaning as the importer, one line),
    gives headings English ids, and recomputes `extra.headings`, `word_count` and `reading_minutes`.
    It copies every structural field (date, slug, tags, Medium URL, cover, images) from the Thai page.
 4. `kimp check-translation <slug>` validates. Exit code 0 means no errors. Fix every `ERROR` and run

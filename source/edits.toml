@@ -1,0 +1,117 @@
+# Hand corrections in stories that come from Medium. The importer applies them on every import, so a
+# correction is not lost when the story is imported again. See README.md, "แก้คำผิดและ alt ของรูป".
+#
+# find must be exactly the text in content/posts/<slug>/index.md (or index.en.md), long enough to
+# occur only where it is wrong: every occurrence in the title, the description, the headline and the
+# body is replaced. HTML tags may be part of it.
+#
+# [[edit]]
+# id = "e63161ea4cba"      # post_id of the page
+# lang = "th"              # "th" or "en"
+# find = "wrong text"
+# replace = "right text"
+# note = "why, and the source of the right value"
+
+# Prices in the Claude Sonnet 4.6 story
+
+[[edit]]
+id = "e63161ea4cba"
+lang = "th"
+find = 'แต่ราคาถูกกว่า <strong>5 เท่า</strong>'
+replace = 'แต่ราคาถูกกว่า <strong>40%</strong>'
+note = "Anthropic pricing page, read 2026-12-24: Opus 4.6 $5/$25, Sonnet 4.6 $3/$15 per million tokens, so 40% less"
+
+[[edit]]
+id = "e63161ea4cba"
+lang = "th"
+find = 'Opus 4.6 ราคา: <strong>$15 / $75 ต่อ'
+replace = 'Opus 4.6 ราคา: <strong>$5 / $25 ต่อ'
+note = "Anthropic pricing page, read 2026-12-24: Opus 4.6 $5/$25, Sonnet 4.6 $3/$15 per million tokens, so 40% less"
+
+[[edit]]
+id = "e63161ea4cba"
+lang = "th"
+find = 'ตอนนี้ทำได้ด้วย Sonnet ในราคาถูกกว่า 5 เท่า'
+replace = 'ตอนนี้ทำได้ด้วย Sonnet ในราคาถูกกว่า 40%'
+note = "Anthropic pricing page, read 2026-12-24: Opus 4.6 $5/$25, Sonnet 4.6 $3/$15 per million tokens, so 40% less"
+
+# A date is not a subtitle
+
+[[edit]]
+id = "729fea2872e8"
+lang = "th"
+find = '5 กุมภาพันธ์ 2569'
+replace = ''
+note = "launch date of the model, taken for the subtitle"
+
+# Links
+
+[[edit]]
+id = "6b193854cc61"
+lang = "th"
+find = '<a href="https://github.com/terrafying/ai-torture-chamber">ai-torture-chamber</a>'
+replace = 'ai-torture-chamber'
+note = "dead link (404 on 2026-12-24), the text stays"
+
+[[edit]]
+id = "6b193854cc61"
+lang = "th"
+find = '<a href="https://github.com/terrafying/ai-torture-chamber">terrafying/ai-torture-chamber (GitHub)</a>'
+replace = 'terrafying/ai-torture-chamber (GitHub)'
+note = "dead link (404 on 2026-12-24), the text stays"
+
+[[edit]]
+id = "09f661549048"
+lang = "en"
+find = '<a href="https://github.com/terrafying/ai-torture-chamber">ai-torture-chamber</a>'
+replace = 'ai-torture-chamber'
+note = "dead link (404 on 2026-12-24), the text stays"
+
+[[edit]]
+id = "09f661549048"
+lang = "en"
+find = '<a href="https://github.com/terrafying/ai-torture-chamber">terrafying/ai-torture-chamber (GitHub)</a>'
+replace = 'terrafying/ai-torture-chamber (GitHub)'
+note = "dead link (404 on 2026-12-24), the text stays"
+
+[[edit]]
+id = "ac9ad5998a9e"
+lang = "th"
+find = '<a href="https://glitchedgoblet.blog/post/pnpm"><strong>2025 Installation Benchmarks:</strong> ตัวเลขเปรียบเทียบ Cold/Warm Install ระหว่าง npm และ pnpm</a>'
+replace = '<strong>2025 Installation Benchmarks:</strong> ตัวเลขเปรียบเทียบ Cold/Warm Install ระหว่าง npm และ pnpm'
+note = "dead link (404 on 2026-12-24), the text stays"
+
+[[edit]]
+id = "6b5f0ce9975e"
+lang = "th"
+find = '<a href="https://pantip.com/topic/44091589">pantip.com</a>'
+replace = 'pantip.com'
+note = "dead link (404 on 2026-12-24), the text stays"
+
+[[edit]]
+id = "b729188bf3a9"
+lang = "en"
+find = '<a href="https://pantip.com/topic/44091589">pantip.com</a>'
+replace = 'pantip.com'
+note = "dead link (404 on 2026-12-24), the text stays"
+
+[[edit]]
+id = "5896eac4f87a"
+lang = "th"
+find = '<a href="https://www.codecademy.com/article/open-claw-tutorial-installation-to-first-chat-setup">OpenClaw ถูกออกแบบมาให้รันได้ทั้งบน macOS, Linux และ Windows (ผ่าน WSL2) โดยต้องการ Node.js เวอร์ชัน 22 ขึ้นไป</a>'
+replace = 'OpenClaw ถูกออกแบบมาให้รันได้ทั้งบน macOS, Linux และ Windows (ผ่าน WSL2) โดยต้องการ Node.js เวอร์ชัน 22 ขึ้นไป'
+note = "dead link (404 on 2026-12-24), the text stays"
+
+[[edit]]
+id = "7542bb102669"
+lang = "th"
+find = '<a href="https://www.tomshardware.com/tech-industry/artificial-intelligence/ai-created-a-minecraft-ai-village-with-up-to-1-000-inhabitants"><em>AI created a Minecraft AI village with up to 1,000 inhabitants</em>.</a>'
+replace = '<em>AI created a Minecraft AI village with up to 1,000 inhabitants</em>.'
+note = "dead link (404 on 2026-12-24), the text stays"
+
+[[edit]]
+id = "56fee0bd7aa3"
+lang = "en"
+find = '<a href="http://localhost:3000/settings,"><em>http://localhost:3000/settings,</em></a><em> check'
+replace = '<a href="http://localhost:3000/settings"><em>http://localhost:3000/settings</em></a><em>, check'
+note = "the comma is not part of the address"

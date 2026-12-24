@@ -1,25 +1,25 @@
 +++
-title = "แพ็กเกจที่ถูกแฮ็กมีแค่ 7% แต่กินยอดดาวน์โหลดเกิน 99%: อ่านข้อมูลมัลแวร์ npm 5,400 ตัวของ Databricks"
-description = "สรุปรายงาน Databricks แบบไม่ตัดข้อจำกัดทิ้ง พร้อมวิธีตั้งค่า lockfile, cooldown และ install script ใน npm, pnpm, Yarn, Bun, uv และ pip"
-date = 2026-12-23T10:18:48Z
-updated = 2026-12-23T10:18:48Z
+title = "Laravel Rust เปิดเบต้าแล้ว: “เช็กตอน compile” จริงแค่ไหน และควรรีบลองหรือยัง"
+description = "เจาะว่า route, model และ validation ถูกตรวจตอน compile ได้แค่ไหน ตัวเลขไหน Laravel วัดเอง และใครควรลองตอนนี้"
+date = 2026-12-22T16:46:56Z
+updated = 2026-12-22T16:46:56Z
 slug = "laravel-rust-is-in-public-beta-how-much-does-it-really-check-at-compile-time"
 
 [taxonomies]
-tags = ["devsecops", "npm", "cybersecurity", "software-supply-chain", "javascript"]
+tags = ["rust", "php", "web-development", "framework", "software-development"]
 
 [extra]
-medium_url = "https://medium.com/@Kittiphon_Kamnuan/%E0%B9%81%E0%B8%9E%E0%B9%87%E0%B8%81%E0%B9%80%E0%B8%81%E0%B8%88%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%96%E0%B8%B9%E0%B8%81%E0%B9%81%E0%B8%AE%E0%B9%87%E0%B8%81%E0%B8%A1%E0%B8%B5%E0%B9%81%E0%B8%84%E0%B9%88-7-%E0%B9%81%E0%B8%95%E0%B9%88%E0%B8%81%E0%B8%B4%E0%B8%99%E0%B8%A2%E0%B8%AD%E0%B8%94%E0%B8%94%E0%B8%B2%E0%B8%A7%E0%B8%99%E0%B9%8C%E0%B9%82%E0%B8%AB%E0%B8%A5%E0%B8%94%E0%B9%80%E0%B8%81%E0%B8%B4%E0%B8%99-99-%E0%B8%AD%E0%B9%88%E0%B8%B2%E0%B8%99%E0%B8%82%E0%B9%89%E0%B8%AD%E0%B8%A1%E0%B8%B9%E0%B8%A5%E0%B8%A1%E0%B8%B1%E0%B8%A5%E0%B9%81%E0%B8%A7%E0%B8%A3%E0%B9%8C-npm-5-400-%E0%B8%95%E0%B8%B1%E0%B8%A7%E0%B8%82%E0%B8%AD%E0%B8%87-databricks-5220fda08446"
-post_id = "5220fda08446"
+medium_url = "https://medium.com/@Kittiphon_Kamnuan/laravel-rust-%E0%B9%80%E0%B8%9B%E0%B8%B4%E0%B8%94%E0%B9%80%E0%B8%9A%E0%B8%95%E0%B9%89%E0%B8%B2%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7-%E0%B9%80%E0%B8%8A%E0%B9%87%E0%B8%81%E0%B8%95%E0%B8%AD%E0%B8%99-compile-%E0%B8%88%E0%B8%A3%E0%B8%B4%E0%B8%87%E0%B9%81%E0%B8%84%E0%B9%88%E0%B9%84%E0%B8%AB%E0%B8%99-%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%84%E0%B8%A7%E0%B8%A3%E0%B8%A3%E0%B8%B5%E0%B8%9A%E0%B8%A5%E0%B8%AD%E0%B8%87%E0%B8%AB%E0%B8%A3%E0%B8%B7%E0%B8%AD%E0%B8%A2%E0%B8%B1%E0%B8%87-b27c9d74f333"
+post_id = "b27c9d74f333"
 story_id = "08b58a0c94c7"
 twin_slug = "laravel-rust-is-in-public-beta-how-much-does-it-really-check-at-compile-time"
 twin_post_id = "08b58a0c94c7"
-reading_minutes = 16
-word_count = 4542
-cover = "img/1_N4M04pummWM2KxsS6hHvvQ.png"
-cover_width = 1456
-cover_height = 730
-cover_alt = ""
+reading_minutes = 14
+word_count = 4050
+cover = "img/1_JzsmxVgBbgyYrQJFfMPRJA.png"
+cover_width = 1464
+cover_height = 828
+cover_alt = "ภาพวาดเฟืองสีส้มและสีเขียวต่อสายเข้ากับหน้าต่างเว็บแอปหนึ่งบาน"
 
 [[extra.headings]]
 id = "สรุปสั้นสำหรับคนรีบ"
@@ -27,139 +27,194 @@ level = 3
 text = "สรุปสั้นสำหรับคนรีบ"
 
 [[extra.headings]]
-id = "รายงานของ-databricks-บอกอะไร"
+id = "laravel-rust-คืออะไร-ใครเป็นคนทำ"
 level = 3
-text = "รายงานของ Databricks บอกอะไร"
+text = "Laravel Rust คืออะไร ใครเป็นคนทำ"
 
 [[extra.headings]]
-id = "ข้อมูลชุดนี้มาจากไหน"
+id = "ข้อมูลพื้นฐานที่ยืนยันได้"
 level = 3
-text = "ข้อมูลชุดนี้มาจากไหน"
+text = "ข้อมูลพื้นฐานที่ยืนยันได้"
 
 [[extra.headings]]
-id = "7-กับ-99"
+id = "ระวังโปรเจกต์ชื่อคล้าย"
 level = 3
-text = "7% กับ 99%"
+text = "ระวังโปรเจกต์ชื่อคล้าย"
 
 [[extra.headings]]
-id = "แพ็กเกจที่ถูกยึดมีหน้าตาแบบไหน"
+id = "เช็กตอน-compile-จริงแค่ไหน"
 level = 3
-text = "แพ็กเกจที่ถูกยึดมีหน้าตาแบบไหน"
+text = "“เช็กตอน compile” จริงแค่ไหน"
 
 [[extra.headings]]
-id = "trusted-publishing-ไม่ได้แปลว่าปลอดภัย"
+id = "route-ตรวจตอนสร้าง-url-ไม่ใช่ตอนลงทะเบียน-path"
 level = 3
-text = "trusted publishing ไม่ได้แปลว่าปลอดภัย"
+text = "Route: ตรวจตอนสร้าง URL ไม่ใช่ตอนลงทะเบียน path"
 
 [[extra.headings]]
-id = "เหตุการณ์จริงในรอบปีที่ผ่านมา"
+id = "model-ตรวจกับ-struct-ใน-rust-ไม่ใช่กับฐานข้อมูลจริง"
 level = 3
-text = "เหตุการณ์จริงในรอบปีที่ผ่านมา"
+text = "Model: ตรวจกับ struct ใน Rust ไม่ใช่กับฐานข้อมูลจริง"
 
 [[extra.headings]]
-id = "ข้อจำกัดของข้อมูลที่ควรรู้ก่อนเอาไปอ้าง"
+id = "validation-compiler-บังคับเรื่องสิทธิ์-แต่กฎยังรันตอน-request"
 level = 3
-text = "ข้อจำกัดของข้อมูลที่ควรรู้ก่อนเอาไปอ้าง"
+text = "Validation: compiler บังคับเรื่องสิทธิ์ แต่กฎยังรันตอน request"
 
 [[extra.headings]]
-id = "ตัวเลขไหนบริษัทประกาศเอง"
+id = "สรุปง่าย-ๆ"
 level = 3
-text = "ตัวเลขไหนบริษัทประกาศเอง"
+text = "สรุปง่าย ๆ"
 
 [[extra.headings]]
-id = "ตัวเลข-99-วัดอะไร"
+id = "ข้างในมีอะไรบ้าง"
 level = 3
-text = "ตัวเลข 99% วัดอะไร"
+text = "ข้างในมีอะไรบ้าง"
 
 [[extra.headings]]
-id = "ตัวเลขไหนมาจากการทดสอบอิสระ"
+id = "async-ทั้งสแตก-และ-build-เป็นไบนารีเดียว"
 level = 3
-text = "ตัวเลขไหนมาจากการทดสอบอิสระ"
+text = "Async ทั้งสแตก และ build เป็นไบนารีเดียว"
 
 [[extra.headings]]
-id = "ตัวเลขของแต่ละเหตุการณ์ต่างกันตามคนนับ"
+id = "routing"
 level = 3
-text = "ตัวเลขของแต่ละเหตุการณ์ต่างกันตามคนนับ"
+text = "Routing"
 
 [[extra.headings]]
-id = "ทำไมการรอสักไม่กี่วันถึงได้ผล"
+id = "orm-ที่เขียนขึ้นเอง"
 level = 3
-text = "ทำไมการรอสักไม่กี่วันถึงได้ผล"
+text = "ORM ที่เขียนขึ้นเอง"
 
 [[extra.headings]]
-id = "ตั้งค่าจริงในแต่ละเครื่องมือ"
+id = "validation-และความปลอดภัยของ-input"
 level = 3
-text = "ตั้งค่าจริงในแต่ละเครื่องมือ"
+text = "Validation และความปลอดภัยของ input"
 
 [[extra.headings]]
-id = "npm"
+id = "ของสไตล์-laravel-ที่ตามมาด้วย"
 level = 3
-text = "npm"
+text = "ของสไตล์ Laravel ที่ตามมาด้วย"
 
 [[extra.headings]]
-id = "pnpm"
+id = "เตรียมไว้ให้-ai-agents-ตั้งแต่วันแรก"
 level = 3
-text = "pnpm"
+text = "เตรียมไว้ให้ AI agents ตั้งแต่วันแรก"
 
 [[extra.headings]]
-id = "yarn-berry-และ-bun"
+id = "ตัวเลข-เร็วกว่า-18-เท่า-อ่านยังไงดี"
 level = 3
-text = "Yarn Berry และ Bun"
+text = "ตัวเลข “เร็วกว่า 18 เท่า” อ่านยังไงดี"
 
 [[extra.headings]]
-id = "python-uv-pip-และ-poetry"
+id = "ตัวเลขที่-laravel-วัดเอง"
 level = 3
-text = "Python: uv, pip และ Poetry"
+text = "ตัวเลขที่ Laravel วัดเอง"
 
 [[extra.headings]]
-id = "บอทอัปเดต-dependabot-และ-renovate"
+id = "ตัวเลขจากคนอื่น-ซึ่งยังขัดกันเอง"
 level = 3
-text = "บอทอัปเดต: Dependabot และ Renovate"
+text = "ตัวเลขจากคนอื่น ซึ่งยังขัดกันเอง"
 
 [[extra.headings]]
-id = "กับดักที่ทำให้ตั้งแล้วก็ยังหลุด"
+id = "ราคาที่ต้องจ่าย-เวลา-build"
 level = 3
-text = "กับดักที่ทำให้ตั้งแล้วก็ยังหลุด"
+text = "ราคาที่ต้องจ่าย: เวลา build"
 
 [[extra.headings]]
-id = "เรื่องหน่วยและการตั้งค่า"
+id = "สถานะเบต้า-เร็วแค่ไหน-และยังขาดอะไร"
 level = 3
-text = "เรื่องหน่วยและการตั้งค่า"
+text = "สถานะเบต้า: เร็วแค่ไหน และยังขาดอะไร"
 
 [[extra.headings]]
-id = "เรื่องขอบเขตของการป้องกัน"
+id = "เวอร์ชันขยับเร็วมาก"
 level = 3
-text = "เรื่องขอบเขตของการป้องกัน"
+text = "เวอร์ชันขยับเร็วมาก"
 
 [[extra.headings]]
-id = "เรื่อง-trade-off"
+id = "สิ่งที่ยังไม่มี-หรือยังไม่ครบ"
 level = 3
-text = "เรื่อง trade-off"
+text = "สิ่งที่ยังไม่มี หรือยังไม่ครบ"
 
 [[extra.headings]]
-id = "databricks-แนะนำอะไรบ้าง"
+id = "roadmap-สู่-1-0"
 level = 3
-text = "Databricks แนะนำอะไรบ้าง"
+text = "Roadmap สู่ 1.0"
 
 [[extra.headings]]
-id = "เช็กลิสต์ที่เริ่มได้ภายในสัปดาห์นี้"
+id = "เทียบกับเฟรมเวิร์ก-rust-ตัวอื่น"
 level = 3
-text = "เช็กลิสต์ที่เริ่มได้ภายในสัปดาห์นี้"
+text = "เทียบกับเฟรมเวิร์ก Rust ตัวอื่น"
 
 [[extra.headings]]
-id = "สำหรับทุกโปรเจกต์"
+id = "loco-rails-for-rust"
 level = 3
-text = "สำหรับทุกโปรเจกต์"
+text = "Loco (“Rails for Rust”)"
 
 [[extra.headings]]
-id = "สำหรับคนรีวิวโค้ด"
+id = "axum-อย่างเดียว"
 level = 3
-text = "สำหรับคนรีวิวโค้ด"
+text = "Axum อย่างเดียว"
 
 [[extra.headings]]
-id = "สำหรับทีม-platform-และองค์กร"
+id = "actix-web"
 level = 3
-text = "สำหรับทีม platform และองค์กร"
+text = "Actix Web"
+
+[[extra.headings]]
+id = "rocket"
+level = 3
+text = "Rocket"
+
+[[extra.headings]]
+id = "leptos-และ-dioxus-fullstack"
+level = 3
+text = "Leptos และ Dioxus fullstack"
+
+[[extra.headings]]
+id = "คนในวงการว่ายังไง"
+level = 3
+text = "คนในวงการว่ายังไง"
+
+[[extra.headings]]
+id = "ข้อจำกัดของข้อมูลในบทความนี้"
+level = 3
+text = "ข้อจำกัดของข้อมูลในบทความนี้"
+
+[[extra.headings]]
+id = "แล้วควรลองไหม-คำแนะนำที่ใช้ได้จริง"
+level = 3
+text = "แล้วควรลองไหม: คำแนะนำที่ใช้ได้จริง"
+
+[[extra.headings]]
+id = "ถ้าเป็นสาย-laravel-php-ที่อยากลอง-rust-ลองเลย"
+level = 3
+text = "ถ้าเป็นสาย Laravel PHP ที่อยากลอง Rust: ลองเลย"
+
+[[extra.headings]]
+id = "อย่าย้ายแอป-php-ที่รันอยู่"
+level = 3
+text = "อย่าย้ายแอป PHP ที่รันอยู่"
+
+[[extra.headings]]
+id = "อย่าเพิ่งใช้กับ-production-ก่อน-1-0"
+level = 3
+text = "อย่าเพิ่งใช้กับ production ก่อน 1.0"
+
+[[extra.headings]]
+id = "อย่าฝากทุกอย่างไว้กับ-compiler"
+level = 3
+text = "อย่าฝากทุกอย่างไว้กับ compiler"
+
+[[extra.headings]]
+id = "ถ้าต้องการของที่เสถียรวันนี้"
+level = 3
+text = "ถ้าต้องการของที่เสถียรวันนี้"
+
+[[extra.headings]]
+id = "วางงบเวลา-ci-ไว้ด้วย"
+level = 3
+text = "วางงบเวลา CI ไว้ด้วย"
 
 [[extra.headings]]
 id = "อ้างอิง"
@@ -182,67 +237,67 @@ level = 3
 text = "ข่าว"
 
 [[extra.images]]
-id = "1*N4M04pummWM2KxsS6hHvvQ"
-file = "1_N4M04pummWM2KxsS6hHvvQ.png"
-src = "img/1_N4M04pummWM2KxsS6hHvvQ.png"
-width = 1456
-height = 730
-alt = ""
-original_url = "https://cdn-images-1.medium.com/max/1024/1*N4M04pummWM2KxsS6hHvvQ.png"
+id = "1*JzsmxVgBbgyYrQJFfMPRJA"
+file = "1_JzsmxVgBbgyYrQJFfMPRJA.png"
+src = "img/1_JzsmxVgBbgyYrQJFfMPRJA.png"
+width = 1464
+height = 828
+alt = "ภาพวาดเฟืองสีส้มและสีเขียวต่อสายเข้ากับหน้าต่างเว็บแอปหนึ่งบาน"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*JzsmxVgBbgyYrQJFfMPRJA.png"
 
 [[extra.images]]
-id = "1*nSH3JkdH_FfnuCzY8bR4rQ"
-file = "1_nSH3JkdH_FfnuCzY8bR4rQ.png"
-src = "img/1_nSH3JkdH_FfnuCzY8bR4rQ.png"
+id = "1*0O6JYtMAYb9v0zIaB4jHXw"
+file = "1_0O6JYtMAYb9v0zIaB4jHXw.png"
+src = "img/1_0O6JYtMAYb9v0zIaB4jHXw.png"
 width = 1024
-height = 642
-alt = ""
-original_url = "https://cdn-images-1.medium.com/max/1024/1*nSH3JkdH_FfnuCzY8bR4rQ.png"
+height = 576
+alt = "ภาพวาดคนใช้แว่นขยายตรวจพัสดุสองกล่องบนจอ กล่องสีเขียวมีเครื่องหมายถูก กล่องสีแดงมีรอยร้าวและกากบาท"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*0O6JYtMAYb9v0zIaB4jHXw.png"
 
 [[extra.images]]
-id = "1*bycTo6OAATTjQrpqpIA2Rg"
-file = "1_bycTo6OAATTjQrpqpIA2Rg.png"
-src = "img/1_bycTo6OAATTjQrpqpIA2Rg.png"
+id = "1*VILA2r7dfEENeMH-Z5MHrQ"
+file = "1_VILA2r7dfEENeMH-Z5MHrQ.png"
+src = "img/1_VILA2r7dfEENeMH-Z5MHrQ.png"
 width = 1024
-height = 728
-alt = ""
-original_url = "https://cdn-images-1.medium.com/max/1024/1*bycTo6OAATTjQrpqpIA2Rg.png"
+height = 572
+alt = "ภาพวาดสองฝั่ง: ซ้ายเครื่องจักรคัดชิ้นงานเสียทิ้งก่อนส่งออกสายพาน ขวาด่านตรวจคัดกล่องเสียออกขณะเคลื่อนผ่าน"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*VILA2r7dfEENeMH-Z5MHrQ.png"
 
 [[extra.images]]
-id = "1*rv5cGrISWHmbEfYuclAbdw"
-file = "1_rv5cGrISWHmbEfYuclAbdw.png"
-src = "img/1_rv5cGrISWHmbEfYuclAbdw.png"
+id = "1*g0fsc5O59Pzg1NVza1yHwg"
+file = "1_g0fsc5O59Pzg1NVza1yHwg.png"
+src = "img/1_g0fsc5O59Pzg1NVza1yHwg.png"
 width = 1024
-height = 523
-alt = ""
-original_url = "https://cdn-images-1.medium.com/max/1024/1*rv5cGrISWHmbEfYuclAbdw.png"
+height = 584
+alt = "ผล benchmark ของ Laravel เอง 1 ธ.ค. 2026: Laravel Rust 1,774 request ต่อวินาที, Rocket 1,623, Laravel PHP 97; CPU ที่ 50 RPS คือ 4.2% เทียบกับ 52.4% ของ PHP"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*g0fsc5O59Pzg1NVza1yHwg.png"
 
 [[extra.images]]
-id = "1*uy2wGoqPInxNHt8C4cjPPg"
-file = "1_uy2wGoqPInxNHt8C4cjPPg.png"
-src = "img/1_uy2wGoqPInxNHt8C4cjPPg.png"
+id = "1*EbdUgYMOJQ8d7F2X5gqK7w"
+file = "1_EbdUgYMOJQ8d7F2X5gqK7w.png"
+src = "img/1_EbdUgYMOJQ8d7F2X5gqK7w.png"
 width = 1024
-height = 689
-alt = ""
-original_url = "https://cdn-images-1.medium.com/max/1024/1*uy2wGoqPInxNHt8C4cjPPg.png"
+height = 575
+alt = "ตารางเวลา build: cold build บน Laravel Cloud ค่ากลาง Laravel Rust 3 นาที 1 วินาที ส่วน Laravel PHP 27 วินาที และ incremental build บน M4 Pro ราว 1.1 วินาที"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*EbdUgYMOJQ8d7F2X5gqK7w.png"
 
 [[extra.images]]
-id = "1*KbLblKs9D0rHz7qtXGFe8A"
-file = "1_KbLblKs9D0rHz7qtXGFe8A.png"
-src = "img/1_KbLblKs9D0rHz7qtXGFe8A.png"
+id = "1*DGwSyfyONDxYVRVTPmxDBw"
+file = "1_DGwSyfyONDxYVRVTPmxDBw.png"
+src = "img/1_DGwSyfyONDxYVRVTPmxDBw.png"
 width = 1024
-height = 597
-alt = ""
-original_url = "https://cdn-images-1.medium.com/max/1024/1*KbLblKs9D0rHz7qtXGFe8A.png"
+height = 572
+alt = "ไทม์ไลน์ Laravel Rust: 0.1.0 ราว 30 พ.ย. 2026, 0.2.0 ภายใน 5 วัน, 0.3.0 ภายใน 8 ธ.ค. และเป้า 1.0 หลังเบต้าราว 6-8 สัปดาห์ ซึ่งยังไม่ใช่คำมั่นทางการ"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*DGwSyfyONDxYVRVTPmxDBw.png"
 
 [[extra.images]]
-id = "1*QNrRWbEMOjQepnzL2dY8Sg"
-file = "1_QNrRWbEMOjQepnzL2dY8Sg.png"
-src = "img/1_QNrRWbEMOjQepnzL2dY8Sg.png"
+id = "1*LupBlhnkfPiVFWrKpahx_w"
+file = "1_LupBlhnkfPiVFWrKpahx_w.png"
+src = "img/1_LupBlhnkfPiVFWrKpahx_w.png"
 width = 1024
-height = 735
-alt = ""
-original_url = "https://cdn-images-1.medium.com/max/1024/1*QNrRWbEMOjQepnzL2dY8Sg.png"
+height = 572
+alt = "ภาพวาดคนยืนตรงทางแยกระหว่างบ้านที่ยังก่อสร้างไม่เสร็จมีนั่งร้าน กับอาคารสีเขียวที่สร้างเสร็จแล้ว"
+original_url = "https://cdn-images-1.medium.com/max/1024/1*LupBlhnkfPiVFWrKpahx_w.png"
 +++
 
-<figure><img src="img/1_N4M04pummWM2KxsS6hHvvQ.png" alt="" width="1456" height="730"></figure><p>เวลา 07:21 น. ของวันที่ 31 มีนาคม 2026 ตามเวลาไทย มีคนใช้บัญชีของ maintainer ที่ถูกยึดไปปล่อย axios เวอร์ชัน 1.14.1 และ 0.30.4 ขึ้น npm ทั้งสองเวอร์ชันดึง dependency ตัวหนึ่งที่ฝัง RAT (remote access trojan) ติดมาด้วย กว่า npm จะถอดออกก็ราว 10:15 น. รวมแล้วเวอร์ชันอันตรายอยู่บน registry ประมาณ 2 ชั่วโมง 54&nbsp;นาที</p><p>เกือบสามชั่วโมงอาจฟังดูไม่นาน แต่ลองนึกถึงโปรเจกต์ที่เขียนไว้ใน package.json ว่า "axios": "^1.14.0" ซึ่งเป็นรูปแบบที่เห็นกันทั่วไป ใครก็ตามที่รัน install ใหม่ในช่วงนั้นโดยไม่มี lockfile คุมอยู่ จะได้ 1.14.1 มาเองโดยอัตโนมัติ ไม่ต้องพิมพ์ชื่อแพ็กเกจผิด ไม่ต้องหลงไปติดตั้งของแปลกหน้า แค่ใช้ library ที่คนทั้งโลกใช้อยู่แล้วก็โดนได้</p><p>เหตุการณ์ของ axios ไม่ได้เป็นกรณีพิเศษ ปลายเดือนพฤศจิกายน 2026 ทีม Threat Research ของ Databricks ปล่อยรายงานชื่อ “What 5,400 Malicious npm Packages Reveal about Software Supply Chain Risk in 2026” ที่ใส่ตัวเลขให้กับสิ่งที่หลายคนพอจะรู้สึกได้อยู่แล้ว คือ <strong>แพ็กเกจจริงที่ถูกยึดมีสัดส่วนแค่ 7% ของแพ็กเกจอันตรายทั้งหมด แต่คิดเป็นกว่า 99% ของยอดดาวน์โหลดที่บันทึกได้</strong></p><p>บทความนี้จะสรุปว่ารายงานพูดอะไร ตัวเลขแต่ละตัวมาจากไหนและมีข้อจำกัดอะไรบ้าง เหตุการณ์จริงในรอบปีที่ผ่านมาเป็นอย่างไร แล้วจบด้วยวิธีตั้งค่าที่เอาไปใช้ในโปรเจกต์ได้เลย</p><h3 id="สรุปสั้นสำหรับคนรีบ">สรุปสั้นสำหรับคนรีบ</h3><ul><li>Databricks วิเคราะห์แพ็กเกจอันตรายบน npm ที่ยืนยันแล้วราว 5,400 รายการ (นับเป็นเวอร์ชัน) ช่วงธันวาคม 2025 ถึงตุลาคม 2026 ข้อมูลชุดนี้เป็น <strong>npm อย่างเดียว</strong> ไม่ได้ครอบคลุม PyPI หรือ ecosystem อื่น</li><li>แพ็กเกจที่ผู้โจมตีสร้างขึ้นเอง (เช่น typosquat) มีถึง 89% แต่ได้ยอดดาวน์โหลดรวมกันแค่ 0.2% ส่วนแพ็กเกจจริงที่ถูกยึดมี 7% แต่กินยอดดาวน์โหลดกว่า 99%</li><li>ตัวเลข 99% มาจาก snapshot ยอดดาวน์โหลดรายเดือน และแพ็กเกจ 10 ตัวที่ถูกดาวน์โหลดมากที่สุดก็คิดเป็นสัดส่วนเกือบทั้งหมดแล้ว มันจึงบอกระดับการเปิดรับความเสี่ยง ไม่ได้บอกว่ามีเครื่องติดมัลแวร์จริงกี่เครื่อง</li><li>ข้อสรุปที่ว่า “เลือกใช้แต่แพ็กเกจดังไม่พอ” เป็นการตีความที่สมเหตุสมผลจากข้อมูล แต่ Databricks ไม่ได้เขียนประโยคนี้ไว้ตรง ๆ</li><li>มัลแวร์ในแพ็กเกจดังมักถูกจับได้เร็ว (หลายชั่วโมงถึงไม่กี่วัน) การใช้ lockfile คู่กับ cooldown หรือการรอให้เวอร์ชันใหม่มีอายุสักระยะก่อนติดตั้ง จึงตัดความเสี่ยงส่วนใหญ่ได้</li><li>แต่สองอย่างนี้ยังไม่ครบ ควรปิด install script จำกัด credential ใน CI คุม egress และมีช่องทางยกเว้นสำหรับแพตช์ความปลอดภัยด่วน</li><li>ข้อควรระวังเรื่องหน่วย: npm ตั้ง cooldown เป็นวัน pnpm กับ Yarn เป็นนาที ส่วน Bun เป็นวินาที ถ้าคัดลอกค่าข้ามเครื่องมือโดยไม่ดูหน่วยจะได้ผลผิดไปไกลมาก</li></ul><h3 id="รายงานของ-databricks-บอกอะไร">รายงานของ Databricks บอกอะไร</h3><h3 id="ข้อมูลชุดนี้มาจากไหน">ข้อมูลชุดนี้มาจากไหน</h3><p>Databricks มีสแกนเนอร์ภายในที่คอยตรวจ publish event บน npm ทุกวัน ในโพสต์เชิงวิศวกรรมที่ออกตามมาเมื่อ 8 ธันวาคม 2026 ทีมระบุว่าสแกนเนอร์ตัวเดิมตรวจราว 20,000 แพ็กเกจต่อวัน แล้วคัดเหลือรายการที่น่าสงสัยราว 20&nbsp;รายการ</p><p>สำหรับรายงานฉบับนี้ ทีมเลือกเฉพาะแพ็กเกจที่มีแหล่งยืนยันอิสระอย่างน้อยหนึ่งแหล่ง เช่น public advisory, รายงานของ vendor ความปลอดภัย, การถอดแพ็กเกจของ npm หรือการรีวิวโดย analyst ผลที่ได้คือแพ็กเกจอันตรายที่ยืนยันแล้วราว 5,400 รายการ ในช่วงธันวาคม 2025 ถึงตุลาคม 2026 และตรวจสถานะบน registry ครั้งสุดท้ายวันที่ 6 พฤศจิกายน 2026</p><p>มีสองจุดที่ควรรู้ตั้งแต่ต้น ข้อแรก หน่วยที่นับคือ <strong>เวอร์ชัน</strong> ไม่ใช่ชื่อแพ็กเกจ ถ้าแพ็กเกจหนึ่งถูกปล่อยเวอร์ชันอันตรายออกมาสามเวอร์ชันก็นับเป็นสาม ข้อสอง ข้อมูลเป็นของ npm ล้วน ถ้าจะเอาไปพูดถึงโอเพนซอร์สทั้งหมดต้องระวัง แม้เหตุการณ์จริงบางครั้งจะลามไปถึง PyPI ด้วยก็ตาม</p><h3 id="7-กับ-99">7% กับ&nbsp;99%</h3><p>รายงานแบ่งแพ็กเกจอันตรายออกเป็นกลุ่มใหญ่สองกลุ่ม</p><ul><li><strong>แพ็กเกจที่ผู้โจมตีสร้างขึ้นเอง</strong> 89% ของทั้งหมด กลุ่มนี้คือพวกชื่อคล้ายแพ็กเกจดัง ชื่อที่ตั้งมาหลอก dependency confusion หรือแพ็กเกจที่เปิดบัญชีใหม่มาปล่อยมัลแวร์โดยตรง ได้ยอดดาวน์โหลดรวมแค่ 0.2%</li><li><strong>แพ็กเกจจริงที่ถูกยึด</strong> 7% ของทั้งหมด คือแพ็กเกจที่มีคนใช้อยู่จริง แต่บัญชี maintainer หรือ pipeline ถูกยึดแล้วถูกใช้ปล่อยเวอร์ชันอันตราย กลุ่มนี้คิดเป็นกว่า 99% ของยอดดาวน์โหลดที่บันทึกได้</li><li>อีกราว 4% รายงานไม่ได้อธิบายไว้ในเนื้อความ น่าจะอยู่ในกราฟแยกประเภทรายเดือนของรายงาน</li></ul><p>รายงานยังระบุว่าแพ็กเกจ 10 ตัวที่ถูกดาวน์โหลดมากที่สุดในชุดข้อมูลนี้คิดเป็นกว่า 99% ของยอดดาวน์โหลด และทั้ง 10 ตัวเป็นแพ็กเกจจริงที่ถูกยึด</p><figure><img src="img/1_nSH3JkdH_FfnuCzY8bR4rQ.png" alt="" width="1024" height="642"></figure><p>ภาพที่ได้จึงตรงข้ามกับสิ่งที่หลายทีมใช้เป็นกฎประจำ ทีมจำนวนมากระวัง typosquat กันดี ดูชื่อแพ็กเกจให้ละเอียด ดูจำนวนดาวน์โหลด ดูดาวบน GitHub แล้วค่อยเลือก วิธีนี้ยังมีประโยชน์ เพราะกันกลุ่ม 89% ได้ แต่กลุ่มที่สร้างความเสียหายในวงกว้างจริง ๆ กลับเป็นแพ็กเกจที่ผ่านเกณฑ์พวกนี้ทุกข้อ</p><p>ตรงนี้ต้องแยกให้ชัดว่า ประโยค “การเลือกแต่แพ็กเกจดังจึงไม่พอ” เป็นการตีความต่อจากข้อมูล ซึ่งผมคิดว่าสมเหตุสมผล แต่ Databricks ไม่ได้เขียนประโยคนี้ไว้ในรายงาน</p><h3 id="แพ็กเกจที่ถูกยึดมีหน้าตาแบบไหน">แพ็กเกจที่ถูกยึดมีหน้าตาแบบไหน</h3><p>ส่วนที่มีประโยชน์ที่สุดของรายงานสำหรับคนทำงานจริง คือสัญญาณที่ใช้แยกแพ็กเกจที่ถูกยึดออกจากเวอร์ชันปกติ</p><ul><li>78% ของเวอร์ชันที่ถูกยึดมีการเพิ่มหรือแก้ lifecycle script (เช่น preinstall, postinstall) เทียบกับแค่ 4% ในแพ็กเกจที่ผู้โจมตีสร้างเอง พูดง่าย ๆ คือ ถ้าแพ็กเกจที่ไม่เคยมี install script จู่ ๆ ก็มีขึ้นมาในเวอร์ชันใหม่ นั่นเป็นสัญญาณที่ควรหยุดดู</li><li>มีแค่ 23% ที่มีการเปลี่ยน maintainer หรือ publisher ส่วนใหญ่จึงถูกปล่อยผ่านบัญชีเดิมโดยไม่มีการเปลี่ยนเจ้าของ ใครที่เฝ้าดูแค่การเปลี่ยนเจ้าของจะพลาดเกือบทั้งหมด</li><li>54% ของแพ็กเกจอันตรายประกาศ lifecycle script อีกส่วนรันโค้ดตอนถูก import หรือถูกเรียกใช้ การปิด install script อย่างเดียวจึงกันได้ราวครึ่งเดียว</li><li>38% ติดต่อกับบริการที่ถูกกฎหมาย เช่น Cloudflare, Vercel, GitHub หรือ Telegram การบล็อกโดยดูชื่อเสียงของโดเมนจึงไม่ค่อยได้ผล</li></ul><h3 id="trusted-publishing-ไม่ได้แปลว่าปลอดภัย">trusted publishing ไม่ได้แปลว่าปลอดภัย</h3><p>ตัวเลขที่น่าสนใจอีกตัวคือ 85% ของแพ็กเกจอันตรายที่ปล่อยผ่าน trusted publishing (การ publish จาก CI ด้วย OIDC แทนการใช้ token) เป็นแพ็กเกจจริงที่ถูกยึด เหตุผลคือหลังจาก npm เพิกถอน classic token เมื่อ 9 ธันวาคม 2025 ผู้โจมตีก็ย้ายเป้าไปที่ CI pipeline แทน ถ้ายึด pipeline ได้ เวอร์ชันที่ปล่อยออกมาจะมีหลักฐาน provenance ครบถ้วนเหมือนของจริงทุกอย่าง</p><p>Databricks สรุปเรื่องนี้ไว้สั้น ๆ ว่า “Treat trusted publishing as provenance, not assurance” ความหมายคือ provenance บอกได้ว่าแพ็กเกจถูก build มาจากไหน แต่ไม่ได้บอกว่าสิ่งที่ build ออกมาปลอดภัย</p><h3 id="เหตุการณ์จริงในรอบปีที่ผ่านมา">เหตุการณ์จริงในรอบปีที่ผ่านมา</h3><p>ตัวเลขในรายงานจะเห็นภาพชัดขึ้นเมื่อดูเหตุการณ์จริง ทุกกรณีด้านล่างเป็นแพ็กเกจที่มีคนใช้จำนวนมาก และส่วนใหญ่มีหน้าต่างการโจมตีสั้น</p><figure><img src="img/1_bycTo6OAATTjQrpqpIA2Rg.png" alt="" width="1024" height="728"></figure><ul><li><strong>Nx “s1ngularity” (26 สิงหาคม 2025)</strong> token ของโปรเจกต์ถูกขโมยผ่านช่องโหว่ใน GitHub Actions เวอร์ชันอันตรายใช้ postinstall ขโมย credential และยังสั่ง AI CLI ที่ติดตั้งอยู่ในเครื่อง (Claude, Gemini, q) ให้ช่วยค้นหา secret ด้วย GitGuardian นับได้ 2,349 credentials ที่หลุดจาก 1,079&nbsp;ระบบ</li><li><strong>chalk, debug และอีก 16 แพ็กเกจ (8 กันยายน 2025)</strong> maintainer โดน phishing Semgrep รายงานว่าแพ็กเกจกลุ่มนี้มียอดดาวน์โหลดรวมกันราว 2,600 ล้านครั้งต่อสัปดาห์ (debug ราว 357.6 ล้าน chalk ราว 300 ล้าน) แต่หน้าต่างการโจมตีเปิดอยู่แค่ช่วง 13:15–15:30 UTC ของวันนั้น</li><li><strong>Shai-Hulud (กันยายน 2025) และ Shai-Hulud 2.0 (21–24 พฤศจิกายน 2025)</strong> เป็น worm ที่แพร่ตัวเองผ่าน credential ของ maintainer รอบแรกกระทบกว่า 500 แพ็กเกจตามประกาศของ CISA รอบสองกระทบราว 640 แพ็กเกจตามตัวเลขของ SecurityWeek และ 796 แพ็กเกจตามตัวเลขที่อ้างจาก Datadog นอกจากนี้ Wiz ยังพบ repo อันตรายบน GitHub กว่า 25,000 repo จากผู้ใช้ราว 500&nbsp;บัญชี</li><li><strong>axios (31 มีนาคม 2026)</strong> กรณีที่เล่าไว้ตอนต้น เวอร์ชันอันตรายอยู่บน registry ราว 2 ชั่วโมง 54 นาที Microsoft ระบุว่าผู้โจมตีคือกลุ่ม Sapphire Sleet ที่เชื่อมโยงกับเกาหลีเหนือ ส่วน Google ระบุเป็น&nbsp;UNC1069</li><li><strong>TanStack หรือ Mini Shai-Hulud (11 พฤษภาคม 2026)</strong> 84 เวอร์ชันใน 42 แพ็กเกจของ @tanstack ถูกปล่อยจาก pipeline จริงพร้อม SLSA provenance ที่ถูกต้อง (CVE-2026-45321) ผู้โจมตีใช้ pull_request_target, cache poisoning และดึง OIDC token จากหน่วยความจำของ runner จากนั้นลามต่อไปที่ Mistral AI, UiPath และแพ็กเกจบน PyPI</li><li><strong>ChainDrop หรือ keyv (4 สิงหาคม 2026)</strong> worm เริ่มจาก keyv@6.0.0 ที่ปล่อยผ่าน trusted publishing StepSecurity นับได้ 444 แพ็กเกจ รวม 2,212 เวอร์ชัน ภายในเวลาไม่ถึง 4 ชั่วโมง กรณีนี้ตรงกับข้อค้นพบของ Databricks ว่าเหยื่อที่มี exposure สูงสุดในคลื่นเดือนสิงหาคมถูกปล่อยผ่าน trusted publishing</li></ul><p>ถ้าวางทุกกรณีเรียงกันจะเห็นสูตรเดียวกันซ้ำ ๆ คือ <strong>ชื่อที่ทุกคนไว้ใจ + เวอร์ชันใหม่ที่ถูกดึงมาอัตโนมัติจาก semver range + หน้าต่างการโจมตีที่สั้น</strong> ไม่กี่ชั่วโมงถึงไม่กี่วัน</p><p>ข้อสังเกตนี้ตรงกับการวิเคราะห์ของ William Woodruff เมื่อพฤศจิกายน 2025 ที่ดูการโจมตี supply chain ที่เป็นข่าวใหญ่ 10 กรณี แล้วพบว่า 8 กรณีมีหน้าต่างการโจมตีสั้นกว่า 1&nbsp;สัปดาห์</p><h3 id="ข้อจำกัดของข้อมูลที่ควรรู้ก่อนเอาไปอ้าง">ข้อจำกัดของข้อมูลที่ควรรู้ก่อนเอาไปอ้าง</h3><p>ก่อนจะเอาตัวเลขไปใส่สไลด์ในที่ประชุม มีหลายเรื่องที่ควรแยกให้ออกว่าข้อมูลไหนมาจากใคร และวัดอะไรกันแน่</p><h3 id="ตัวเลขไหนบริษัทประกาศเอง">ตัวเลขไหนบริษัทประกาศเอง</h3><ul><li>ตัวเลขหลักทั้งหมด (5,400 / 89% / 7% / 99% / 0.2% และสัญญาณต่าง ๆ ของแพ็กเกจที่ถูกยึด) มาจากสแกนเนอร์และการวิเคราะห์ของ Databricks เอง ยังไม่มีฝ่ายอิสระเอาข้อมูลชุดเดียวกันไปวิเคราะห์ซ้ำ</li><li>สื่อฝรั่งเศส IT SOCIAL (25 พฤศจิกายน 2026) ตั้งข้อสังเกตว่า Databricks ไม่ได้ระบุชื่อแหล่งยืนยันของแต่ละแพ็กเกจ และไม่ได้อธิบายวิธีตรวจจับของตัวเองโดยละเอียด</li><li>ข้อมูลมีอคติตามสิ่งที่สแกนเนอร์จับได้ มัลแวร์ที่สแกนเนอร์มองไม่เห็นและไม่มีใครรายงาน จะไม่อยู่ในชุดข้อมูลนี้</li><li>ในเดือนสิงหาคม 2026 มีแคมเปญ dependency confusion แคมเปญเดียวที่คิดเป็น 78% ของเวอร์ชันที่ยืนยันในเดือนนั้น แคมเปญขนาดใหญ่ไม่กี่แคมเปญจึงดึงสัดส่วนรายเดือนได้มาก</li><li>รายงานบอกว่าเป็นตอนแรกของซีรีส์ แต่จนถึงวันที่ 10 ธันวาคม 2026 ยังไม่มีตอนที่สองเรื่อง emerging threats&nbsp;ออกมา</li></ul><h3 id="ตัวเลข-99-วัดอะไร">ตัวเลข 99%&nbsp;วัดอะไร</h3><ul><li>เป็น “ยอดดาวน์โหลดที่บันทึกได้” จาก snapshot ยอดดาวน์โหลดรายเดือน ณ เวลาที่สแกน ไม่ใช่จำนวนครั้งที่เวอร์ชันอันตรายถูกติดตั้งจริง</li><li>แพ็กเกจแค่ 10 ตัวก็คิดเป็นกว่า 99% แล้ว ถ้าเปลี่ยนช่วงเวลาหรือวิธีนับ เช่น ตัดยอดจาก CI หรือ mirror ออก สัดส่วนอาจเปลี่ยนไป แต่ทิศทางของข้อสรุปน่าจะยังเหมือนเดิม</li><li>ตัวเลขนี้จึงสะท้อนระดับการเปิดรับความเสี่ยง (exposure) ไม่ใช่จำนวนเครื่องที่ติดมัลแวร์</li></ul><h3 id="ตัวเลขไหนมาจากการทดสอบอิสระ">ตัวเลขไหนมาจากการทดสอบอิสระ</h3><ul><li>SafeDep ทดสอบรีลีสอันตรายของแพ็กเกจที่มีประวัติยาว 26 รายการ ในช่วงกุมภาพันธ์ถึงพฤศจิกายน 2026 เพื่อดูว่าใช้เวลานานแค่ไหนกว่าจะถูกตัดสินว่าเป็นมัลแวร์ (รายละเอียดอยู่ในหัวข้อถัดไป)</li><li>การวิเคราะห์หน้าต่างการโจมตีของ William Woodruff เป็นงานแยกต่างหาก ที่ดูจากเหตุการณ์ที่เป็นข่าว ไม่ได้ใช้ข้อมูลของ Databricks</li></ul><h3 id="ตัวเลขของแต่ละเหตุการณ์ต่างกันตามคนนับ">ตัวเลขของแต่ละเหตุการณ์ต่างกันตามคนนับ</h3><p>อย่างกรณี Shai-Hulud 2.0 ตัวเลขแพ็กเกจที่ได้รับผลกระทบมีตั้งแต่ 640 ไปจนถึง 796 ขึ้นอยู่กับว่าอ้างจากใคร ตัวเลขของเหตุการณ์ในบทความนี้จึงควรอ่านเป็นช่วงประมาณ ไม่ใช่ค่าที่ตายตัว</p><h3 id="ทำไมการรอสักไม่กี่วันถึงได้ผล">ทำไมการรอสักไม่กี่วันถึงได้ผล</h3><p>ถ้าแพ็กเกจดังที่ถูกยึดเป็นความเสี่ยงหลัก และเราเลิกใช้แพ็กเกจดังไม่ได้ ทางที่เหลือก็คือการไม่รีบติดตั้งเวอร์ชันที่เพิ่งออก แนวคิดนี้เรียกว่า dependency cooldown หรือ minimum release age คือให้ package manager ไม่ยอมเลือกเวอร์ชันที่อายุน้อยกว่าที่กำหนด</p><figure><img src="img/1_rv5cGrISWHmbEfYuclAbdw.png" alt="" width="1024" height="523"></figure><p>ที่วิธีนี้ได้ผลก็เพราะมัลแวร์ในแพ็กเกจดังมักถูกจับได้เร็วมาก รายงานของ Databricks ระบุว่าเวอร์ชันที่ถูก worm ยึด มักได้ public advisory ภายในไม่กี่ชั่วโมงหลังถูกปล่อย และมีข้อมูลประกอบอีกหลายตัว</p><ul><li>SafeDep: จาก 26 รีลีสอันตรายของแพ็กเกจที่มีประวัติยาว มี 22 รายการถูกตัดสินว่าเป็นมัลแวร์ภายใน 24 ชั่วโมง และ 23 รายการภายใน 48 ชั่วโมง อีก 3 รายการที่เหลือใช้เวลาตั้งแต่ราว 52 ชั่วโมงไปจนถึง 25&nbsp;วัน</li><li>Databricks: advisory ของแพ็กเกจที่ไม่ได้ผูกกับแคมเปญที่มีชื่อออกมาที่ค่ามัธยฐาน 1.7&nbsp;วัน</li><li>Databricks: แพ็กเกจที่เชื่อมโยงกับกลุ่ม DPRK ได้ advisory ที่ค่ามัธยฐาน 4.5 วัน แต่ 10% ใช้เวลาเกิน 2&nbsp;เดือน</li><li>Databricks: npm ถอดแพ็กเกจออกที่ค่ามัธยฐาน 7 วัน โดย 10% ใช้เวลาเกิน 59 วัน และ 16% ของแพ็กเกจที่ผู้โจมตีสร้างยังติดตั้งได้อยู่ ณ เวลาที่วิเคราะห์</li></ul><figure><img src="img/1_uy2wGoqPInxNHt8C4cjPPg.png" alt="" width="1024" height="689"></figure><p>ถ้าเอาตัวเลขเหล่านี้มาวางคู่กับเหตุการณ์จริง axios อยู่บน registry ไม่ถึง 3 ชั่วโมง chalk กับ debug ราว 2 ชั่วโมงกว่า ส่วน ChainDrop ระบาดเสร็จภายใน 4 ชั่วโมง cooldown แค่ 3 วันก็พ้นหน้าต่างของทุกกรณีนี้แล้ว ถ้าตั้งไว้ 7 วันก็ครอบคลุมรีลีสที่ SafeDep ทดสอบได้เกือบทั้งหมด</p><p>แต่สังเกตว่าแพ็กเกจที่ผู้โจมตีสร้างเองบางส่วนอยู่ได้นานเป็นเดือน cooldown จึงเป็นเครื่องมือสำหรับปัญหาแพ็กเกจดังถูกยึดโดยเฉพาะ สำหรับแพ็กเกจปลอมที่ซ่อนตัวนาน ยังต้องใช้วิธีอื่นช่วย</p><h3 id="ตั้งค่าจริงในแต่ละเครื่องมือ">ตั้งค่าจริงในแต่ละเครื่องมือ</h3><p>หลักการมีแค่สองข้อ ข้อแรกคือ CI และ production ต้องติดตั้งจาก lockfile แบบห้ามแก้ (frozen install) ข้อสองคือตั้ง cooldown ไว้ทั้งที่ตัว resolver และที่บอทอัปเดต dependency ส่วนวิธีตั้งค่าในแต่ละเครื่องมือมีรายละเอียดต่างกันพอสมควร</p><h3 id="npm">npm</h3><ul><li>ใน CI ใช้ npm ci แทน npm install คำสั่งนี้จะล้มเหลวถ้า lockfile ไม่ตรงกับ package.json จึงไม่มีการ resolve เวอร์ชันใหม่แบบเงียบ ๆ</li><li>cooldown ตั้งใน&nbsp;.npmrc ด้วย min-release-age=7 หน่วยเป็น<strong>วัน</strong> ใช้ได้ตั้งแต่ npm 11.10.0 และปิดอยู่เป็นค่าเริ่มต้น ถ้าต้องการยกเว้นบางแพ็กเกจใช้ min-release-age-exclude[] (ตั้งแต่&nbsp;11.17)</li><li>npm 12 ซึ่งออกเวอร์ชัน GA เมื่อ 8 กรกฎาคม 2026 ไม่รัน script ของ dependency เป็นค่าเริ่มต้นแล้ว ถ้าแพ็กเกจไหนจำเป็นต้องรัน (เช่น native module) ให้อนุมัติด้วย npm approve-scripts และใน CI ให้ตั้ง strict-allow-scripts=true เพื่อให้ install ล้มเหลวแทนการแค่เตือน</li></ul><pre># .npmrc<br>min-release-age=7</pre><h3 id="pnpm">pnpm</h3><ul><li>ใน CI ใช้ pnpm install --frozen-lockfile ซึ่ง pnpm ใช้เป็นค่าเริ่มต้นเมื่อรันใน CI&nbsp;อยู่แล้ว</li><li>cooldown ตั้งใน pnpm-workspace.yaml ด้วย minimumReleaseAge หน่วยเป็น<strong>นาที</strong> 7 วันคือ 10080 ใน pnpm 11 ค่าเริ่มต้นคือ 1440 (1 วัน) แบบ non-strict</li><li>pnpm บล็อก build script ของ dependency มาตั้งแต่ v10 อนุญาตทีละแพ็กเกจผ่าน allowBuilds</li><li>trustPolicy: no-downgrade ช่วยจับเวอร์ชันที่หลักฐานการ publish อ่อนลงกว่าเวอร์ชันก่อน และตั้งแต่ 11.1.3 blockExoticSubdeps จะตรวจ lockfile ซ้ำกับนโยบายด้วย</li></ul><pre># pnpm-workspace.yaml<br>minimumReleaseAge: 10080<br>trustPolicy: no-downgrade</pre><h3 id="yarn-berry-และ-bun">Yarn Berry และ&nbsp;Bun</h3><ul><li>Yarn: frozen install ใช้ yarn install --immutable ส่วน cooldown ตั้งใน&nbsp;.yarnrc.yml ด้วย npmMinimalAgeGate: 10080 หน่วยเป็นนาที ใช้ได้ตั้งแต่ 4.10</li><li>Bun: frozen install ใช้ bun install --frozen-lockfile ส่วน cooldown ตั้งใน bunfig.toml ด้วย minimumReleaseAge = 604800 หน่วยเป็น<strong>วินาที</strong> ใช้ได้ตั้งแต่ 1.3</li></ul><figure><img src="img/1_KbLblKs9D0rHz7qtXGFe8A.png" alt="" width="1024" height="597"></figure><h3 id="python-uv-pip-และ-poetry">Python: uv, pip และ&nbsp;Poetry</h3><p>แม้ข้อมูลของ Databricks จะเป็น npm ล้วน แต่เหตุการณ์อย่าง Mini Shai-Hulud ก็ลามไปถึง PyPI แล้ว ฝั่ง Python จึงควรตั้งค่าแบบเดียวกัน ข้อนี้เป็นการอนุมานจากเหตุการณ์ที่คล้ายกัน ไม่ได้มาจากข้อมูลในรายงาน</p><ul><li>uv: ใช้ uv sync --locked หรือ --frozen ใน CI ส่วน cooldown ตั้งใน pyproject.toml ด้วย exclude-newer = "7 days" uv รุ่นใหม่รับค่าแบบสัมพัทธ์ได้และเก็บลง uv.lock เป็น P7D ยกเว้นรายแพ็กเกจได้ด้วย exclude-newer-package</li><li>pip: pin เวอร์ชันพร้อม hash แล้วติดตั้งด้วย --require-hashes ส่วน cooldown ใช้ --uploaded-prior-to P7D (pip 26.0 รับได้เฉพาะวันที่ ตั้งแต่ 26.1 รับค่า duration ได้) และ --only-binary&nbsp;:all: ช่วยลดการรันโค้ดตอน build ส่วน pip lock กับ pylock.toml ยังเป็น experimental</li><li>Poetry: ติดตั้งจาก poetry.lock และตั้ง cooldown ด้วย solver.min-release-age (ตั้งแต่&nbsp;2.4)</li></ul><pre># pyproject.toml (uv)<br>[tool.uv]<br>exclude-newer = "7 days"</pre><h3 id="บอทอัปเดต-dependabot-และ-renovate">บอทอัปเดต: Dependabot และ&nbsp;Renovate</h3><ul><li>Dependabot: ตั้งแต่ 14 กรกฎาคม 2026 มี cooldown เริ่มต้น 3 วันโดยไม่ต้องตั้งค่าอะไร ปรับได้ด้วย cooldown: default-days และ security update จะไม่ถูกหน่วง</li><li>Renovate: มี minimumReleaseAge มาตั้งแต่ปี 2019 และตั้งแต่ Renovate 42.0.0 preset config:best-practices จะใส่ security:minimumReleaseAgeNpm (3 วัน) ให้ ตามที่ผู้ดูแล Renovate&nbsp;ระบุ</li><li>กับดักของ Renovate: packageRule ใน preset นี้จะทับค่า minimumReleaseAge ที่ตั้งไว้ระดับ root สำหรับ npm ถ้าตั้งไว้ 7 วันที่ root แล้วใช้ preset นี้ด้วย อาจได้แค่ 3 วันโดยไม่รู้ตัว</li><li>Renovate ยังมี&nbsp;:maintainLockFilesWeekly สำหรับอัปเดต lockfile&nbsp;เป็นรอบ</li></ul><p>ควรตั้งทั้งสองที่ เพราะบอทคุมแค่ PR ที่มันเปิด ส่วน resolver คุมทุกครั้งที่มีคนในทีมรันคำสั่ง install หรือ add แพ็กเกจใหม่</p><h3 id="กับดักที่ทำให้ตั้งแล้วก็ยังหลุด">กับดักที่ทำให้ตั้งแล้วก็ยังหลุด</h3><p>lockfile กับ cooldown ช่วยได้มาก แต่ทั้งคู่มีช่องโหว่ที่ควรรู้ก่อนจะวางใจ</p><h3 id="เรื่องหน่วยและการตั้งค่า">เรื่องหน่วยและการตั้งค่า</h3><ul><li><strong>หน่วยไม่เหมือนกัน</strong> npm นับเป็นวัน pnpm และ Yarn นับเป็นนาที Bun นับเป็นวินาที ถ้าคัดลอกเลข 1440 จาก pnpm ไปใส่ npm จะได้ cooldown 1,440 วัน ถ้าคัดลอกเลขเดียวกันไปใส่ Bun จะได้แค่ 24&nbsp;นาที</li><li><strong>ค่าระดับโปรเจกต์ทับค่าระดับผู้ใช้ได้</strong> ถ้าโปรเจกต์มี&nbsp;.npmrc ที่ตั้ง min-release-age=0 ค่าที่ตั้งไว้ในเครื่องจะไม่มีผล</li><li><strong>npx และ global install ไม่มี lockfile</strong> ทุกครั้งที่รัน npx กับแพ็กเกจที่ไม่ได้ pin เวอร์ชัน ก็คือการดึงเวอร์ชันล่าสุดมารันทันที</li><li><strong>registry หรือ mirror ที่ไม่ส่ง timestamp</strong> จะผ่าน gate ของ pnpm และ Bun ไปได้เลยโดยค่าเริ่มต้น เพราะ minimumReleaseAgeIgnoreMissingTime เป็น&nbsp;true</li></ul><h3 id="เรื่องขอบเขตของการป้องกัน">เรื่องขอบเขตของการป้องกัน</h3><ul><li><strong>cooldown ไม่ช่วยเวอร์ชันที่ล็อกไว้แล้ว</strong> ถ้าเวอร์ชันอันตรายเข้า lockfile ไปก่อน npm ci ก็จะติดตั้งมันซ้ำทุกครั้ง SafeDep ยังพบว่าการติดตั้งจาก tarball URL ที่ resolve ไว้แล้ว ซึ่งรวมถึงการติดตั้งจาก lockfile บางแบบ ข้ามขั้นตอน cooldown ได้ จึงควรสแกน lockfile กับฐานข้อมูลมัลแวร์อยู่เสมอ เช่น ใช้ OSV-Scanner</li><li><strong>ไม่กันมัลแวร์ที่ซ่อนตัวนานกว่าหน้าต่าง</strong> อย่างกรณี xz-utils ที่หน้าต่างเปิดอยู่ราว 5 สัปดาห์ หรือแพ็กเกจสาย DPRK ที่ 10% ได้ advisory ช้ากว่า 2&nbsp;เดือน</li><li><strong>ปิด install script แล้วยังไม่จบ</strong> มัลแวร์ราว 46% รันตอน import ไม่ได้รันตอนติดตั้ง และถ้าใครเคยตั้ง ignore-scripts=true ไว้ ค่านี้จะทับ allowlist ของ npm 12 จนแพ็กเกจที่อนุมัติไว้ก็ไม่ได้รัน</li><li><strong>provenance ไม่ใช่การรับประกัน</strong> TanStack และ keyv มี SLSA attestation ที่ถูกต้องทุกอย่าง trustPolicy: no-downgrade ช่วยจับกรณีที่หลักฐานอ่อนลงอย่าง axios ซึ่งไม่มี OIDC binding แต่จะไม่จับกรณีที่ pipeline&nbsp;ถูกยึด</li></ul><h3 id="เรื่อง-trade-off">เรื่อง trade-off</h3><ul><li><strong>cooldown หน่วงแพตช์ความปลอดภัยไปด้วย</strong> ถ้ามี CVE ร้ายแรงแล้วแพตช์เพิ่งออก การรอ 7 วันอาจแย่กว่า จึงต้องมีช่องทางยกเว้นที่ชัดเจน เช่น npm i --min-release-age=0 pkg@x.y.z หรือใช้ exclude-newer-package ใน uv ส่วน pnpm audit --fix จะเพิ่มเวอร์ชันแพตช์ลง minimumReleaseAgeExclude ให้อัตโนมัติ และ Dependabot กับ Renovate ก็ยกเว้น security update ให้อยู่แล้ว</li><li><strong>ปัญหา free-rider</strong> cooldown ได้ผลเพราะมีคนอื่น (vendor สแกนมัลแวร์และคนที่ติดตั้งก่อน) เป็นด่านแรกที่เจอปัญหา ถ้าทุกคนรอกันหมด ประโยชน์ก็จะลดลงบางส่วน ในวงการจึงมีข้อเสนอให้ registry ทำคิวรอตรวจฝั่งตัวเองแทน</li></ul><h3 id="databricks-แนะนำอะไรบ้าง">Databricks แนะนำอะไรบ้าง</h3><p>คำแนะนำ “ใช้ lockfile และเว้นระยะก่อนอัปเดต” ตรงกับสิ่งที่ Databricks เขียนไว้บางส่วน แต่ในรายงานเป็นแค่ส่วนหนึ่งของชุดมาตรการ 8 ข้อ และน้ำหนักจำนวนมากอยู่ที่การป้องกัน CI กับ credential</p><ul><li><strong>การบล็อก install script กันได้เพียงบางส่วน</strong> ให้ใช้ร่วมกับการบังคับ lockfile integrity และ registry proxy ที่มี allowlist หรือนโยบาย minimum&nbsp;age</li><li><strong>เฝ้าดูการเปลี่ยน lifecycle script</strong> ระหว่างเวอร์ชันของ dependency ที่ใช้อยู่</li><li><strong>จำกัด credential ใน build environment</strong> ให้เป็นแบบอายุสั้นและผูกกับ job</li><li><strong>ถือว่า trusted publishing เป็นหลักฐานที่มา ไม่ใช่การรับประกัน</strong> pin CI actions ไม่ให้ secret เข้าไปใน build ของ PR และตรวจ provenance ตอน&nbsp;publish</li><li><strong>คุม egress แบบ allowlist</strong> แทนการพึ่งชื่อเสียงของโดเมน</li><li><strong>จดทะเบียน org scope บน registry สาธารณะ</strong> และตั้งให้ internal scope resolve จาก registry ภายในเท่านั้น</li><li><strong>ปกป้องไฟล์ config ของ AI assistant และ MCP</strong> เหมือนเป็นที่เก็บ credential</li><li><strong>เตรียมรับการบุกรุกที่ขับเคลื่อนโดย agent อัตโนมัติ</strong></li></ul><p>สองข้อหลังน่าสนใจเป็นพิเศษ กรณี Nx ที่มัลแวร์สั่ง AI CLI ในเครื่องให้ช่วยหา secret แสดงให้เห็นแล้วว่าเครื่องมือ AI ที่นักพัฒนาติดตั้งไว้กลายเป็นทั้งเป้าหมายและเครื่องมือของผู้โจมตีได้</p><figure><img src="img/1_QNrRWbEMOjQepnzL2dY8Sg.png" alt="" width="1024" height="735"></figure><h3 id="เช็กลิสต์ที่เริ่มได้ภายในสัปดาห์นี้">เช็กลิสต์ที่เริ่มได้ภายในสัปดาห์นี้</h3><p>เรียงตามลำดับความสำคัญ ข้อแรก ๆ ใช้เวลาไม่มากและได้ผลเยอะที่สุด</p><h3 id="สำหรับทุกโปรเจกต์">สำหรับทุกโปรเจกต์</h3><ul><li><strong>เปลี่ยนคำสั่งติดตั้งใน CI ให้เป็น frozen install ทั้งหมด</strong> (npm ci, pnpm install --frozen-lockfile, yarn install --immutable, uv sync --locked, pip install --require-hashes) แล้วค้นใน repo ว่ายังมี npm install แบบลอย ๆ หลงอยู่ใน pipeline&nbsp;ไหนบ้าง</li><li><strong>ตั้ง cooldown ทั้งที่ resolver และที่บอท</strong> อย่างน้อย 3 วัน ถ้ารับได้ให้ใช้ 7 วัน commit ไฟล์ config เข้า repo เพื่อให้ทุกคนในทีมใช้ค่าเดียวกัน และเช็กหน่วยของเครื่องมือที่ใช้ทุกครั้ง</li><li><strong>เขียนขั้นตอนยกเว้นสำหรับแพตช์ CVE ไว้เป็นลายลักษณ์อักษร</strong> ใครอนุมัติได้ ใช้คำสั่งอะไร และต้องรีวิวอะไรก่อน จะได้ไม่มีใครปิด cooldown ทั้งโปรเจกต์ตอนรีบ</li><li><strong>อัปเกรดเป็น npm 12 หรือ pnpm 11</strong> ให้ install script ปิดเป็นค่าเริ่มต้น อนุมัติเฉพาะ native module ที่จำเป็นจริง และเปิด strict mode ใน&nbsp;CI</li></ul><h3 id="สำหรับคนรีวิวโค้ด">สำหรับคนรีวิวโค้ด</h3><ul><li><strong>ดู diff ของ lockfile ทุกครั้ง</strong> โดยเฉพาะ lifecycle script ที่เพิ่งเพิ่มเข้ามา ค่า hasInstallScript ที่เปลี่ยนไป การเปลี่ยน publisher และ provenance ที่อ่อนลง สัญญาณเหล่านี้คือสิ่งที่ Databricks พบว่าแยกแพ็กเกจที่ถูกยึดได้ดีที่สุด</li><li><strong>สแกน lockfile กับฐานข้อมูลมัลแวร์เป็นรอบ</strong> เพราะ cooldown ไม่ช่วยเวอร์ชันที่ล็อกไว้แล้ว</li></ul><h3 id="สำหรับทีม-platform-และองค์กร">สำหรับทีม platform และองค์กร</h3><ul><li><strong>ลด blast radius ใน CI</strong> ด้วย credential อายุสั้นที่ผูกกับ job, egress allowlist, pin GitHub Actions ด้วย commit SHA และเลี่ยง pull_request_target กับ cache ที่ใช้ร่วมกับ PR</li><li><strong>จดทะเบียน internal scope</strong> และบังคับให้ resolve จาก registry ภายใน เพื่อปิดช่อง dependency confusion</li><li><strong>ใช้ registry proxy กลาง</strong> ที่บังคับ minimum age และใช้ malware feed แทนการพึ่งให้นักพัฒนาแต่ละคนตั้งค่าเอง</li></ul><p>ตัวเลข 7% กับ 99% ไม่ได้บอกให้เราเลิกใช้แพ็กเกจดัง แต่บอกว่าความไว้ใจที่เรามีให้กับชื่อแพ็กเกจควรเปลี่ยนเป็นความไว้ใจต่อ<strong>เวอร์ชัน</strong>ที่ผ่านการตรวจมาแล้วระยะหนึ่ง ซึ่งตั้งค่าได้ด้วยไฟล์ config ไม่กี่บรรทัด</p><p>ทีมของคุณตั้ง cooldown ไว้กี่วัน และเคยเจอกรณีที่ต้องปิดมันเพื่อรับแพตช์ด่วนไหม หรือใครเจอกับดักการตั้งค่าที่ไม่ได้อยู่ในบทความนี้ มาเล่าในคอมเมนต์กันได้ครับ อยากรู้ว่าแต่ละทีมเลือก trade-off ตรงนี้กันอย่างไร</p><h3 id="อ้างอิง">อ้างอิง</h3><h3 id="แหล่งทางการ">แหล่งทางการ</h3><ul><li><a href="https://www.databricks.com/blog/what-5400-malicious-npm-packages-reveal-about-software-supply-chain-risk-2026">Databricks: What 5,400 Malicious npm Packages Reveal about Software Supply Chain Risk in&nbsp;2026</a></li><li><a href="https://www.databricks.com/blog/sql-supply-chain-scanner-gets-sequel">Databricks: SQL: The Supply Chain Scanner Gets a&nbsp;Sequel</a></li><li><a href="https://blog.github.com/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/">GitHub Changelog: Dependabot version updates introduce default package&nbsp;cooldown</a></li><li><a href="https://github.com/pnpm/pnpm/releases/tag/v11.0.0">pnpm v11.0.0 release&nbsp;notes</a></li></ul><h3 id="บทวิเคราะห์">บทวิเคราะห์</h3><ul><li><a href="https://safedep.io/blog/npm-malware-window-databricks-5400-packages">SafeDep: วิเคราะห์หน้าต่างการตรวจจับมัลแวร์ npm จากข้อมูลของ Databricks</a></li><li><a href="https://socket.dev/glossary/dependency-cooldown">Socket: Dependency Cooldown</a></li><li><a href="https://mareksuppa.com/til/package-manager-cooldown-periods/">Marek Šuppa: Package manager cooldown&nbsp;periods</a></li><li><a href="https://cooldowns.dev/">cooldowns.dev</a></li><li><a href="https://gist.github.com/tom-ricci/bade55606ebb7a550598f11e29f1d6b0">รวมการตั้งค่า minimum release age ของ package manager (GitHub&nbsp;Gist)</a></li><li><a href="https://www.devanshuverma.in/blog/minimum-release-age-package-managers-complete-guide">Minimum release age in package managers: complete&nbsp;guide</a></li><li><a href="https://safeguard.sh/resources/blog/pnpm-minimum-release-age-strict-mode-and-excludes">Safeguard: pnpm minimum release age, strict mode and&nbsp;excludes</a></li><li><a href="https://www.stepsecurity.io/blog/supply-chain-security-alert-popular-nx-build-system-package-compromised-with-data-stealing-malware">StepSecurity: Nx build system package compromised</a></li><li><a href="https://blog.gitguardian.com/the-nx-s1ngularity-attack-inside-the-credential-leak/">GitGuardian: The Nx s1ngularity attack, inside the credential leak</a></li><li><a href="https://orca.security/resources/blog/tanstack-npm-supply-chain-worm/">Orca Security: TanStack npm supply chain&nbsp;worm</a></li><li><a href="https://snyk.io/blog/tanstack-npm-packages-compromised/">Snyk: TanStack npm packages compromised</a></li><li><a href="https://www.stepsecurity.io/blog/chaindrop-npm-worm">StepSecurity: ChainDrop npm&nbsp;worm</a></li><li><a href="https://www.endorlabs.com/learn/npm-axios-compromise">Endor Labs: npm axios compromise</a></li></ul><h3 id="ข่าว">ข่าว</h3><ul><li><a href="https://itsocial.fr/cybersecurite/cybersecurite-articles/paquets-npm-malveillants-les-agents-aggravent-le-risque-des-paquets-legitimes-detournes/">IT SOCIAL: Paquets npm malveillants (ภาษาฝรั่งเศส)</a></li><li><a href="https://thehackernews.com/2026/05/mini-shai-hulud-worm-compromises.html">The Hacker News: Mini Shai-Hulud worm</a></li><li><a href="https://www.infoq.com/news/2026/08/npm-12-released/">InfoQ: npm 12&nbsp;released</a></li><li><a href="https://www.itechguides.com/npm-supply-chain-attack-hit-packages-with-more-than-2-billion-weekly-downloads/">Itechguides: npm supply chain attack hit packages with more than 2 billion weekly downloads</a></li></ul>
+<figure><img src="img/1_JzsmxVgBbgyYrQJFfMPRJA.png" alt="ภาพวาดเฟืองสีส้มและสีเขียวต่อสายเข้ากับหน้าต่างเว็บแอปหนึ่งบาน" width="1464" height="828"></figure><p>วันเดียวกับที่ Laravel Rust เปิดตัว มีคนตั้งกระทู้ Ask HN บน Hacker News ถามตรง ๆ ว่าของนี้เป็นของจริง หรือเป็น supply-chain attack ที่เอาชื่อ Laravel มาหลอก เหตุผลก็ฟังขึ้น เพราะมีคนไปเจอบัญชี GitHub ชื่อ taylororwell ซึ่งต่างจากชื่อผู้สร้าง Laravel แค่ตัวอักษรเดียว</p><p>ภายหลังก็ยืนยันได้ว่า <strong>Laravel Rust เป็นโปรเจกต์ทางการของทีม Laravel</strong> นำโดย Taylor Otwell เอง ประกาศ beta แรกเมื่อ 1 ธันวาคม 2026 สร้างบน Axum กับ Tokio อย่างที่ข่าวบอก และมีการตรวจ route, model และ validation ตอน compile&nbsp;จริง</p><p>แต่คำว่า “ตรวจตอน compile” ในพาดหัวข่าวหลายสำนักกว้างกว่าที่ตัวเฟรมเวิร์กทำได้จริงอยู่พอสมควร และตัวเลข “เร็วกว่า PHP 18 เท่า” ที่แชร์กันก็มีบริบทที่ควรรู้ก่อนเอาไปอ้างต่อ บทความนี้จะไล่ทีละประเด็นว่าอะไรจริง อะไรจริงแค่บางส่วน และถ้าคุณเป็นสาย Laravel ที่อยากลอง Rust ควรเริ่มยังไง</p><h3 id="สรุปสั้นสำหรับคนรีบ">สรุปสั้นสำหรับคนรีบ</h3><ul><li><strong>ข่าวถูกต้องโดยสาระ</strong> Laravel Rust เป็นเฟรมเวิร์กทางการของ Laravel ไม่ใช่โปรเจกต์ชุมชน ไลเซนส์ MIT ใช้ฟรี สร้างบน Axum, Tokio และ SQLx ต้องใช้ Rust 1.99&nbsp;ขึ้นไป</li><li><strong>ยังเป็นเวอร์ชัน 0.x</strong> และขยับเร็วมาก จาก 0.1.0 ไปถึง 0.3.0 ภายในราวหนึ่งสัปดาห์ แต่ละเวอร์ชันมี breaking changes&nbsp;ได้</li><li><strong>“เช็กตอน compile” จริง แต่มีขอบเขต</strong> สิ่งที่ compiler ตรวจคือโค้ดตรงกับ struct ใน Rust หรือไม่ ไม่ได้ต่อฐานข้อมูลจริงตอน build ส่วน SQL ดิบผ่าน db::query! ไม่ถูกตรวจ schema และกฎ validation อย่าง required ยังรันตอนรับ request</li><li><strong>ตัวเลข 18 เท่ามาจาก benchmark ของ Laravel เอง</strong> บนแอปที่ตั้งใจให้เรียบง่ายมาก และ Rocket ซึ่งเป็นเฟรมเวิร์ก Rust อีกตัวก็ทำได้ใกล้เคียงกัน</li><li><strong>คำแนะนำ</strong> ลองกับโปรเจกต์ใหม่หรือ prototype ได้เลย แต่อย่าเพิ่งใช้กับระบบ production ที่ลูกค้าพึ่งพา และอย่าย้ายแอป PHP ที่รันอยู่ ถ้าอยากได้ Rust full-stack ที่เสถียรวันนี้ Loco ยังเป็นตัวเลือกที่ปลอดภัยกว่า</li></ul><h3 id="laravel-rust-คืออะไร-ใครเป็นคนทำ">Laravel Rust คืออะไร ใครเป็นคนทำ</h3><p>ชื่อที่ใช้บนเว็บไซต์และบล็อกทางการคือ <strong>Laravel Rust</strong> ส่วนใน README และไฟล์ Cargo ใช้ชื่อ “Laravel for Rust” ซึ่งเป็นที่มาของชื่อในข่าว ทั้งสองชื่อหมายถึงตัวเดียวกัน</p><h3 id="ข้อมูลพื้นฐานที่ยืนยันได้">ข้อมูลพื้นฐานที่ยืนยันได้</h3><ul><li><strong>ผู้พัฒนา</strong> บริษัท Laravel และ Taylor Otwell โดยตรง repo อยู่ใต้ GitHub org ทางการ&nbsp;laravel</li><li><strong>เว็บไซต์และเอกสาร</strong> อยู่ที่ <a href="https://laravel.com/rust">laravel.com/rust</a> และ laravel.com/rust/docs</li><li><strong>GitHub</strong> แยกเป็นสอง repo คือ <a href="https://github.com/laravel/rust-framework">laravel/rust-framework</a> ซึ่งเป็นโค้ดแกน และ <a href="https://github.com/laravel/rust">laravel/rust</a> ซึ่งเป็นแอปเริ่มต้น</li><li><strong>crate</strong> ชื่อ laravel-rust บน crates.io แต่ชื่อ library ที่ใช้ในโค้ดคือ laravel</li><li><strong>วันประกาศ</strong> 1 ธันวาคม 2026 ผ่านบล็อก <a href="https://laravel.com/blog/introducing-laravel-for-rust">Introducing Laravel Rust</a> พร้อมจดหมายถึงชุมชน Laravel และบทความ benchmark ในวันเดียวกัน</li><li><strong>ราคา</strong> ตัวเฟรมเวิร์กฟรี ส่วน Laravel Cloud เป็นบริการโฮสติ้งเสียเงินที่จะใช้หรือไม่ใช้ก็ได้ deploy เองบนเซิร์ฟเวอร์ Linux&nbsp;ได้</li><li><strong>สิ่งที่ต้องมีในเครื่อง</strong> Rust 1.99 ขึ้นไป (Cargo.toml ระบุ rust-version = "1.99" และ edition 2024) รวมถึง Node.js และ&nbsp;Git</li></ul><p>ใน Cargo.toml ของ repo มี axum 0.8 และ tokio 1 เป็น dependency ตรงกับที่บล็อกทางการบอกว่าทั้งเฟรมเวิร์กสร้างบน Axum และ Tokio ตั้งแต่ต้นจนจบ ส่วนคำว่า public beta ก็ตรง ทางการเรียกว่า “first beta” และเปิดให้ทุกคนติดตั้ง โดยเอกสารติดตั้งเตือนไว้ว่าเวอร์ชันก่อน 1.0 อาจเปลี่ยน API และ config แบบไม่เข้ากันกับของเดิม</p><p>อีกเรื่องที่น่าสนใจคือ Taylor เขียนว่าสร้างเฟรมเวิร์กนี้เสร็จในราวสองเดือน โดยใช้ cloud agents ช่วยหนักมาก แต่ยืนยันว่า API ทุกส่วนเขาคัดและปรับเองด้วยมือ ส่วนใน podcast ที่ Laravel Daily สรุปไว้ เขาเล่าว่าเคยมี agents ทำงานตลอด 24 ชั่วโมงเป็นเวลาหลายสัปดาห์ และบางช่วงรันพร้อมกันถึง 40&nbsp;ตัว</p><h3 id="ระวังโปรเจกต์ชื่อคล้าย">ระวังโปรเจกต์ชื่อคล้าย</h3><p>ช่วงนี้มีโปรเจกต์ที่ชื่อหรือแนวคิดคล้ายกันหลายตัว ซึ่ง<strong>ไม่ใช่ของทีม Laravel</strong>&nbsp;เช่น</p><ul><li><a href="https://github.com/wallabydesigns/Larust">Larust</a> ของ WallabyDesigns สร้างบน Axum, sqlx และ tower-sessions</li><li><a href="https://github.com/eas4ai/suprnova">Suprnova</a> ของ eas4ai สร้างบน hyper, SeaORM และ&nbsp;Tokio</li><li><a href="https://github.com/portside-labs/laravel-rust">portside-labs/laravel-rust</a></li></ul><p>ถ้าจะติดตั้ง ให้ใช้ laravel.com/install.sh หรือ crate laravel-rust ที่ชี้ไปยัง github.com/laravel/rust-framework เท่านั้น</p><p>อีกข้อที่ควรรู้คือบางบทความเขียนว่า Laravel Rust เข้ากันได้กับแอป Laravel PHP เดิม <strong>ข้อนี้ไม่จริง</strong> ทางการไม่ได้อธิบายเส้นทาง migrate จาก PHP&nbsp;ไว้เลย</p><figure><img src="img/1_0O6JYtMAYb9v0zIaB4jHXw.png" alt="ภาพวาดคนใช้แว่นขยายตรวจพัสดุสองกล่องบนจอ กล่องสีเขียวมีเครื่องหมายถูก กล่องสีแดงมีรอยร้าวและกากบาท" width="1024" height="576"></figure><h3 id="เช็กตอน-compile-จริงแค่ไหน">“เช็กตอน compile” จริงแค่ไหน</h3><p>นี่คือประเด็นที่ทำให้ข่าวนี้ฟังดูน่าตื่นเต้น และเป็นประเด็นที่ต้องอ่านละเอียดที่สุด คำตอบสั้น ๆ คือ <strong>จริงบางส่วนทั้งสามข้อ</strong> ลองดูทีละเรื่อง</p><h3 id="route-ตรวจตอนสร้าง-url-ไม่ใช่ตอนลงทะเบียน-path">Route: ตรวจตอนสร้าง URL ไม่ใช่ตอนลงทะเบียน path</h3><p>สิ่งที่ถูกตรวจคือการสร้าง URL จากฟังก์ชัน handler ผ่านมาโคร เช่น route!(posts::show, &amp;post) และ redirect!(...) ผลคือถ้าคุณเปลี่ยน path ของ route ในภายหลัง จะไม่มี URL แบบ string เก่า ๆ ที่พังหลงเหลืออยู่ในโค้ด เพราะทุกจุดอ้างถึง handler ไม่ได้อ้างถึงข้อความ</p><p>แต่ตอนลงทะเบียน route เอง เช่น route.get("/posts/{post}",&nbsp;...) ตัว path ยังเป็น string&nbsp;ธรรมดา</p><h3 id="model-ตรวจกับ-struct-ใน-rust-ไม่ใช่กับฐานข้อมูลจริง">Model: ตรวจกับ struct ใน Rust ไม่ใช่กับฐานข้อมูลจริง</h3><p>Query builder ของ model จะตรวจชื่อคอลัมน์ operator และชนิดของค่า เทียบกับ struct ที่ประกาศด้วย #[model] เช่นเขียน Post::votes.gt(100) ถ้าเอาค่าผิดชนิดไปเทียบ build ก็ไม่ผ่าน</p><p>จุดที่ต้องเข้าใจคือ มันไม่ได้ต่อฐานข้อมูลจริงตอน build แบบที่ sqlx::query! ของ SQLx ทำ (ตัวนั้นใช้ DATABASE_URL ตอน build) และเอกสาร database ของ Laravel Rust ก็เขียนไว้ชัดว่า db::query! ซึ่งใช้เขียน SQL ดิบ <strong>ไม่ได้ตรวจ SQL กับ schema ตอน compile</strong> สะกดชื่อคอลัมน์ผิดเมื่อไหร่ จะเจอ error ตอน query รัน ไม่ใช่ตอน compile</p><p>ดังนั้นถ้าอ่านเจอใน FAQ ว่า schema ไม่ตรงแล้ว build จะ fail ให้เข้าใจว่าหมายถึง schema ที่ประกาศไว้ในโค้ด Rust ถ้า migration กับ struct เดินไม่ตรงกัน ปัญหาก็ยังไปโผล่ตอน runtime ได้อยู่ (ข้อนี้เป็นการตีความจากเอกสาร database และบล็อกทางการ เพราะผู้วิจัยเปิดหน้าเอกสาร models โดยตรงไม่ได้)</p><h3 id="validation-compiler-บังคับเรื่องสิทธิ์-แต่กฎยังรันตอน-request">Validation: compiler บังคับเรื่องสิทธิ์ แต่กฎยังรันตอน request</h3><p>สิ่งที่ compiler บังคับจริงคือ input struct ทุกตัวต้องประกาศว่าใครส่งข้อมูลนี้ได้ จะเป็น anyone, authenticated หรือฟังก์ชัน authorize ก็ได้ ถ้าไม่ประกาศ compile ไม่ผ่าน ส่วนชนิดข้อมูลของแต่ละ field ก็ type-safe ตามปกติของ Rust</p><p>ส่วนกฎอย่าง required หรือ max_length(255) ยังถูกประเมินตอนรับ request ถ้าไม่ผ่านจะได้ redirect กลับไปที่ฟอร์ม หรือได้ 422 เป็น JSON ซึ่งก็สมเหตุสมผล เพราะ compiler ไม่มีทางรู้ล่วงหน้าว่าผู้ใช้จะพิมพ์อะไรมา</p><h3 id="สรุปง่าย-ๆ">สรุปง่าย ๆ</h3><ul><li>Compiler ช่วยกันความผิดพลาด<strong>ในโค้ดของเรา</strong> ได้เยอะ เช่น อ้าง route ผิด เทียบคอลัมน์ผิดชนิด หรือลืมกำหนดสิทธิ์ของฟอร์ม</li><li>แต่มัน<strong>ไม่รู้จักฐานข้อมูลจริง</strong> และไม่รู้ว่าผู้ใช้จะส่งอะไรมา สองเรื่องนี้ยังต้องพึ่ง test และ validation ตอน&nbsp;runtime</li></ul><figure><img src="img/1_VILA2r7dfEENeMH-Z5MHrQ.png" alt="ภาพวาดสองฝั่ง: ซ้ายเครื่องจักรคัดชิ้นงานเสียทิ้งก่อนส่งออกสายพาน ขวาด่านตรวจคัดกล่องเสียออกขณะเคลื่อนผ่าน" width="1024" height="572"></figure><h3 id="ข้างในมีอะไรบ้าง">ข้างในมีอะไรบ้าง</h3><h3 id="async-ทั้งสแตก-และ-build-เป็นไบนารีเดียว">Async ทั้งสแตก และ build เป็นไบนารีเดียว</h3><p>HTTP handler, middleware, database, HTTP client, Redis, คิว, S3, SQS และ WebSockets เป็น non-blocking ทั้งหมด ส่วนงานที่ block อย่าง bcrypt และ disk I/O ถูกส่งไปทำใน blocking thread pool ของ Tokio แอปทั้งตัว รวมถึง migration ถูก compile เป็นไบนารีเดียว</p><h3 id="routing">Routing</h3><p>Route ลงทะเบียนในไฟล์ src/routes/web.rs และ src/routes/api.rs หน้าตาคุ้นเคยสำหรับคนที่มาจาก Laravel PHP รองรับ closure, route model binding (เรียก /users/42 แล้วได้ User หมายเลข 42 มาเลย หรือได้ 404 ถ้าไม่เจอ), dependency injection ผ่าน signature ของฟังก์ชัน และ resource&nbsp;routes</p><h3 id="orm-ที่เขียนขึ้นเอง">ORM ที่เขียนขึ้นเอง</h3><p>Laravel Rust ไม่ได้ใช้ SeaORM หรือ Diesel แต่เขียน ORM เองเป็น crate ของ Laravel วางอยู่บน <strong>SQLx 0.9</strong> ในฐานะ driver layer รองรับ PostgreSQL, MySQL, MariaDB และ&nbsp;SQLite</p><ul><li>Model คือ struct ที่ติด #[model] แต่ละ field คือคอลัมน์ ความสัมพันธ์ประกาศด้วย #[belongs_to] และ #[has_many]</li><li>เงื่อนไขรวมกันด้วย &amp;, |,&nbsp;! ได้ตรง ๆ แล้วถูกแปลงเป็น SQL แบบ parameterized ที่ใส่วงเล็บให้ถูกต้อง</li><li>มี db::Enum, db::Json และ db::Embed สำหรับ value object ที่กินหลายคอลัมน์</li><li><strong>ไม่มี lazy loading แบบเงียบ ๆ</strong> ต้องโหลดความสัมพันธ์ล่วงหน้าด้วย with เป็นการออกแบบเพื่อกันปัญหา N+1 ตั้งแต่ต้น</li><li>db::query! แปลงตัวแปรใน {} เป็น bound parameter ตอน compile จึงกัน SQL injection ได้โดยโครงสร้าง แม้จะไม่ตรวจ schema&nbsp;ก็ตาม</li></ul><h3 id="validation-และความปลอดภัยของ-input">Validation และความปลอดภัยของ input</h3><p>Input คือ struct ที่ติด #[laravel::input] และกำหนดกฎระดับ field ด้วย #[validate(...)] ถ้าใส่ fills = Post ก็ใช้เป็น struct สำหรับเติมข้อมูลลง model ได้ ข้อดีที่เห็นชัดมีดังนี้</p><ul><li>Handler จะรันก็ต่อเมื่อผ่านทุกกฎแล้ว</li><li>กัน mass-assignment เพราะ&nbsp;..input เติมเฉพาะคอลัมน์ที่ประกาศไว้</li><li>Sometimes&lt;T&gt; แยกกรณี “ไม่ได้ส่ง field มา” กับ “ส่งค่า null มา” ออกจากกัน มีประโยชน์มากกับ PATCH</li><li>ชนิด Password และ PasswordHash ถูกซ่อนใน log และ serialize ลง JSON&nbsp;ไม่ได้</li></ul><h3 id="ของสไตล์-laravel-ที่ตามมาด้วย">ของสไตล์ Laravel ที่ตามมาด้วย</h3><ul><li><strong>CLI ตัวใหม่ชื่อ </strong><strong>laravel</strong> มาแทน php artisan เช่น laravel new example-app --rust, laravel migrate, laravel dev (รันแอป queue worker และ Vite พร้อมกัน) และ laravel reverb:start</li><li><strong>Migrations</strong> เป็นไฟล์ Rust ใน database/migrations/ ที่ถูก compile เข้าไบนารี มี schema builder ตัวเดียวสำหรับทุกฐานข้อมูล รันใน transaction บน PostgreSQL และ&nbsp;SQLite</li><li><strong>Queues</strong> ใช้ #[derive(Queueable)] คู่กับ #[job] รองรับ database, Redis, SQS และ managed queue ของ Laravel Cloud มี retries, middleware, chains และ&nbsp;batches</li><li><strong>Durable workflows</strong> เขียน flow ที่กินเวลาหลายวันเป็น async function เดียว รันบน queue worker ตัวเดิม ไม่ต้องตั้ง orchestration service แยก ฟีเจอร์นี้ใหม่แม้แต่ฝั่ง Laravel&nbsp;PHP</li><li><strong>Auth</strong> มี login, registration, email verification, policies และ social login ผ่าน Google, GitHub, Microsoft</li><li><strong>ฝั่งหน้าบ้าน</strong> ค่าเริ่มต้นคือ Inertia (React, Vue, Svelte พร้อม SSR) หรือจะเรนเดอร์ฝั่งเซิร์ฟเวอร์ด้วย MiniJinja ที่ใช้ไวยากรณ์แบบ Jinja <strong>ไม่มี Blade และ&nbsp;Livewire</strong></li><li><strong>อื่น ๆ</strong> มี mail (Resend, SES), broadcasting พร้อมเซิร์ฟเวอร์ Reverb ที่เขียนด้วย Rust, cache, file storage และ S3, scheduling, notifications, feature flags, OpenTelemetry tracing และ #[laravel::test] ที่บูตแอปแยกในหน่วยความจำและรัน test ขนานกันได้</li></ul><h3 id="เตรียมไว้ให้-ai-agents-ตั้งแต่วันแรก">เตรียมไว้ให้ AI agents ตั้งแต่วันแรก</h3><p>แอปใหม่ทุกตัวมาพร้อม AGENTS.md, CLAUDE.md และ skills ใต้&nbsp;.agents/skills/ ส่วน crate ก็ฝังเอกสาร Markdown ที่ตรงกับเวอร์ชันใน Cargo.lock ไว้ด้วย มีผู้ใช้ Hacker News สังเกตว่าเอกสารมีโน้ตบอก AI agent ว่าอย่าเขียนตามไวยากรณ์ Laravel PHP ที่จำมา ซึ่งก็เข้าใจได้ เพราะโมเดลส่วนใหญ่เห็นโค้ด Laravel PHP มามากกว่าหลายเท่า</p><h3 id="ตัวเลข-เร็วกว่า-18-เท่า-อ่านยังไงดี">ตัวเลข “เร็วกว่า 18 เท่า” อ่านยังไงดี</h3><p>ตัวเลขนี้เป็นตัวที่ถูกแชร์มากที่สุด และเป็นตัวที่ควรอ่านอย่างระวังที่สุดเหมือนกัน</p><h3 id="ตัวเลขที่-laravel-วัดเอง">ตัวเลขที่ Laravel&nbsp;วัดเอง</h3><p>Benchmark ทางการเขียนโดย Sam Rose เผยแพร่วันที่ 1 ธันวาคม ผลที่ออกมาคือ</p><ul><li>Laravel Rust ได้ <strong>1,774 RPS</strong> ส่วน Laravel PHP ได้ <strong>97&nbsp;RPS</strong></li><li>ที่โหลดคงที่ 50 RPS Laravel Rust ใช้ CPU 4.2% ส่วน Laravel PHP ใช้&nbsp;52.4%</li><li>Rocket ได้ 1,623 RPS และใช้ RAM น้อยกว่า Laravel Rust ที่ 50 RPS (11M เทียบกับ&nbsp;16M)</li></ul><p>สิ่งที่ต้องรู้คือ แอปที่ใช้ทดสอบมีแค่สอง endpoint ทางการเองบอกว่าตั้งใจให้เรียบง่าย และใช้ dataset MySQL แค่ 200 แถว เมื่อ Rocket ซึ่งเป็นเฟรมเวิร์ก Rust อีกตัวห่างจาก Laravel Rust ไม่ถึง 10% ก็พอบอกได้ว่าความต่าง 18 เท่าส่วนใหญ่มาจาก<strong>การเป็นภาษา compiled</strong> มากกว่าความเก่งของตัวเฟรมเวิร์ก</p><p>ภายหลัง Taylor เองก็ชี้แจงว่า Laravel Rust และ Laravel Go ไม่ได้เกิดมาเพื่อความเร็วเป็นหลัก</p><h3 id="ตัวเลขจากคนอื่น-ซึ่งยังขัดกันเอง">ตัวเลขจากคนอื่น ซึ่งยังขัดกันเอง</h3><ul><li>นักพัฒนาชื่อ Zhan รายงานบน X ว่า Symfony ที่เปิด JIT และรันบน Swoole ทำได้ราว 1,990 RPS บนเวิร์กโหลดเดียวกัน แปลว่า PHP ที่ปรับแต่งดี ๆ ก็ไม่ได้ช้าแบบที่ตัวเลข 97 RPS ทำให้รู้สึก</li><li>Repo <a href="https://github.com/saeidraei/laravel-rust-benchmark">saeidraei/laravel-rust-benchmark</a> ให้ Laravel Rust ชนะ Loco ในงานที่ใช้ฐานข้อมูล เช่นอ่าน PostgreSQL 1 แถว ได้ 86k เทียบกับ 50k&nbsp;req/s</li><li>ผู้สร้าง Larust อ้างว่า Larust เร็วกว่า Laravel Rust ราว 27 เท่าบน SQLite แต่ก็ยอมรับเองว่าความต่างฝั่งการเขียนมาจากการตั้งค่า concurrent writers ของ&nbsp;SQLite</li></ul><p>ทั้งสองแหล่งหลังมีส่วนได้เสียหรือทดสอบแบบสั้น ๆ <strong>จึงไม่ควรเอามาใช้ตัดสินใจ</strong> ไม่ว่าผลจะออกมาเข้าข้างฝั่งไหน</p><figure><img src="img/1_g0fsc5O59Pzg1NVza1yHwg.png" alt="ผล benchmark ของ Laravel เอง 1 ธ.ค. 2026: Laravel Rust 1,774 request ต่อวินาที, Rocket 1,623, Laravel PHP 97; CPU ที่ 50 RPS คือ 4.2% เทียบกับ 52.4% ของ PHP" width="1024" height="584"></figure><h3 id="ราคาที่ต้องจ่าย-เวลา-build">ราคาที่ต้องจ่าย: เวลา&nbsp;build</h3><p>ข้อเสียที่ชัดของการย้ายมาเป็นภาษา compiled คือเวลา build ตัวเลขที่รายงานไว้มีดังนี้</p><ul><li>Cold build บน Laravel Cloud ใช้เวลามัธยฐาน <strong>3 นาที 1 วินาที</strong> เทียบกับ 27 วินาทีของ Laravel&nbsp;PHP</li><li>Incremental build บนเครื่อง M4 Pro อยู่ที่ราว 1.1&nbsp;วินาที</li></ul><p>แปลว่าตอนพัฒนาในเครื่องแทบไม่รู้สึก แต่ใน CI ที่ build ใหม่หมดทุกครั้ง ต้องเผื่อเวลาเพิ่มหรือ cache โฟลเดอร์ target/&nbsp;ไว้</p><figure><img src="img/1_EbdUgYMOJQ8d7F2X5gqK7w.png" alt="ตารางเวลา build: cold build บน Laravel Cloud ค่ากลาง Laravel Rust 3 นาที 1 วินาที ส่วน Laravel PHP 27 วินาที และ incremental build บน M4 Pro ราว 1.1 วินาที" width="1024" height="575"></figure><h3 id="สถานะเบต้า-เร็วแค่ไหน-และยังขาดอะไร">สถานะเบต้า: เร็วแค่ไหน และยังขาดอะไร</h3><h3 id="เวอร์ชันขยับเร็วมาก">เวอร์ชันขยับเร็วมาก</h3><ul><li>0.1.0 ขึ้น crates.io ราว 30 พฤศจิกายน (เวลานิวซีแลนด์)</li><li>0.2.0 ตามมาภายในห้าวัน</li><li>0.3.0 ออกภายใน 8 ธันวาคม release ของแอปเริ่มต้น <a href="https://github.com/laravel/rust/releases">laravel/rust</a> v0.3.0 ระบุว่าต้องใช้ laravel-rust 0.3 และมีการเปลี่ยนมาใช้ db::Transaction แบบรวม</li></ul><p>ข่าวดีคือทุก release มี upgrade guide ฝังมาใน crate และมี agent skill ชื่อ upgrading-laravel-rust ช่วยอัปเกรด แต่ภาพรวมคือ API ยังขยับทุกสัปดาห์</p><h3 id="สิ่งที่ยังไม่มี-หรือยังไม่ครบ">สิ่งที่ยังไม่มี หรือยังไม่ครบ</h3><p>บล็อกเปิดตัวของ Taylor บอกว่า Laravel Rust ใกล้จะมีฟีเจอร์เท่า Laravel PHP แล้ว และช่องว่างเล็ก ๆ ที่เหลือจะปิดได้ในไม่กี่สัปดาห์ แต่ ณ วันที่เขียน สิ่งที่ยืนยันได้ว่ายังขาดคือ</p><ul><li><strong>Soft deletes</strong> Taylor โพสต์บน X ว่ายังไม่แน่ใจว่าจะออกแบบยังไง และมี issue #897 รายงานว่า soft_deletes() เพิ่มคอลัมน์ให้ แต่ delete() ยังลบแถวทิ้งจริง</li><li><strong>Global scopes</strong>&nbsp;ยังไม่มี</li><li><strong>Blade และ Livewire</strong>&nbsp;ไม่มี</li><li><strong>Hashing</strong> รองรับแค่ bcrypt (ยืนยันใน issue #888 ของ laravel/rust-framework)</li><li><strong>Auth</strong> ยังไม่มีการออก token ทำให้มีคนต้องเขียน guard เอง และ migration เป็นแบบเดินหน้าอย่างเดียว (จาก issue #2 ของ TLB-Labs/web-benchmark)</li><li><strong>Ecosystem แพ็กเกจยังบาง</strong> บทความของ ignathedev.com นับได้ว่ามี crate ที่เผยแพร่แล้ว 36 ตัว แต่ยังมีช่องว่างอีก 224 รายการ โดย Sanctum, Intervention Image และ Filament เป็นตัวที่ขาดแล้วกระทบมากที่สุด</li></ul><h3 id="roadmap-สู่-1-0">Roadmap สู่&nbsp;1.0</h3><p>Taylor ให้สัมภาษณ์ใน podcast Mostly Technical และ Laravel Podcast ซึ่ง Laravel Daily สรุปไว้เมื่อ 2 ธันวาคมว่า เขาอยากให้เบต้าอยู่ประมาณ <strong>6 ถึง 8 สัปดาห์</strong> แล้วออกเวอร์ชันเสถียร ถ้าเป็นไปตามนี้ก็คือราวปลายมกราคมถึงต้นกุมภาพันธ์ 2027 ตัวเลขนี้มาจากการให้สัมภาษณ์ ไม่ได้อยู่ในโพสต์ประกาศหลัก</p><p>ส่วนคนที่กังวลว่า Laravel PHP จะถูกทิ้ง ใน<a href="https://laravel.com/blog/a-letter-to-the-laravel-community">จดหมายถึงชุมชน</a> Taylor ยืนยันว่า Laravel PHP ไม่ได้เข้าสู่โหมด maintenance และเขาจะดูแลทั้งสองเฟรมเวิร์กไปนานเท่าที่ทำได้ อีกข้อที่น่าสังเกตคือวันถัดมา (2 ธันวาคม) Laravel ยังประกาศ Laravel Go เป็นเบต้าด้วย</p><figure><img src="img/1_DGwSyfyONDxYVRVTPmxDBw.png" alt="ไทม์ไลน์ Laravel Rust: 0.1.0 ราว 30 พ.ย. 2026, 0.2.0 ภายใน 5 วัน, 0.3.0 ภายใน 8 ธ.ค. และเป้า 1.0 หลังเบต้าราว 6-8 สัปดาห์ ซึ่งยังไม่ใช่คำมั่นทางการ" width="1024" height="572"></figure><h3 id="เทียบกับเฟรมเวิร์ก-rust-ตัวอื่น">เทียบกับเฟรมเวิร์ก Rust&nbsp;ตัวอื่น</h3><p>Laravel Rust ไม่ใช่เฟรมเวิร์ก Rust แบบ batteries-included ตัวแรก แต่เป็นตัวแรกที่มีบริษัทใหญ่และชุมชน Laravel หนุนหลังโดยตรง ลองวางเทียบกันแบบนี้</p><h3 id="loco-rails-for-rust">Loco (“Rails for&nbsp;Rust”)</h3><ul><li>Full-stack สไตล์ Rails สร้างบน Axum เหมือนกัน ใช้ SeaORM&nbsp;2.0</li><li>ออก 1.0 เมื่อกรกฎาคม 2026 และอยู่ที่ 1.3.1 ในพฤศจิกายน 2026</li><li>มี generator ครบ เช่น cargo loco generate scaffold และเสถียรกว่า</li><li>แต่ไม่มี durable workflows หรือ Inertia แบบ first-party และไม่มีแบรนด์กับชุมชน Laravel&nbsp;หนุน</li></ul><h3 id="axum-อย่างเดียว">Axum อย่างเดียว</h3><ul><li>เป็น router และ extractors บน Tokio และ Tower เสถียรและใช้แพร่หลาย</li><li>ORM เลือกเองได้ (SQLx, Diesel,&nbsp;SeaORM)</li><li>มองง่าย ๆ คือ Laravel Rust เท่ากับ Axum บวกทุกอย่างที่ Axum ปล่อยให้คุณประกอบเอง</li></ul><h3 id="actix-web">Actix Web</h3><ul><li>เฟรมเวิร์ก HTTP ที่เร็วและโตแล้ว เสถียร</li><li>แต่ไม่ใช่ full-stack และไม่มี convention ระดับแอป</li></ul><h3 id="rocket">Rocket</h3><ul><li>เน้น ergonomics และ type-safe routing ด้วยมาโคร เวอร์ชัน 0.5.4 (พฤศจิกายน 2026)</li><li>ใน benchmark ของ Laravel เอง Rocket ได้ 1,623 RPS เทียบกับ 1,774 RPS ของ Laravel Rust และใช้ RAM&nbsp;น้อยกว่า</li><li>มีคนใน Hacker News ให้ความเห็นว่า Laravel Rust คือสิ่งที่ Rocket ควรจะเป็นมาตั้งแต่แรก</li></ul><h3 id="leptos-และ-dioxus-fullstack">Leptos และ Dioxus fullstack</h3><ul><li>เป้าหมายต่างกันตั้งแต่ต้น สองตัวนี้ให้เขียน UI เป็น Rust (WASM หรือ&nbsp;SSR)</li><li>ส่วน Laravel Rust ใช้หน้าบ้านเป็น JavaScript หรือ TypeScript ผ่าน&nbsp;Inertia</li></ul><p>สรุปแล้วสิ่งที่ใหม่จริงใน Laravel Rust คือการผูก authorization เข้ากับ type system ของ input, durable workflows ที่มาในตัวโดยไม่ต้องพึ่ง Temporal, การออกแบบให้ AI agents ใช้ตั้งแต่ต้น และการ deploy ขึ้น Laravel Cloud ได้ทันที แต่ถ้าวัดกันที่ความเสถียรและความลึกของ generator <strong>Loco ยังได้เปรียบ</strong></p><figure><img src="img/1_LupBlhnkfPiVFWrKpahx_w.png" alt="ภาพวาดคนยืนตรงทางแยกระหว่างบ้านที่ยังก่อสร้างไม่เสร็จมีนั่งร้าน กับอาคารสีเขียวที่สร้างเสร็จแล้ว" width="1024" height="572"></figure><h3 id="คนในวงการว่ายังไง">คนในวงการว่ายังไง</h3><ul><li><strong>Hacker News</strong> กระทู้หลัก “Laravel, reimagined in Rust” ได้ 126 คะแนน 24 ความเห็น ส่วนใหญ่ไปทางบวก มีทั้งคนที่บอกว่ารอของแบบนี้มานาน และสาย Laravel ที่บอกว่านี่แหละที่รออยู่ บางคนมองว่าเป็นกลยุทธ์การตลาดของ Laravel Cloud ซึ่งมี VC หนุน และมีคนแนะนำให้ลอง Loco เทียบด้วย</li><li><strong>เสียงวิจารณ์</strong> ในกระทู้ HN เรื่อง Laravel Go มีผู้ใช้เปิดไฟล์ใน repo Laravel Rust แล้ววิจารณ์ว่าเป็นโค้ดคุณภาพต่ำ เต็มไปด้วยคอมเมนต์ที่อ่านไม่รู้เรื่อง สะท้อนความกังวลเรื่องโค้ดที่ AI ช่วยเขียนในเวลาสองเดือน</li><li><strong>InfoQ</strong> (9 ธันวาคม) มองว่าเป็นรีลีสที่จริงจัง แต่ชี้ว่าไม่มีเส้นทาง migrate จาก PHP และตัวเลข 18 เท่าถูกตั้งคำถาม</li><li><strong>ฝั่งชุมชน Laravel</strong> Laravel News, Flavio Copes, Laravel Daily และ dev.to หลายบทความเขียน tutorial ออกมาทันที เริ่มมีแพ็กเกจจากชุมชน (Spatie ประกาศพอร์ตแพ็กเกจ, Flare รองรับแล้ว, มี circuit breaker ชื่อ Fuse) และมี awesome-list แล้ว ส่วนบน Laracasts ก็มีคนสงสัยว่าเป็นกระแสชั่วคราวหรือเปล่า</li><li><strong>Reddit r/rust</strong> ผู้วิจัยไม่พบกระทู้ที่มีเนื้อหาลึกพอจะอ้างอิงได้ มีแค่รายงานมือสองว่า Aaron Francis พูดใน podcast ว่าความเห็นในชุมชน Rust บน Reddit ค่อนข้างเป็นบวก สัญญาณที่เห็นตอนนี้จึงยังมาจากฝั่ง Laravel และ PHP มากกว่าฝั่ง Rust</li></ul><h3 id="ข้อจำกัดของข้อมูลในบทความนี้">ข้อจำกัดของข้อมูลในบทความนี้</h3><p>ก่อนเอาไปใช้ต่อ อยากให้รู้ว่าข้อมูลแต่ละส่วนมาจากไหน</p><ul><li><strong>ตัวเลขที่บริษัทประกาศเอง</strong> RPS, CPU และ RAM ทั้งหมด (1,774 / 97 / 1,623 RPS, CPU 4.2% / 52.4%) มาจาก benchmark ของ Laravel บนแอปที่ง่ายมาก ผลกับแอปจริงจะต่างไป เวลา incremental build 1.1 วินาทีก็มาจากฝั่ง Laravel</li><li><strong>ตัวเลขจากบุคคลที่สาม</strong> ตัวเลข Symfony 1,990 RPS, benchmark ของ saeidraei และตัวเลข 27 เท่าของผู้สร้าง Larust ยังไม่ได้ผ่านการทดสอบอิสระที่เป็นระบบ และบางแหล่งมีส่วนได้เสีย</li><li><strong>กรอบเวลา 6–8 สัปดาห์สู่ 1.0</strong> มาจากการให้สัมภาษณ์ที่แหล่งรองสรุปไว้ ไม่ใช่คำมั่นในเอกสารทางการ</li><li><strong>ข้อจำกัดบางข้อ</strong> เช่น รองรับแค่ bcrypt, ไม่มีการออก token และจำนวนแพ็กเกจที่ยังขาด บางส่วนมาจากแหล่งที่ไม่เป็นทางการ</li><li><strong>การตีความเรื่อง model</strong> ว่าตรวจกับ struct ไม่ใช่ฐานข้อมูลจริง อิงจากเอกสาร database และบล็อกทางการ ไม่ได้มาจากหน้าเอกสาร models&nbsp;โดยตรง</li><li>โปรเจกต์ขยับเร็วมาก ข้อมูลทั้งหมดถูกต้อง ณ <strong>10 ธันวาคม&nbsp;2026</strong></li></ul><h3 id="แล้วควรลองไหม-คำแนะนำที่ใช้ได้จริง">แล้วควรลองไหม: คำแนะนำที่ใช้ได้จริง</h3><h3 id="ถ้าเป็นสาย-laravel-php-ที่อยากลอง-rust-ลองเลย">ถ้าเป็นสาย Laravel PHP ที่อยากลอง Rust:&nbsp;ลองเลย</h3><p>ตอนนี้น่าจะเป็นทางเข้า Rust ที่ง่ายที่สุดสำหรับคน Laravel ติดตั้ง Rust 1.99 ขึ้นไป Node.js และ Git แล้วรันตามลำดับ</p><ul><li>curl -fsSL https://laravel.com/install.sh |&nbsp;sh</li><li>laravel new example-app --rust</li><li>laravel migrate</li><li>laravel dev</li></ul><p>ระวังคำสั่ง laravel ชนกับตัวที่มาจาก Herd หรือ Composer ให้เช็กด้วย laravel --version ต้องขึ้นว่า Laravel&nbsp;CLI</p><h3 id="อย่าย้ายแอป-php-ที่รันอยู่">อย่าย้ายแอป PHP ที่รันอยู่</h3><p>ยังไม่มีเส้นทาง migrate และ ecosystem ยังบาง ถ้าปัญหาคือประสิทธิภาพ ทาง Laravel เองแนะนำให้รันแอป PHP กับ Rust คู่กันบนฐานข้อมูลเดียวกัน แล้วย้ายเฉพาะส่วนที่โหลดหนักไปก่อน</p><h3 id="อย่าเพิ่งใช้กับ-production-ก่อน-1-0">อย่าเพิ่งใช้กับ production ก่อน&nbsp;1.0</h3><p>API เปลี่ยนจาก 0.1 ไป 0.3 ภายในสัปดาห์เดียว ถ้าจำเป็นต้องใช้จริง ให้ pin เวอร์ชันแบบตรงตัว เช่น =0.3.x และอ่าน upgrade guide ทุกครั้งที่อัปเกรด</p><h3 id="อย่าฝากทุกอย่างไว้กับ-compiler">อย่าฝากทุกอย่างไว้กับ compiler</h3><p>เขียน integration test ครอบ migration และ schema ไว้ด้วย และระวัง db::query! เป็นพิเศษ เพราะสะกดคอลัมน์ผิดแล้วจะไปพังตอนรัน</p><h3 id="ถ้าต้องการของที่เสถียรวันนี้">ถ้าต้องการของที่เสถียรวันนี้</h3><p>ถ้าอยากได้ Rust full-stack ที่ใช้งานจริงได้ตอนนี้ Loco 1.x เหมาะกว่า ถ้าต้องการแค่ API บาง ๆ Axum เดี่ยว ๆ ยังเป็นตัวเลือกมาตรฐาน</p><h3 id="วางงบเวลา-ci-ไว้ด้วย">วางงบเวลา CI&nbsp;ไว้ด้วย</h3><p>เผื่อเวลา cold build ไว้ 2–3 นาที หรือ cache โฟลเดอร์ target/ และถ้าใช้ SQLite กับงานที่เขียนพร้อมกันเยอะ ๆ ให้ทดสอบการตั้งค่า connection ก่อนใช้จริง</p><p>ส่วนตัวมองว่า Laravel Rust น่าสนใจที่สุดตรงที่มันพาคนจำนวนมากที่ไม่เคยแตะ Rust ให้มีทางเข้าที่คุ้นมือ มากกว่าเรื่องความเร็วอย่างเดียว ส่วนจะไปได้ไกลแค่ไหน คงต้องรอดูตอน 1.0 ว่า API นิ่งได้จริงไหม และ ecosystem ตามทันหรือเปล่า</p><p>ถ้าใครลองติดตั้งแล้ว หรือกำลังชั่งใจระหว่าง Laravel Rust กับ Loco อยู่ <strong>มาเล่าในคอมเมนต์ได้เลยครับ</strong> อยากรู้ว่าเจอปัญหาตรงไหน หรือมีฟีเจอร์ไหนที่ขาดไปแล้วทำให้ยังไม่กล้าใช้</p><h3 id="อ้างอิง">อ้างอิง</h3><h3 id="แหล่งทางการ">แหล่งทางการ</h3><ul><li><a href="https://laravel.com/blog/introducing-laravel-for-rust">Introducing Laravel Rust (Laravel&nbsp;Blog)</a></li><li><a href="https://laravel.com/blog/a-letter-to-the-laravel-community">A letter to the Laravel community (Laravel&nbsp;Blog)</a></li><li><a href="https://laravel.com/blog/laravel-rust-benchmark">Laravel Rust benchmark (Laravel&nbsp;Blog)</a></li><li><a href="https://laravel.com/blog/laravel-rust-and-laravel-cloud-for-every-framework">Laravel Rust and Laravel Cloud for every framework (Laravel&nbsp;Blog)</a></li><li><a href="https://laravel.com/rust">Laravel Rust: หน้าเว็บหลักและ FAQ</a></li><li><a href="https://laravel.com/rust/docs/database">Laravel Rust Docs:&nbsp;Database</a></li><li><a href="https://laravel.com/rust/docs/routing">Laravel Rust Docs:&nbsp;Routing</a></li><li><a href="https://github.com/laravel/rust-framework/blob/0.x/Cargo.toml">laravel/rust-framework: Cargo.toml</a></li><li><a href="https://github.com/laravel/rust-framework/blob/0.x/docs/installation.md">laravel/rust-framework: Installation</a></li><li><a href="https://github.com/laravel/rust/releases">laravel/rust: Releases</a></li><li><a href="https://loco.rs/docs/resources/faq/">Loco: FAQ</a></li><li><a href="https://docs.rs/crate/sqlx/latest">SQLx บน&nbsp;docs.rs</a></li></ul><h3 id="บทวิเคราะห์">บทวิเคราะห์</h3><ul><li><a href="https://dev.to/jamilxt/laravel-rust-is-here-what-the-18x-benchmark-really-measured-14le">Laravel Rust is here: what the 18x benchmark really measured&nbsp;(dev.to)</a></li><li><a href="https://dev.to/mrrizwanali/laravel-rust-is-in-beta-what-it-means-for-teams-running-laravel-php-today-jh">Laravel Rust is in beta: what it means for teams running Laravel PHP today&nbsp;(dev.to)</a></li><li><a href="https://theterminal.space/software/laravel-rust-beta-18x-benchmark-build-times">Laravel Rust beta: 18x benchmark and build times (The Terminal)</a></li><li><a href="https://medium.com/@mehdibafdil/laravel-now-runs-on-rust-heres-what-the-benchmarks-don-t-say-out-loud-31bdc30cc7ea">Laravel now runs on Rust: what the benchmarks don’t say out loud&nbsp;(Medium)</a></li><li><a href="https://dsrpt.com.au/think-tank/laravel-rust-what-it-means-for-your-laravel-app">Laravel Rust: what it means for your Laravel app&nbsp;(DSRPT)</a></li><li><a href="https://harun.dev/blog/laravel-released-its-rust-framework">Laravel released its Rust framework (harun.dev)</a></li><li><a href="https://www.marcosmarcolin.com.br/en/blog/what-is-laravel-rust-en">What is Laravel Rust (Marcos Marcolin)</a></li><li><a href="https://umartechtalks.substack.com/p/laravel-rust-is-real-what-you-can">Laravel Rust is real (Umar Tech&nbsp;Talks)</a></li><li><a href="https://www.umerfarooqtech.com/blog/laravel-go-vs-laravel-rust">Laravel Go vs Laravel Rust (Umer&nbsp;Farooq)</a></li><li><a href="https://encore.dev/articles/best-rust-web-frameworks">Best Rust web frameworks (Encore)</a></li><li><a href="https://blog.openreplay.com/getting-started-loco-rust-rails/">Getting started with Loco (OpenReplay)</a></li><li><a href="https://github.com/saeidraei/laravel-rust-benchmark">saeidraei/laravel-rust-benchmark (GitHub)</a></li><li><a href="https://github.com/teneo-be/awesome-laravel-rust">awesome-laravel-rust (GitHub)</a></li><li><a href="https://news.ycombinator.com/item?id=50718151">Hacker News: Laravel, reimagined in&nbsp;Rust</a></li><li><a href="https://news.ycombinator.com/item?id=50720106">Hacker News: Ask HN เรื่องความถูกต้องของแหล่งที่มา</a></li><li><a href="https://news.ycombinator.com/item?id=50733083">Hacker News: กระทู้ Laravel&nbsp;Go</a></li><li><a href="https://news.ycombinator.com/item?id=50774087">Hacker News: กระทู้ Larust benchmark</a></li><li><a href="https://laracasts.com/discuss/channels/laravel/laravel-rust-is-it-worth-learning-rust-in-2027">Laracasts: Laravel Rust, is it worth learning Rust in&nbsp;2027?</a></li></ul><h3 id="ข่าว">ข่าว</h3><ul><li><a href="https://www.infoq.com/news/2026/12/laravel-rust-beta/">InfoQ: Laravel Rust&nbsp;beta</a></li><li><a href="https://laravel-news.com/laravel-rust">Laravel News: Laravel&nbsp;Rust</a></li><li><a href="https://runtimewire.com/article/laravel-launches-a-rust-framework-says-it-s-18x-faster-than-php">RuntimeWire: Laravel launches a Rust framework</a></li><li><a href="https://news.sulat.com/2026/12/01/laravel-rust/">Sulat News: Laravel&nbsp;Rust</a></li><li><a href="https://news.sulat.com/2026/12/02/laravel-rust-guide/">Sulat News: Laravel Rust&nbsp;guide</a></li></ul>

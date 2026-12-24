@@ -47,37 +47,23 @@ pub fn run(cmd: &Cmd) -> Res<ExitCode> {
 
 // ---------------- files ----------------
 
-fn split_page(s: &str) -> Option<(&str, &str)> {
+pub fn split_page(s: &str) -> Option<(&str, &str)> {
     let rest = s.strip_prefix("+++\n")?;
     let (fm, body) = rest.split_once("\n+++\n")?;
     Some((fm, body.trim_matches('\n')))
 }
 
-/// True when the file exists and its front matter has `extra.translated = true`.
-pub fn is_translation(path: &Path) -> bool {
-    let Ok(s) = fs::read_to_string(path) else {
-        return false;
-    };
-    let Some((fm, _)) = split_page(&s) else {
-        return false;
-    };
-    fm.parse::<toml::Table>()
-        .ok()
-        .and_then(|t| {
-            t.get("extra")
-                .and_then(|e| e.get("translated"))
-                .and_then(|v| v.as_bool())
-        })
-        .unwrap_or(false)
-}
-
 struct Pages {
+    slug: String,
     dir: PathBuf,
     th_fm: FrontMatter,
     th_body: String,
 }
 
 fn load_thai(root: &Path, slug: &str) -> Res<Pages> {
+    if !is_path_component(slug) {
+        return Err(format!("not a story slug: {slug:?}").into());
+    }
     let dir = root.join("content/posts").join(slug);
     let s = fs::read_to_string(dir.join("index.md"))
         .map_err(|e| format!("{}: {e}", dir.join("index.md").display()))?;
@@ -85,6 +71,7 @@ fn load_thai(root: &Path, slug: &str) -> Res<Pages> {
     Ok(Pages {
         th_fm: toml::from_str(fm)?,
         th_body: body.to_string(),
+        slug: slug.to_string(),
         dir,
     })
 }
@@ -104,7 +91,7 @@ fn write_page(path: &Path, fm: &FrontMatter, body: &str) -> Res<()> {
 
 /// Point the Thai page at its translation exactly as the importer would (twin_slug = slug,
 /// twin_post_id = TWIN_SENTINEL), so the next import run finds nothing to change.
-fn link_thai(p: &Pages) -> Res<()> {
+fn link_thai(root: &Path, p: &Pages) -> Res<()> {
     let path = p.dir.join("index.md");
     let src = fs::read_to_string(&path)?;
     let (fm, body) = split_page(&src).ok_or("Thai index.md: no +++ front matter")?;
@@ -113,8 +100,21 @@ fn link_thai(p: &Pages) -> Res<()> {
     th.extra.twin_post_id = TWIN_SENTINEL.to_string();
     let out = format!("+++\n{}+++\n\n{}\n", toml::to_string(&th)?, body);
     if out != src {
+        // still the importer's page, so its record moves along
+        let rel = pages::page_rel(&p.slug, Lang::Th);
+        if let Some(mut done) = Imported::load(root)?
+            && let Some(mut r) = done.get(&rel)
+            && r.page == pages::content_hash(&src)
+        {
+            r.page = pages::content_hash(&out);
+            done.set(&rel, &r);
+            done.save(root)?;
+        }
         fs::write(&path, out)?;
-        println!("updated {}: twin_post_id = \"{TWIN_SENTINEL}\"", path.display());
+        println!(
+            "updated {}: twin_post_id = \"{TWIN_SENTINEL}\"",
+            path.display()
+        );
     }
     Ok(())
 }
@@ -127,7 +127,7 @@ fn new_translation(root: &Path, slug: &str) -> Res<ExitCode> {
     if en.exists() {
         return Err(format!("{} already exists", en.display()).into());
     }
-    link_thai(&p)?;
+    link_thai(root, &p)?;
     let mut fm = p.th_fm;
     let th_id = fm.extra.post_id.clone();
     fm.extra.twin_slug = fm.slug.clone();
@@ -146,7 +146,7 @@ fn new_translation(root: &Path, slug: &str) -> Res<ExitCode> {
 
 // ---------------- finalize ----------------
 
-fn parse_body(html: &str) -> (RcDom, Handle) {
+pub fn parse_body(html: &str) -> (RcDom, Handle) {
     let dom = parse_fragment(
         RcDom::default(),
         ParseOpts::default(),
@@ -159,51 +159,23 @@ fn parse_body(html: &str) -> (RcDom, Handle) {
     (dom, root)
 }
 
-/// Same heading id rule as the importer: Thai-safe slug of the text, unique with -2, -3...
-fn assign_heading_ids(root: &Handle) -> Vec<Heading> {
-    let mut headings = Vec::new();
-    let mut used = HashSet::new();
-    walk(root, &mut |n| {
-        let level = match el_name(n) {
-            Some("h3") => 3,
-            Some("h4") => 4,
-            _ => return,
-        };
-        let text = norm_ws(&text_of(n));
-        let base = match slugify(&text) {
-            s if s.is_empty() => "section".to_string(),
-            s => s,
-        };
-        let mut id = base.clone();
-        let mut k = 2;
-        while used.contains(&id) {
-            id = format!("{base}-{k}");
-            k += 1;
-        }
-        used.insert(id.clone());
-        set_attrs(n, vec![mk_attr("id", &id)]);
-        headings.push(Heading { id, level, text });
-    });
-    headings
+pub struct Normalized {
+    pub body: String,
+    pub headings: Vec<Heading>,
+    pub words: u32,
+    pub minutes: u32,
 }
 
-struct Normalized {
-    body: String,
-    headings: Vec<Heading>,
-    words: u32,
-    minutes: u32,
-}
-
-fn normalize(body: &str, description: Option<&str>) -> Res<Normalized> {
-    let (_dom, root) = parse_body(&sanitize(body));
+pub fn normalize(body: &str, description: Option<&str>, wpm: f64) -> Res<Normalized> {
+    let (_dom, root, _) = markup::clean_dom(body);
     root.children.borrow_mut().retain(
         |c| !matches!(&c.data, NodeData::Text { contents } if contents.borrow().trim().is_empty()),
     );
-    let headings = assign_heading_ids(&root);
+    let headings = ids::assign_heading_ids(&root);
     let text = format!("{}\n{}", description.unwrap_or(""), text_of(&root));
     let seg = WordSegmenter::new_dictionary(WordBreakInvariantOptions::default());
     let words = count_words(&seg, &text);
-    let minutes = ((words as f64 / WPM_EN).round() as u32).max(1);
+    let minutes = ((words as f64 / wpm).round() as u32).max(1);
     Ok(Normalized {
         body: serialize_body(&root)?,
         headings,
@@ -218,11 +190,31 @@ fn finalize(root: &Path, slug: &str) -> Res<ExitCode> {
     let s = fs::read_to_string(&en_path)?;
     let (fm, body) = split_page(&s).ok_or("index.en.md: no +++ front matter")?;
     let en: FrontMatter = toml::from_str(fm)?;
-    let n = normalize(body, en.description.as_deref())?;
-    link_thai(&p)?;
+    if en.extra.translated != Some(true) {
+        return Err(format!(
+            "{} is not a hand translation (extra.translated is not true); nothing changed",
+            en_path.display()
+        )
+        .into());
+    }
+    let n = normalize(body, en.description.as_deref(), WPM_EN)?;
+    link_thai(root, &p)?;
     let th = p.th_fm;
     let th_id = th.extra.post_id.clone();
-    let out = FrontMatter {
+    let mut body = n.body;
+    // alt texts: what the translation has, else the Thai page's; ours come in English
+    let mut images = th.extra.images;
+    for i in &mut images {
+        if let Some(e) = en
+            .extra
+            .images
+            .iter()
+            .find(|e| e.id == i.id && !e.alt.is_empty())
+        {
+            i.alt = e.alt.clone();
+        }
+    }
+    let mut out = FrontMatter {
         title: en.title,
         description: en.description,
         date: th.date,
@@ -243,7 +235,7 @@ fn finalize(root: &Path, slug: &str) -> Res<ExitCode> {
             cover_alt: en.extra.cover_alt.or(th.extra.cover_alt),
             headline: en.extra.headline,
             headings: n.headings,
-            images: th.extra.images,
+            images,
             translated: Some(true),
             translated_from: Some("th".into()),
             translation_source_post_id: Some(th_id),
@@ -253,7 +245,10 @@ fn finalize(root: &Path, slug: &str) -> Res<ExitCode> {
             }),
         },
     };
-    write_page(&en_path, &out, &n.body)?;
+    let layers = Layers::load(root)?;
+    let last = Imported::load(root)?.unwrap_or_default().alts;
+    layers.fill_alts(&mut out, &mut body, Lang::En, &[&layers.alts, &last])?;
+    write_page(&en_path, &out, &body)?;
     println!(
         "finalized {}: {} words, {} min, {} headings",
         en_path.display(),
@@ -489,9 +484,19 @@ fn check_pages(th_fm: &FrontMatter, th_body: &str, en_src: &str) -> Findings {
         x.cover == t.cover && x.cover_width == t.cover_width && x.cover_height == t.cover_height,
         "cover fields must equal the Thai page",
     );
+    // alt texts are language specific
+    let no_alt = |v: &[ImageMeta]| -> Vec<ImageMeta> {
+        v.iter()
+            .cloned()
+            .map(|i| ImageMeta {
+                alt: String::new(),
+                ..i
+            })
+            .collect()
+    };
     need(
-        x.images == t.images,
-        "extra.images must equal the Thai page",
+        no_alt(&x.images) == no_alt(&t.images),
+        "extra.images must equal the Thai page (except alt)",
     );
     scan_thai("title", &en.title, &mut f);
     if let Some(d) = &en.description {
@@ -534,7 +539,7 @@ fn check_pages(th_fm: &FrontMatter, th_body: &str, en_src: &str) -> Findings {
         }
     }
     // computed fields
-    if let Ok(n) = normalize(en_body, en.description.as_deref()) {
+    if let Ok(n) = normalize(en_body, en.description.as_deref(), WPM_EN) {
         if n.words != x.word_count || n.minutes != x.reading_minutes {
             f.errors.push(format!(
                 "word_count/reading_minutes are {}/{}, expected {}/{} (run finalize-translation)",
@@ -599,7 +604,7 @@ images = []
 
     fn en_page(body: &str, extra: &str) -> String {
         let fm: FrontMatter = toml::from_str(TH_FM).unwrap();
-        let n = normalize(body, Some("A deck")).unwrap();
+        let n = normalize(body, Some("A deck"), WPM_EN).unwrap();
         let mut fm = fm;
         fm.title = "Test".into();
         fm.description = Some("A deck".into());
@@ -676,6 +681,7 @@ images = []
         let n = normalize(
             "<h3>Why it matters</h3><p>x</p><h3>Why it matters</h3>",
             None,
+            WPM_EN,
         )
         .unwrap();
         let ids: Vec<&str> = n.headings.iter().map(|h| h.id.as_str()).collect();
@@ -690,19 +696,5 @@ images = []
         let page = en_page(body, "").replace("word_count = ", "word_count = 9");
         let f = check_pages(&th, TH_BODY, &page);
         assert!(f.errors.iter().any(|e| e.contains("word_count")), "{f:?}");
-    }
-
-    #[test]
-    fn detects_translation_flag() {
-        let dir = std::env::temp_dir().join(format!("kuzop-tr-{}", std::process::id()));
-        fs::create_dir_all(&dir).unwrap();
-        let yes = dir.join("yes.md");
-        let no = dir.join("no.md");
-        fs::write(&yes, en_page("<p>x</p>", "")).unwrap();
-        fs::write(&no, format!("+++\n{TH_FM}+++\n\n<p>x</p>\n")).unwrap();
-        assert!(is_translation(&yes));
-        assert!(!is_translation(&no));
-        assert!(!is_translation(&dir.join("missing.md")));
-        fs::remove_dir_all(&dir).unwrap();
     }
 }
