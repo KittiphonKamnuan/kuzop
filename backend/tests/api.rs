@@ -1337,6 +1337,61 @@ async fn login_code_reports_email_failure_and_allows_retry() {
     }
 }
 
+/// A code is stored before its email goes out. Until the provider accepts the email nobody can
+/// use it, so failed deliveries never add to the number of tries.
+#[tokio::test]
+async fn login_code_works_only_after_its_email_was_accepted() {
+    let c = setup().await;
+    let gate = Arc::new(tokio::sync::Semaphore::new(0));
+    let open = gate.clone();
+    let (mailer, seen) = provider(move |n| {
+        let open = open.clone();
+        async move {
+            open.acquire().await.unwrap().forget();
+            if n < 3 {
+                StatusCode::INTERNAL_SERVER_ERROR
+            } else {
+                StatusCode::OK
+            }
+        }
+    })
+    .await;
+    let mut state = c.state.clone();
+    state.mailer = mailer;
+    let app = routes::router(state);
+    for round in 1..=3 {
+        let ask = tokio::spawn({
+            let app = app.clone();
+            async move { call(&app, ask_code("a@example.com")).await.status }
+        });
+        while seen.lock().unwrap().len() < round {
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        let text = seen.lock().unwrap()[round - 1]["text"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let digits = |w: &&str| w.len() == 6 && w.bytes().all(|b| b.is_ascii_digit());
+        let code = text
+            .split(|ch: char| !ch.is_ascii_alphanumeric())
+            .find(digits)
+            .unwrap()
+            .to_string();
+        let early = call(&app, verify("a@example.com", &code)).await;
+        assert_eq!(early.status, StatusCode::BAD_REQUEST, "round {round}");
+        gate.add_permits(1);
+        let asked = ask.await.unwrap();
+        let after = call(&app, verify("a@example.com", &code)).await;
+        if round < 3 {
+            assert_eq!(asked, StatusCode::SERVICE_UNAVAILABLE);
+            assert_eq!(after.status, StatusCode::BAD_REQUEST);
+        } else {
+            assert_eq!(asked, StatusCode::ACCEPTED);
+            assert_eq!(after.status, StatusCode::OK);
+        }
+    }
+}
+
 #[tokio::test]
 async fn profile_settings() {
     let c = setup_with(&[], true).await;
@@ -2271,7 +2326,7 @@ async fn stories_sent_on_their_own_stay_out_of_digests() {
 }
 
 #[tokio::test]
-async fn lapsed_resubscribes_return_to_unsubscribed_only_on_request() {
+async fn lapsed_resubscribes_return_to_unsubscribed() {
     let c = setup().await;
     let add = |email: &'static str, status: &'static str, before: bool, age: i32| {
         let pool = c.pool.clone();
@@ -2303,7 +2358,6 @@ async fn lapsed_resubscribes_return_to_unsubscribed_only_on_request() {
     assert_eq!(subscriber_status(&c.pool, "never@example.com").await, None);
     let status = |e| subscriber_status(&c.pool, e);
     assert_eq!(status("lapsed@example.com").await.unwrap(), "pending");
-    assert!(!c.state.cfg.cleanup_lapsed_resubscribes, "off by default");
 
     assert_eq!(db::restore_unsubscribed(&c.pool).await.unwrap(), 1);
     assert_eq!(status("lapsed@example.com").await.unwrap(), "unsubscribed");

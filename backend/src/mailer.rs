@@ -204,14 +204,14 @@ pub fn confirmation_email(to: &str, lang: &str, confirm_url: &str) -> OutgoingEm
             "Confirm your kuzop newsletter subscription",
             "Please confirm that you want to receive new articles from kuzop.com by email.",
             "Confirm subscription",
-            "If you did not request this, you can ignore this email and you will not be subscribed.",
+            "If you did not request this, ignore this email and nothing changes.",
         )
     } else {
         (
             "ยืนยันการรับจดหมายข่าว kuzop",
             "กรุณายืนยันว่าต้องการรับบทความใหม่จาก kuzop.com ทางอีเมล",
             "ยืนยันการสมัคร",
-            "หากคุณไม่ได้สมัคร ไม่ต้องทำอะไร อีเมลนี้จะไม่ถูกเพิ่มในรายชื่อ",
+            "หากคุณไม่ได้สมัคร ไม่ต้องทำอะไร และจะไม่มีอะไรเปลี่ยนแปลง",
         )
     };
     let html = layout(
