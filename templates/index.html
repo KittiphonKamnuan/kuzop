@@ -57,7 +57,7 @@
   "@type": "Person",
   "@id": config.base_url ~ "/#person",
   "name": config.extra.author,
-  "url": config.base_url ~ "/",
+  "url": config.base_url ~ "/about/",
   "sameAs": config.extra.same_as
 } %}
 <script type="application/ld+json">{{ ld_site | json_encode | safe }}</script>
@@ -173,6 +173,7 @@
 <section class="side-box">
 <h2>{{ trans(key="about", lang=lang) }}</h2>
 <p>{{ trans(key="about_text", lang=lang) }}</p>
+<p class="more-link"><a href="{{ home }}about/">{{ trans(key="about_author", lang=lang) }}</a></p>
 </section>
 </aside>
 </div>

@@ -1,0 +1,56 @@
+{%- set doc_title | trim %}{{ page.title }}: {{ config.extra.author }} | {{ config.extra.site_name }}{% endset -%}
+{%- set doc_desc | trim %}{{ page.description }}{% endset -%}
+{%- set th_url = config.base_url ~ "/about/" -%}
+{%- set en_url = config.base_url ~ "/en/about/" -%}
+{%- set lt_th = "/about/" -%}
+{%- set lt_en = "/en/about/" -%}
+{%- set photo = "/img/kittiphon-kamnuan.jpg" -%}
+{% include "partials/head.html" %}
+<link rel="canonical" href="{{ page.permalink }}">
+<link rel="alternate" hreflang="th" href="{{ th_url }}">
+<link rel="alternate" hreflang="en" href="{{ en_url }}">
+<link rel="alternate" hreflang="x-default" href="{{ th_url }}">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="{{ page.extra.name }}">
+<meta property="og:description" content="{{ doc_desc }}">
+<meta property="og:url" content="{{ page.permalink }}">
+<meta property="og:image" content="{{ config.base_url }}{{ photo }}">
+<meta property="og:image:width" content="480">
+<meta property="og:image:height" content="480">
+<meta property="og:image:alt" content="{{ page.extra.name }}">
+<meta name="twitter:card" content="summary">
+{%- set ld_about = {
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  "@id": page.permalink ~ "#page",
+  "url": page.permalink,
+  "name": page.title,
+  "inLanguage": lang,
+  "mainEntity": {
+    "@type": "Person",
+    "@id": config.base_url ~ "/#person",
+    "name": config.extra.author,
+    "alternateName": config.extra.author_th,
+    "url": th_url,
+    "image": config.base_url ~ photo,
+    "description": doc_desc,
+    "jobTitle": "Software Developer",
+    "affiliation": {"@type": "CollegeOrUniversity", "name": "Thammasat University"},
+    "knowsAbout": ["Full-stack development", "AI engineering", "RAG", "Next.js", "TypeScript", "Go", "Rust"],
+    "sameAs": config.extra.same_as
+  }
+} %}
+<script type="application/ld+json">{{ ld_about | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
+{% include "partials/top.html" %}
+
+<div class="wrap msg-page about">
+<h1>{{ page.title }}</h1>
+<div class="who">
+<img src="{{ photo }}" alt="{{ page.extra.name }}" width="112" height="112">
+<h2>{{ page.extra.name }}</h2>
+</div>
+{{ page.content | safe }}
+<p class="links"><a href="https://kamnuantech.com" rel="me noopener">kamnuantech.com</a><a href="https://github.com/KittiphonKamnuan" rel="me noopener">GitHub</a><a href="https://www.linkedin.com/in/kittiphon-kamnuan/" rel="me noopener">LinkedIn</a><a href="{{ config.extra.medium_profile }}" rel="me noopener">Medium</a></p>
+</div>
+
+{% include "partials/foot.html" %}

@@ -363,7 +363,7 @@ font:14px/1.6 var(--font-sans);color:var(--c-text-muted)}
 .nf .th{font:600 24px/1.45 var(--font-sans);margin:24px 0 0}
 .nf .en{font:600 20px/1.3 var(--font-sans);color:var(--c-text-muted);margin:4px 0 0}
 .nf .links{justify-content:center;font-size:16px;gap:24px}
-.msg-page{padding:64px 0 0}
+.msg-page{padding-top:64px}
 .msg-page h1{font:600 28px/var(--lh-title) var(--font-sans);margin:0}
 .msg-page p{font-size:var(--fs-body);line-height:var(--lh-body);color:var(--c-text-muted)}
 
@@ -506,3 +506,9 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hi
 /* a small label with a leading icon: contents, twin card, previous / next, comments */
 .ih,.twin-card small.ih,.prevnext small.ih{display:flex;align-items:center;gap:8px}
 .prevnext .nx small.ih{justify-content:flex-end}
+.about .who{display:flex;align-items:center;gap:20px;margin:28px 0 8px}
+.about .who img{width:112px;height:112px;flex:none;border-radius:50%;object-fit:cover}
+.about .who h2{font:600 20px/1.45 var(--font-sans);margin:0;min-width:0}
+.about>p:not(.links){color:var(--c-text)}
+.about .links{flex-wrap:wrap;white-space:normal}
+@media (max-width:420px){.about .who{gap:16px}.about .who img{width:88px;height:88px}}

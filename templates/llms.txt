@@ -8,6 +8,8 @@
 
 {{ "อ่านแบบ Markdown: เปลี่ยน / ท้ายลิงก์บทความเป็น .md ส่วนเนื้อหาเต็มทุกบทความอยู่ที่" if lang == "th" else "Markdown copy of a story: replace the / at the end of its link with .md. Full text of every story" }}: {{ config.base_url }}/{{ "" if lang == "th" else "en/" }}llms-full.txt
 
+{{ trans(key="about_author", lang=lang) }}: {{ config.base_url }}/{{ "" if lang == "th" else "en/" }}about/
+
 ## {{ trans(key="archive", lang=lang) }}
 {% for p in sec.pages %}
 {%- set s = sums?[p.colocated_path | split(pat="/") | nth(n=1)] %}

@@ -120,6 +120,7 @@ sort_label = "Sort stories"
 popular_tags = "Popular tags"
 quick_reads = "Quick reads"
 about = "About kuzop"
+about_author = "About the author"
 about_text = "Long-form notes on AI, software and technology by Kittiphon Kamnuan, in Thai and English. Originally published on Medium."
 tag_more = "More in"
 pop_empty = "Popular stories are unavailable right now."
@@ -205,6 +206,7 @@ sort_label = "เรียงบทความ"
 popular_tags = "แท็กยอดนิยม"
 quick_reads = "อ่านจบไว"
 about = "เกี่ยวกับ kuzop"
+about_author = "เกี่ยวกับผู้เขียน"
 about_text = "บันทึกเรื่อง AI ซอฟต์แวร์ และเทคโนโลยี โดย Kittiphon Kamnuan ทั้งภาษาไทยและอังกฤษ เผยแพร่ครั้งแรกบน Medium"
 tag_more = "เพิ่มเติมใน"
 pop_empty = "ยังแสดงบทความยอดนิยมไม่ได้ในขณะนี้"
@@ -212,12 +214,13 @@ pop_empty = "ยังแสดงบทความยอดนิยมไม�
 [extra]
 site_name = "kuzop"
 author = "Kittiphon Kamnuan"
+author_th = "กิตติภณ คำนวล"
 author_initials = "KK"
 # Set to a static path (e.g. "/img/author.jpg") to show a photo instead of the initials disc.
 author_photo = ""
 medium_profile = "https://medium.com/@Kittiphon_Kamnuan"
 # Extra profile URLs for Person.sameAs in JSON-LD.
-same_as = ["https://medium.com/@Kittiphon_Kamnuan", "https://github.com/KittiphonKamnuan"]
+same_as = ["https://kamnuantech.com", "https://medium.com/@Kittiphon_Kamnuan", "https://github.com/KittiphonKamnuan", "https://www.linkedin.com/in/kittiphon-kamnuan/"]
 
 # Home intro bio, per language (edit freely).
 bio_th = "เขียนเรื่อง AI, ซอฟต์แวร์ และเทคโนโลยี โดย Kittiphon Kamnuan"
