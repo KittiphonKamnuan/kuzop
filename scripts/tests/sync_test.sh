@@ -108,7 +108,7 @@ run() { # run [args]: one sync run, its exit code in $rc
   [ ! -f "$T/nolib.flag" ] || lib=/nonexistent
   {
     env T="$T" KUZOP_SITE_REPO="$R" KUZOP_DEPLOY="$D" KUZOP_PUBLISH="$T/bin/publish" \
-      KUZOP_ALERT_LIB="$lib" KUZOP_IMPORTER="$T/bin/importer" \
+      KUZOP_ALERT_LIB="$lib" KUZOP_IMPORTER="$T/bin/${importer:-importer}" \
       KUZOP_SYNC_LOG="$D/logs/sync.log" PATH="$T/bin:$PATH" \
       setsid -w bash -c 'echo $$ >"$T/pgid"; exec bash "$0" "$@"' "$SYNC" "$@" >"$T/out" 2>&1
     rc=$?
@@ -271,16 +271,63 @@ s_publish_not_possible_now() {
 }
 
 s_rolled_back_by_hand() {
+  local old=releases/20260101T000000Z-1234567
   echo hello >"$T/posts/a"
   run
-  basename "$(readlink "$D/www/current")" >"$D/state/PREVIOUS"
-  ln -sfn "releases/20260101T000000Z-1234567" "$D/www/current"
+  # what rollback.sh does: twice, so the first one is no longer in PREVIOUS
+  git -C "$R" rev-parse --short=7 main >"$D/state/REJECTED"
+  echo 7654321 >>"$D/state/REJECTED"
+  echo 20260101T000000Z-7654321 >"$D/state/PREVIOUS"
+  ln -sfn "$old" "$D/www/current"
   run
-  ok "not published again" is "$(readlink "$D/www/current")" releases/20260101T000000Z-1234567
+  ok "not published again" is "$(readlink "$D/www/current")" "$old"
   ok "alert" alert publish
-  echo fix >"$T/posts/a"
+  echo more >"$T/posts/b"
+  run
+  ok "a new article is imported" on_main b
+  ok "but does not bring the code back" is "$(readlink "$D/www/current")" "$old"
+  echo fix >"$R/fix"
+  git -C "$R" add fix
+  git -C "$R" commit -qm fix
+  git -C "$R" checkout -q main
+  git -C "$R" merge -q --no-ff -m merge develop
+  git -C "$R" checkout -q develop
+  git -C "$R" push -q origin develop main
   run
   ok "the fix is published" served
+}
+
+s_a_commit_made_during_the_run() {
+  # develop is not checked out at the end, and has a new commit that is on no other branch
+  echo hello >"$T/posts/a"
+  cat >"$T/bin/importer2" <<'I'
+#!/usr/bin/env bash
+git -C "$KUZOP_SITE_REPO" commit -q --allow-empty -m mine
+git -C "$KUZOP_SITE_REPO" rev-parse HEAD >"$T/mine"
+git -C "$KUZOP_SITE_REPO" checkout -q -b feat HEAD~1
+exec "$T/bin/importer" "$@"
+I
+  chmod +x "$T/bin/importer2"
+  importer=importer2 run
+  ok "reported" is $rc 4
+  ok "the commit is still on develop" is "$(git -C "$R" rev-parse develop)" "$(cat "$T/mine")"
+  ok "alert" alert checkout
+  ok "the article is on main" on_main a
+}
+
+s_stopped_by_a_signal() {
+  # only the script itself gets the signal
+  cat >"$T/bin/importer2" <<'I'
+#!/usr/bin/env bash
+kill -TERM "$(cat "$T/pgid")"
+sleep 1
+exit 125
+I
+  chmod +x "$T/bin/importer2"
+  importer=importer2 run
+  ok "exit code" is $rc 143
+  ok "not recorded as ok" grep -qx state=failed "$D/state/sync-last"
+  ok "nothing changed" same_everywhere
 }
 
 s_bad_feed() {
