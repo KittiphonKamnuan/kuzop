@@ -31,8 +31,11 @@ Backend (Rust: axum + sqlx + PostgreSQL) สำหรับฟีเจอร์
      -e DATABASE_URL=postgres://postgres:devpass@kuzop-dev-pg:5432/postgres \
      -e HASH_SALT_SECRET=dev-only-secret-dev-only-secret-0001 \
      -e STORIES_FILE=/site/stories.json \
+     -e SITE_URL=http://127.0.0.1:1111 \
      kuzop-api:dev
    ```
+
+   `SITE_URL` ที่เป็น `http://` ทำให้ api รับ origin ของ 127.0.0.1 ทุกพอร์ต (ถ้าเป็น `https://` จะรับเฉพาะเว็บนั้น)
 
 4. ทดสอบ:
 
@@ -42,7 +45,7 @@ Backend (Rust: axum + sqlx + PostgreSQL) สำหรับฟีเจอร์
      127.0.0.1:8080/api/views/story-a
    ```
 
-   ถ้าเปิดเว็บด้วย `zola serve` (เช่น `http://127.0.0.1:1111`) origin นั้นได้รับอนุญาตอยู่แล้ว
+   ถ้าเปิดเว็บด้วย `zola serve` (เช่น `http://127.0.0.1:1111`) origin นั้นได้รับอนุญาตจาก `SITE_URL` ข้างบน
 
 5. เลิกใช้: `docker rm -f kuzop-dev-pg && docker network rm kuzop-dev`
 
