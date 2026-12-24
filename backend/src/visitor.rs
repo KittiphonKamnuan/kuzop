@@ -12,6 +12,7 @@ use ipnet::IpNet;
 
 use crate::AppState;
 use crate::crypto::hmac_parts;
+use crate::ratelimit::RateKeys;
 
 const MAX_UA_LEN: usize = 512;
 
@@ -38,7 +39,7 @@ impl FromRequestParts<AppState> for Visitor {
         let user_agent = parts
             .headers
             .get(axum::http::header::USER_AGENT)
-            .and_then(|v| v.to_str().ok())
+            .map(|v| String::from_utf8_lossy(v.as_bytes()))
             .map(|s| s.chars().take(MAX_UA_LEN).collect())
             .unwrap_or_default();
         Ok(Visitor { ip, user_agent })
@@ -120,7 +121,7 @@ pub fn view_key(secret: &[u8], day: u64, v: &Visitor) -> [u8; 32] {
     )
 }
 
-/// Stable visitor key used for the per-story clap cap and per-visitor rate limits.
+/// Stable visitor key used for the per-story clap cap (stored) and per-visitor rate limits.
 pub fn visitor_key(secret: &[u8], v: &Visitor) -> [u8; 32] {
     hmac_parts(
         secret,
@@ -131,6 +132,31 @@ pub fn visitor_key(secret: &[u8], v: &Visitor) -> [u8; 32] {
 /// Per-IP key used only for in-memory rate limit buckets.
 pub fn ip_key(secret: &[u8], ip: IpAddr) -> [u8; 32] {
     hmac_parts(secret, &[b"ip-v1", &ip_bytes(ip)])
+}
+
+/// The first `bits` bits of an IPv6 address; IPv4 addresses are returned unchanged.
+fn v6_prefix(ip: IpAddr, bits: u32) -> IpAddr {
+    match ip {
+        IpAddr::V6(v6) => IpAddr::V6((u128::from(v6) & (u128::MAX << (128 - bits))).into()),
+        v4 => v4,
+    }
+}
+
+/// Rate limit buckets of a visitor. IPv6 is grouped by /64 and /48, because a single line can
+/// change its address within those at will. Used in memory only, never stored.
+pub fn rate_keys(secret: &[u8], v: &Visitor) -> RateKeys {
+    let line = Visitor {
+        ip: v6_prefix(v.ip, 64),
+        user_agent: v.user_agent.clone(),
+    };
+    RateKeys {
+        visitor: visitor_key(secret, &line),
+        ip: ip_key(secret, line.ip),
+        wide: v
+            .ip
+            .is_ipv6()
+            .then(|| hmac_parts(secret, &[b"net48-v1", &ip_bytes(v6_prefix(v.ip, 48))])),
+    }
 }
 
 const BOT_MARKERS: &[&str] = &[
@@ -269,5 +295,52 @@ mod tests {
         };
         assert_ne!(visitor_key(s, &v), visitor_key(s, &v2));
         assert_eq!(ip_key(s, v.ip), ip_key(s, v2.ip));
+    }
+
+    #[test]
+    fn ipv6_buckets_are_networks() {
+        let k = |a: &str| {
+            rate_keys(
+                b"secret",
+                &Visitor {
+                    ip: ip(a),
+                    user_agent: "Mozilla/5.0 test".into(),
+                },
+            )
+        };
+        let a = k("2001:db8:1:1::1");
+        let same64 = k("2001:db8:1:1:ffff::2");
+        let same48 = k("2001:db8:1:2::1");
+        let far = k("2001:db8:2:1::1");
+        assert!(a.visitor == same64.visitor && a.ip == same64.ip && a.wide == same64.wide);
+        assert!(a.ip != same48.ip && a.visitor != same48.visitor && a.wide == same48.wide);
+        assert!(a.wide != far.wide);
+        let v4 = k("1.2.3.4");
+        assert!(v4.wide.is_none() && v4.ip != k("1.2.3.5").ip);
+    }
+
+    #[test]
+    fn stored_identities_never_change() {
+        let v = |a: &str| Visitor {
+            ip: ip(a),
+            user_agent: "Mozilla/5.0 test".into(),
+        };
+        assert_eq!(
+            rate_keys(b"s", &v("1.2.3.4")).visitor,
+            visitor_key(b"s", &v("1.2.3.4"))
+        );
+        // Claps and views still tell full IPv6 addresses apart, as rows already stored do.
+        let (a, b) = (v("2001:db8::1"), v("2001:db8::2"));
+        assert_ne!(visitor_key(b"s", &a), visitor_key(b"s", &b));
+        assert_ne!(view_key(b"s", 1, &a), view_key(b"s", 1, &b));
+        // Pinned: a changed value would reset every reader's claps.
+        assert_eq!(
+            hex::encode(visitor_key(b"s", &v("1.2.3.4"))),
+            "ec317e1772050af8a783697aee370875cc8292433349b281af60426e52ac53af"
+        );
+        assert_eq!(
+            hex::encode(view_key(b"s", 1, &a)),
+            "8e1278e03f7bad7d1830556210616ffaf149f5bc5bbd21c78548b79ea0de08f2"
+        );
     }
 }

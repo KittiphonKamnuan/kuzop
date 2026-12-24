@@ -245,10 +245,13 @@ pub async fn stats(
 pub enum SubscribeAction {
     /// A (new) confirmation email should be sent; carries the subscriber's lang.
     SendConfirmation,
-    /// Nothing to do (already confirmed, or a confirmation was sent very recently).
+    /// Nothing to do: a confirmation was sent very recently.
     Nothing,
 }
 
+/// Starts or repeats a subscription. An address that is already confirmed keeps its status and
+/// language but gets the email too: otherwise a failed or slow send would tell a stranger which
+/// addresses are subscribed.
 pub async fn subscribe(
     pool: &PgPool,
     email: &str,
@@ -258,8 +261,8 @@ pub async fn subscribe(
     unsubscribe_nonce: &[u8; 16],
 ) -> Result<SubscribeAction, sqlx::Error> {
     let mut tx = pool.begin().await?;
-    let existing = sqlx::query_as::<_, (i64, String, bool)>(
-        "SELECT id, status,
+    let existing = sqlx::query_as::<_, (i64, bool)>(
+        "SELECT id,
                 (confirm_sent_at IS NULL
                  OR confirm_sent_at < now() - make_interval(mins => $2)) AS may_resend
          FROM subscribers WHERE email_norm = $1 FOR UPDATE",
@@ -294,12 +297,13 @@ pub async fn subscribe(
                 SubscribeAction::Nothing
             }
         }
-        Some((_, status, _)) if status == "confirmed" => SubscribeAction::Nothing,
-        Some((_, _, false)) => SubscribeAction::Nothing,
-        Some((id, _, true)) => {
+        Some((_, false)) => SubscribeAction::Nothing,
+        Some((id, true)) => {
             sqlx::query(
                 "UPDATE subscribers
-                    SET status = 'pending', lang = $2, confirm_token_hash = $3,
+                    SET status = CASE WHEN status = 'confirmed' THEN status ELSE 'pending' END,
+                        lang = CASE WHEN status = 'confirmed' THEN lang ELSE $2 END,
+                        confirm_token_hash = $3,
                         confirm_expires_at = now() + make_interval(hours => $4),
                         confirm_sent_at = now()
                   WHERE id = $1",
@@ -315,6 +319,18 @@ pub async fn subscribe(
     };
     tx.commit().await?;
     Ok(action)
+}
+
+/// After a failed delivery: allow an immediate retry.
+pub async fn confirmation_not_sent(
+    pool: &PgPool,
+    confirm_token_hash: &[u8; 32],
+) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE subscribers SET confirm_sent_at = NULL WHERE confirm_token_hash = $1")
+        .bind(&confirm_token_hash[..])
+        .execute(pool)
+        .await?;
+    Ok(())
 }
 
 /// Confirms a pending subscriber by token hash. Clicking the link again before it
@@ -438,13 +454,29 @@ pub async fn cleanup(pool: &PgPool) -> Result<(u64, u64), sqlx::Error> {
         .rows_affected();
     let subs = sqlx::query(
         "DELETE FROM subscribers
-          WHERE status = 'pending' AND confirmed_at IS NULL
+          WHERE status = 'pending' AND confirmed_at IS NULL AND unsubscribed_at IS NULL
             AND confirm_expires_at < now() - interval '5 days'",
     )
     .execute(pool)
     .await?
     .rows_affected();
     Ok((views, subs))
+}
+
+/// Someone who had unsubscribed was signed up again, but the link was never opened: put the
+/// unsubscribe record back. Deleting the row would forget that the person had opted out.
+pub async fn restore_unsubscribed(pool: &PgPool) -> Result<u64, sqlx::Error> {
+    Ok(sqlx::query(
+        "UPDATE subscribers
+            SET status = 'unsubscribed', unsubscribed_at = COALESCE(unsubscribed_at, now()),
+                confirm_token_hash = NULL, confirm_expires_at = NULL
+          WHERE status = 'pending'
+            AND (confirmed_at IS NOT NULL OR unsubscribed_at IS NOT NULL)
+            AND confirm_expires_at < now() - interval '5 days'",
+    )
+    .execute(pool)
+    .await?
+    .rows_affected())
 }
 
 /// Records story ids from STORIES_FILE. The very first sync marks every id as

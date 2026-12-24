@@ -239,8 +239,7 @@ async fn hit(
     body: Result<Json<HitBody>, JsonRejection>,
 ) -> ApiResult<StatusCode> {
     require_same_origin(&st, &headers)?;
-    let (vk, ik) = rate_keys(&st, &v);
-    if !st.limits.views.allow(&vk, &ik) {
+    if !st.limits.views.allow(&rate_keys(&st, &v)) {
         return Err(ApiError::TooManyRequests);
     }
     let Json(body) = body.map_err(body_error)?;
@@ -306,8 +305,7 @@ async fn stats(
     v: Visitor,
     q: Result<Query<StatsQuery>, QueryRejection>,
 ) -> ApiResult<Json<Value>> {
-    let (vk, ik) = rate_keys(&st, &v);
-    if !st.limits.account.allow(&vk, &ik) {
+    if !st.limits.account.allow(&rate_keys(&st, &v)) {
         return Err(ApiError::TooManyRequests);
     }
     let user = account::current_user(&st, &headers)
