@@ -1,0 +1,13 @@
+# Hand corrections in stories that come from Medium. The importer applies them on every import, so a
+# correction is not lost when the story is imported again. See README.md, "แก้คำผิดและ alt ของรูป".
+#
+# find must be exactly the text in content/posts/<slug>/index.md (or index.en.md), long enough to
+# occur only where it is wrong: every occurrence in the title, the description, the headline and the
+# body is replaced. HTML tags may be part of it.
+#
+# [[edit]]
+# id = "e63161ea4cba"      # post_id of the page
+# lang = "th"              # "th" or "en"
+# find = "wrong text"
+# replace = "right text"
+# note = "why, and the source of the right value"
