@@ -41,7 +41,8 @@ alias kimp='docker run --rm -u 1000:1000 -v "$PWD":/site -w /site rust:1.100.1-s
    with the translation fields set, and points the Thai page at it.
 2. Translate `title`, `description` (if present), `extra.headline` (if present) and the body text in
    `index.en.md`. The body is one long line; any editor works, line breaks between tags are fine.
-3. `kimp finalize-translation <slug>` normalizes the body (same cleaning as the importer, one line),
+3. `kimp finalize-translation <slug>` (only for pages with `translated = true`; it refuses a page that came
+   from Medium) normalizes the body (same cleaning as the importer, one line),
    gives headings English ids, and recomputes `extra.headings`, `word_count` and `reading_minutes`.
    It copies every structural field (date, slug, tags, Medium URL, cover, images) from the Thai page.
 4. `kimp check-translation <slug>` validates. Exit code 0 means no errors. Fix every `ERROR` and run

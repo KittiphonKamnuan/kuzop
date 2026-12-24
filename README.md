@@ -47,12 +47,18 @@ docker run --rm -u 1000:1000 -v "$PWD":/site -w /site rust:1-slim importer/targe
 - `--feed <path>` อ่าน RSS จากไฟล์แทนการดึงจากเว็บ
 - `--export <dir>` อ่านไฟล์ HTML จาก Medium export (โฟลเดอร์ `posts/`) เพิ่มจาก RSS
 - `--no-rss` ไม่อ่าน RSS เลย (ใช้ export อย่างเดียว)
-- `--force` เขียนทับไฟล์ที่เนื้อหาต่างจากผลของ importer และดาวน์โหลดรูปใหม่ (ถ้าไม่ใส่ จะข้ามและพิมพ์รายชื่อไฟล์ที่ข้าม)
+- `--force` เขียนทับหน้าที่ต่างจากผลของ importer รวมถึงหน้าที่แก้ด้วยมือ และดาวน์โหลดรูปใหม่ (sync ไม่ใช้ตัวเลือกนี้)
+- `--report <file>` เขียนผลเป็น JSON (`fatal`, `problems`, `written`, `removed`, `notes`, ...) sync อ่านไฟล์นี้ ไม่อ่านข้อความใน log
+- `--image-cache <dir>` เก็บรูปที่ดาวน์โหลดแล้วไว้ รอบถัดไปไม่ต้องโหลดซ้ำถ้ารอบนี้ไม่สำเร็จ
 - `--root <dir>` โฟลเดอร์รากของเว็บ (ค่าเริ่มต้น `.`)
 - `--author-handle` / `--author-name` ผู้เขียนที่อนุญาต (ค่าเริ่มต้น `Kittiphon_Kamnuan` / `Kittiphon Kamnuan`)
 
+exit code: 0 สำเร็จ, 1 ใช้ไม่ได้ทั้งรอบ (เช่น feed ไม่ใช่ RSS หรือว่าง) และไม่เขียนไฟล์ใดเลย,
+3 บางเรื่องมีปัญหา เรื่องนั้นคงไว้อย่างเดิม เรื่องอื่นนำเข้าครบ
+
 พฤติกรรมสำคัญ:
 
+- วางแผนแต่ละเรื่องให้ครบ (รวมรูป) ก่อนเขียน จึงไม่มีเรื่องที่เขียนค้างครึ่งเดียว
 - นำเข้าเฉพาะบทความของเจ้าของเท่านั้น: ต้องมี `dc:creator` ตรงกับ `--author-name` และลิงก์ขึ้นต้นด้วย
   `https://medium.com/@<author-handle>/` รายการอื่น (เช่น response หรือบทความคนอื่น) จะถูกข้ามและแสดงจำนวนในสรุป
 - Medium export: **ไม่นำเข้าไฟล์ `draft_*` เด็ดขาด** (ข้ามและแสดงใน log, ไฟล์ draft ถูก `.gitignore` ไว้ ห้าม commit)
@@ -60,11 +66,17 @@ docker run --rm -u 1000:1000 -v "$PWD":/site -w /site rust:1-slim importer/targe
   ลิงก์ canonical ต้องอยู่ใต้ `https://medium.com/@<author-handle>/`
 - บทความเดียวกัน (postId เดียวกัน) มาจากทั้ง export และ RSS ได้ ไม่ซ้ำกัน: ใช้เนื้อหาจาก RSS เมื่อ `atom:updated`
   ใหม่กว่าเวลาเผยแพร่ใน export นอกนั้นใช้ export (markup ครบกว่า เช่น `<code>` ในบรรทัด) แต่ยังใช้ `updated` และ tags จาก RSS
-- รันซ้ำด้วย feed เดิมต้องไม่มีไฟล์เปลี่ยน (`git status` สะอาด) importer ไม่ลบไฟล์ใด ๆ
+- รันซ้ำด้วย feed เดิมต้องไม่มีไฟล์เปลี่ยน (`git status` สะอาด) บทความที่หลุดจาก RSS แล้วคงไว้อย่างเดิม
+  importer ลบเฉพาะไฟล์ของหน้าที่ย้ายที่อยู่ และรูปที่ไม่มีหน้าใดใช้แล้วในเรื่องที่มันเพิ่งเขียน
 - ภาษา: ไทยถ้าชื่อเรื่องเป็นอักษรไทย >= 30% ของตัวอักษร หรือเนื้อหา (ไม่นับ code block) เป็นไทย >= 30%
 - คู่ไทย/อังกฤษอยู่ใน `source/pairs.json` ซึ่งเป็นตัวตัดสินเสมอ importer ไม่เพิ่มคู่เองเมื่อมีไฟล์นี้แล้ว
   แต่จะพิมพ์ "pair candidates" (ต่างภาษา ห่างกันไม่เกิน 7 วัน) ให้คนตรวจแล้วเพิ่มเองในไฟล์
-  (ถ้ายังไม่มีไฟล์ จะจับคู่อัตโนมัติจาก pubDate ที่ใกล้ที่สุดไม่เกิน 24 ชม.) บทความที่ไม่มีคู่ได้ `twin_slug = ""`
+  (ถ้ายังไม่มีไฟล์ จะจับคู่อัตโนมัติจาก pubDate ที่ใกล้ที่สุดไม่เกิน 24 ชม. เฉพาะคู่ที่มีหลักฐานในเนื้อหา)
+  บทความที่ไม่มีคู่ได้ `twin_slug = ""`
+- จับคู่หรือแก้คู่ด้วยมือ: แก้ `source/pairs.json` อย่างเดียว แล้ว push เข้า develop รอบ sync ถัดไปทำที่เหลือในรอบเดียว
+  คือรวมสองหน้าไว้โฟลเดอร์เดียว ลบโฟลเดอร์และบรรทัดใน `slugs.json` ที่ไม่ใช้แล้ว และทิ้งหน้า redirect ไว้ที่อยู่เดิม
+  (`static/posts/<slug เดิม>/index.html` และ `static/en/...`) ยอดอ่านและยอดปรบมือนับตาม slug จึงไม่ย้ายตาม
+  ถ้ามี slug เดิมใน `data/summaries.toml` หรือ `source/tags.toml` ให้เปลี่ยนชื่อเอง
 - story id = postId ของฉบับอังกฤษ (ถ้ามีแค่ภาษาเดียว = postId ของบทความนั้น)
 - slug อยู่ใน `source/slugs.json` (`{ "<storyId>": "<slug>" }`) ซึ่งเป็นตัวตัดสินเสมอ ค่าที่มีแล้วไม่เปลี่ยน URL จึงคงที่
   เรื่องใหม่ได้ slug ตามกฎ: มีฉบับอังกฤษ = slug จาก URL Medium ฉบับอังกฤษ (ตัด hash ท้าย);
@@ -73,6 +85,17 @@ docker run --rm -u 1000:1000 -v "$PWD":/site -w /site rust:1-slim importer/targe
   และถ้าชนกับ slug ที่มีอยู่ก็ต่อท้ายด้วย `-<postId>`
 - ไม่ดึงหน้า profile/archive/sitemap หรือ API ภายในของ Medium (ตอบ 403 และไม่อนุญาต) RSS มีแค่บทความล่าสุดราว 10 ชิ้น
 
+### แก้คำผิดและ alt ของรูป
+
+อย่าแก้หน้าที่มาจาก Medium ตรง ๆ ให้เขียนไว้ในสองไฟล์นี้ importer จะใส่ให้ทุกครั้งที่นำเข้า (รูปแบบอยู่ในหัวไฟล์):
+
+- `source/edits.toml` แก้ข้อความ (`id`, `lang`, `find`, `replace`, `note`)
+- `source/alts.toml` alt ของรูปที่ Medium ไม่มี (ตาม image id, `th` / `en`) ไม่ทับ alt ที่มาจาก Medium
+
+ถ้ามีคนแก้หน้าตรง ๆ importer รู้จาก `source/imported.json` และไม่เขียนทับ ถ้าเรื่องนั้นถูกแก้บน Medium ภายหลังด้วย
+จะคงหน้าเดิมไว้และแจ้งปัญหา `medium-edit` วิธีแก้: ย้ายสิ่งที่แก้ไปไว้ใน `source/edits.toml` แล้วลบบรรทัดของหน้านั้นใน
+`source/imported.json` รอบถัดไปจะใช้ฉบับใหม่จาก Medium พร้อมคำที่แก้
+
 ผลลัพธ์:
 
 ```
@@ -80,6 +103,8 @@ source/feed-YYYY-MM-DD.xml                 snapshot ของ RSS ที่ใ�
 source/medium-export-YYYY-MM-DD/posts/     Medium export (เฉพาะบทความที่เผยแพร่แล้ว, draft_* ไม่อยู่ใน git)
 source/pairs.json                          { "<enPostId>": { "en": "<id>", "th": "<id>" } }
 source/slugs.json                          { "<storyId>": "<slug>" }
+source/imported.json                       สิ่งที่ importer เขียนล่าสุด (hash ของแต่ละหน้า) ห้ามแก้ ยกเว้นลบบรรทัดตามวิธีด้านบน
+static/{,en/}posts/<slug เดิม>/index.html   redirect ของหน้าที่ย้ายที่อยู่
 content/posts/<slug>/index.md              ฉบับไทย (ภาษาหลักของเว็บ)
 content/posts/<slug>/index.en.md           ฉบับอังกฤษ
 content/posts/<slug>/img/<ไฟล์รูป>          รูปของทั้งสองภาษาในโฟลเดอร์เดียวกัน (ชื่อไฟล์ = image id ของ Medium โดยแทน * ด้วย _)
@@ -110,9 +135,10 @@ front matter (TOML `+++`): `title`, `description` (= deck), `date`, `updated`, `
 
 ## ดึงบทความใหม่และ publish อัตโนมัติ (sync)
 
-`scripts/sync.sh` ดึง RSS ล่าสุดจาก Medium ผ่าน importer (รวม Medium export ด้วย จึงไม่มีไฟล์ถูกข้าม) ถ้ามีบทความใหม่จะ
-commit บน branch `sync/<เวลา UTC>` แล้ว merge (`--no-ff`) เข้า develop และ develop เข้า main, push ทั้งสอง branch
-แล้วเรียก `/mnt/nvme_data/kuzop-deploy/scripts/publish.sh`
+`scripts/sync.sh` ดึง RSS ล่าสุดจาก Medium ผ่าน importer (รวม Medium export ด้วย) ใน clone ชั่วคราว ถ้ามีอะไรเปลี่ยนจะ
+commit บน branch `sync/<เวลา UTC>` แล้ว merge (`--no-ff`) เข้า develop และ develop เข้า main, push ทั้งสอง branch พร้อมกัน
+แล้วจึงเลื่อน develop/main ในเครื่องตาม จากนั้นเรียก `/mnt/nvme_data/kuzop-deploy/scripts/publish.sh`
+เมื่อ release ที่กำลังเสิร์ฟไม่ตรงกับ main (แม้รอบนั้นไม่มีบทความใหม่)
 
 ```sh
 scripts/sync.sh --dry-run      # import ลง clone ชั่วคราว แสดงว่าจะเปลี่ยนอะไร ไม่แตะ checkout จริง
@@ -120,19 +146,27 @@ scripts/sync.sh                # รันจริง
 scripts/sync.sh --no-push --no-publish   # ทดสอบบน clone ทิ้งได้
 ```
 
-- กันรันซ้อนด้วย `flock` (`.git/kuzop-sync.lock`), ไม่รันถ้า checkout ไม่สะอาด (`git status --porcelain` ไม่ว่าง)
-  หรือไม่ได้อยู่บน develop/main หรือ develop/main ในเครื่องไม่ตรงกับ origin
-- ไม่ใช้ `--force` เด็ดขาด ถ้า importer รายงาน `SKIPPED`/`FAILED` หรือแก้ไฟล์นอก `content/posts/`, `source/pairs.json`,
-  `source/slugs.json` จะหยุดและทิ้ง working tree ไว้ให้คนตรวจ (รอบถัดไปจะไม่รันจนกว่าจะเคลียร์)
+- ถ้าดาวน์โหลดหรือ push ไม่สำเร็จ หรือถูกหยุดกลางคัน checkout ไม่ถูกแตะ และรอบถัดไปเริ่มใหม่เอง
+  (clone ชั่วคราวอยู่ใน `.git/kuzop-sync-tmp/` รูปที่โหลดแล้วอยู่ใน `.git/kuzop-sync-images/`)
+- กันรันซ้อนด้วย `flock` (`.git/kuzop-sync.lock`) checkout จะอยู่ branch ไหนหรือมีไฟล์ค้างก็ได้ แต่ถ้า develop/main
+  ในเครื่องมี commit ที่ไม่มีบน origin จะไม่ทำอะไรจนกว่าจะมีคน push หรือเอาออก
+- เรื่องที่มีปัญหาถูกข้ามเฉพาะเรื่องนั้น เรื่องอื่นเผยแพร่ตามปกติ และจบด้วย exit code 5
+- ไม่ใช้ `--force` เด็ดขาด ถ้า importer แก้ไฟล์นอกรายการผลลัพธ์ด้านบน จะไม่เก็บอะไรจากรอบนั้นเลย
+- commit เดียวกัน publish ไม่ผ่าน 3 ครั้งจะเลิกลอง จนกว่าจะมี commit ใหม่หรือมีคนรัน `publish.sh` เอง
+  (ปัญหาของ docker หรือเครือข่ายไม่นับ) release ที่มีคน rollback ออก (`state/REJECTED`) จะไม่ถูก publish ซ้ำ
+  บทความใหม่ก็รอด้วย จนกว่าจะมี commit ที่แก้ไฟล์อื่นนอกจากบทความ หรือมีคนรัน `publish.sh` เอง
+- แจ้งเตือนเป็นไฟล์ใน `/mnt/nvme_data/kuzop-deploy/state/alerts/` ดูด้วย `scripts/status.sh` ของโฟลเดอร์นั้น
+  เรื่องที่อาจหายเองจะเตือนเมื่อเกิดสองรอบติดกัน และเตือนหายไปเองเมื่อกลับมาทำงานได้
 - บทความที่แก้ไขบน Medium ภายหลังจะอัปเดตหน้าเว็บตามเอง ตราบใดที่ยังอยู่ใน RSS (10 เรื่องล่าสุด) และ atom:updated ใหม่กว่า
-  หน้าเดิม ถ้าเรื่องนั้นมีฉบับอังกฤษที่แปลเอง log จะเตือนให้ตรวจคำแปล หน้าที่ต่างจากผล importer โดยไม่มีเวลาแก้ไขใหม่กว่า
-  (เช่นแก้ไฟล์ด้วยมือ) ยังถูก `SKIPPED` และ sync หยุดให้คนตรวจ
+  หน้าเดิม ถ้าเรื่องนั้นมีฉบับอังกฤษที่แปลเอง log จะเตือนให้ตรวจคำแปล
 - บทความใหม่ภาษาเดียวที่อายุน้อยกว่า 120 นาที (`KUZOP_HOLD_MINUTES`) จะรอก่อน เผื่อคู่อีกภาษายังไม่ออก
   คู่ใหม่จะถูกเพิ่มใน `source/pairs.json` อัตโนมัติเฉพาะเมื่อชัดเจน: ทั้งคู่เป็นบทความใหม่ ต่างภาษา ห่างกันไม่เกิน 2 ชม.
-  และมีตัวเลือกเดียว ถ้ามีหลายตัวเลือกจะใช้เรื่องที่มีรูปเดียวกัน (log บอกทุกครั้ง) นอกนั้นต้องเพิ่มเอง
+  และคำอังกฤษกับตัวเลขเฉพาะเรื่องตรงกันเกือบทั้งหมด (รูปหรือลิงก์ร่วมช่วยยืนยัน แต่ไม่พอด้วยตัวเอง)
+  คู่ที่ระบบจับเองจะขึ้นใน `status.sh` 7 วัน ถ้าผิดให้แก้ `source/pairs.json` นอกนั้นแสดงใน log ให้คนเพิ่มเอง
 - log อยู่ที่ `/mnt/nvme_data/kuzop-deploy/logs/sync.log`
-- exit code: 0 สำเร็จ/ไม่มีอะไรเปลี่ยน, 1 error ไม่คาดคิด, 2 argument ผิด, 3 มี sync อื่นรันอยู่, 4 เงื่อนไขก่อนรันไม่ผ่าน,
-  5 importer ล้มเหลว/มีไฟล์ถูกข้าม, 6 git commit/merge/push ล้มเหลว, 7 publish ล้มเหลว
+- exit code: 0 สำเร็จ/ไม่มีอะไรเปลี่ยน, 1 error ไม่คาดคิด, 2 argument ผิด, 3 มี sync อื่นรันอยู่, 4 develop/main ในเครื่องต้องให้คนแก้,
+  5 importer ล้มเหลวหรือมีเรื่องที่ถูกข้าม, 6 git fetch/commit/merge/push ล้มเหลว, 7 publish ล้มเหลว
+- ทดสอบ: `scripts/tests/sync_test.sh` (ไม่ใช้เครือข่ายหรือ docker)
 
 ## ฟีดและภาพ OG
 
