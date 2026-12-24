@@ -15,7 +15,8 @@ the same).
    `img`, `pre`, `code`, `a`, `strong`, `em`, `hr`. Do not merge or split paragraphs or list items,
    do not add or remove bold/italic.
 3. **Attributes are untouchable.** Every `href`, `src`, `width`, `height` stays byte-identical.
-   Exceptions: heading `id`s (regenerated in English by the tool) and image `alt` text (may be translated).
+   Exceptions: heading `id`s (regenerated in English by the tool) and image `alt` text (may be translated;
+   an `en` text for the picture in `source/alts.toml` replaces it on every import).
 4. **Code is untouchable.** Everything inside `<pre>` and `<code>` stays byte-identical, including
    comments and Thai text inside code.
 5. **Keep names as they are.** Product, company, project and people names (npm, pnpm, Claude Code,

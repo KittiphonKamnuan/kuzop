@@ -5,10 +5,20 @@
   var L = th
     ? { ph: "ค้นหาบทความ", label: "ค้นหา", none: "ไม่พบผลลัพธ์สำหรับ", other: "ค้นในฉบับภาษาอังกฤษ", err: "ค้นหาไม่ได้ในขณะนี้", found: function (n) { return "พบ " + n + " บทความ"; }, more: "แสดงเพิ่ม", close: "ปิด", latest: "บทความล่าสุด" }
     : { ph: "Search stories", label: "Search", none: "No results for", other: "Search the Thai edition", err: "Search is unavailable right now", found: function (n) { return n + (n === 1 ? " story found" : " stories found"); }, more: "Show more", close: "Close", latest: "Latest stories" };
-  var pf = null;
+  var pf = null, idx = "", ver = "";
+  function entry() { return fetch("/pagefind/pagefind-entry.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }); }
+  /* A tab that stays open over a new release holds an index whose files are gone. True when it was replaced: search again. */
+  function renew() {
+    return entry().then(function (t) {
+      if (!t || !idx || t === idx) return false;
+      pf = null; ver = "?r=" + Date.now();
+      return true;
+    });
+  }
   function getPf() {
     if (!pf) {
-      pf = import("/pagefind/pagefind.js").then(function (m) {
+      entry().then(function (t) { if (t) idx = t; });
+      pf = import("/pagefind/pagefind.js" + ver).then(function (m) {
         return Promise.resolve(m.options ? m.options({ excerptLength: 24 }) : 0).then(function () { m.init && m.init(); return m; });
       });
       pf.catch(function () { pf = null; });
@@ -73,16 +83,17 @@
     }
 
     function more() {
-      var batch = results.slice(shown, shown + 8);
+      var my = seq, batch = results.slice(shown, shown + 8);
       var from = shown;
       shown += batch.length;
       return Promise.all(batch.map(function (r) { return r.data(); })).then(function (items) {
+        if (my !== seq) return;
         renderItems(items, from);
         note.innerHTML = "";
         if (shown < results.length) {
           var b = d.createElement("button");
           b.type = "button"; b.className = "btn-ghost srch-more"; b.textContent = L.more;
-          b.addEventListener("click", function () { more(); });
+          b.addEventListener("click", function () { b.disabled = true; more().catch(fail); });
           note.appendChild(b);
         }
       });
@@ -93,7 +104,9 @@
       note.innerHTML = esc(L.none) + " “" + esc(q) + "”. <a href=\"" + esc(other) + "?q=" + encodeURIComponent(q) + '" hreflang="' + (th ? "en" : "th") + '">' + esc(L.other) + "</a>";
     }
 
-    function run() {
+    function fail() { list.innerHTML = ""; note.textContent = L.err; }
+
+    function run(again) {
       q = input.value.trim();
       var my = ++seq;
       if (opts.page) {
@@ -109,16 +122,21 @@
       getPf().then(function (m) {
         return m.debouncedSearch(q, {}, 150).then(function (s) {
           if (s === null || my !== seq) return;
+          if (!s.results.length && again !== true) return renew().then(function (y) { if (my !== seq) return; if (y) run(true); else show(s); });
+          return show(s);
+        });
+        function show(s) {
           results = s.results; shown = 0; active = -1;
           list.innerHTML = "";
           input.setAttribute("aria-expanded", results.length ? "true" : "false");
           live.textContent = L.found(results.length);
           if (!results.length) { noResults(); return; }
           return more();
-        });
+        }
       }).catch(function () {
         if (my !== seq) return;
-        list.innerHTML = ""; note.textContent = L.err;
+        if (again === true) return fail();
+        return renew().then(function (y) { if (my !== seq) return; if (y) run(true); else fail(); });
       });
     }
 

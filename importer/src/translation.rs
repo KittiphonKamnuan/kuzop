@@ -159,34 +159,6 @@ pub fn parse_body(html: &str) -> (RcDom, Handle) {
     (dom, root)
 }
 
-/// Same heading id rule as the importer: Thai-safe slug of the text, unique with -2, -3...
-fn assign_heading_ids(root: &Handle) -> Vec<Heading> {
-    let mut headings = Vec::new();
-    let mut used = HashSet::new();
-    walk(root, &mut |n| {
-        let level = match el_name(n) {
-            Some("h3") => 3,
-            Some("h4") => 4,
-            _ => return,
-        };
-        let text = norm_ws(&text_of(n));
-        let base = match slugify(&text) {
-            s if s.is_empty() => "section".to_string(),
-            s => s,
-        };
-        let mut id = base.clone();
-        let mut k = 2;
-        while used.contains(&id) {
-            id = format!("{base}-{k}");
-            k += 1;
-        }
-        used.insert(id.clone());
-        set_attrs(n, vec![mk_attr("id", &id)]);
-        headings.push(Heading { id, level, text });
-    });
-    headings
-}
-
 pub struct Normalized {
     pub body: String,
     pub headings: Vec<Heading>,
@@ -195,11 +167,11 @@ pub struct Normalized {
 }
 
 pub fn normalize(body: &str, description: Option<&str>, wpm: f64) -> Res<Normalized> {
-    let (_dom, root) = parse_body(&sanitize(body));
+    let (_dom, root, _) = markup::clean_dom(body);
     root.children.borrow_mut().retain(
         |c| !matches!(&c.data, NodeData::Text { contents } if contents.borrow().trim().is_empty()),
     );
-    let headings = assign_heading_ids(&root);
+    let headings = ids::assign_heading_ids(&root);
     let text = format!("{}\n{}", description.unwrap_or(""), text_of(&root));
     let seg = WordSegmenter::new_dictionary(WordBreakInvariantOptions::default());
     let words = count_words(&seg, &text);
