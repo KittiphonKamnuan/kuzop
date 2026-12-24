@@ -29,10 +29,10 @@ fn post(id: &str, title: &str, slug: &str, text: &str, day: u32) -> Post {
     }
 }
 
-/// A true twin pair: same links, different language.
+/// A true twin pair: same links and terms, different language.
 fn pair(n: u32, day: u32) -> [Post; 2] {
     let links: String = (0..4)
-        .map(|i| format!(r#"<p><a href="https://s{n}.example/{i}">x</a></p>"#))
+        .map(|i| format!(r#"<p><a href="https://s{n}.example/{i}">s{n}-term{i} s{n}-v{i}</a></p>"#))
         .collect();
     let mut en = post(
         &format!("e{n:011x}"),
@@ -430,6 +430,39 @@ fn a_wrong_pair_can_be_taken_apart_and_paired_right() {
     let before = s.files();
     assert_eq!(s.import(&[&other, &en, &wrong, &right]), 0);
     assert_eq!(s.files(), before);
+}
+
+#[test]
+fn mistakes_in_the_pairs_file_are_named() {
+    let mut s = Site::new("pairsfile");
+    let [en, th] = pair(1, 1);
+    assert_eq!(s.import(&[&en, &th]), 0);
+    assert_eq!(s.list("auto_pairs").len(), 1);
+    let before = s.files();
+    assert_eq!(s.import(&[&en, &th]), 0);
+    assert!(s.list("auto_pairs").is_empty());
+    let (e, t) = (&en.id, &th.id);
+    for (file, says) in [
+        (
+            format!(r#"{{"{e}":{{"en":"{e}","th":"{t}"}},"x":{{"en":"x","th":"{t}"}}}}"#),
+            "more than one place",
+        ),
+        (format!(r#"{{"{t}":{{"en":"{t}","th":"{e}"}}}}"#), "swapped"),
+    ] {
+        s.write("source/pairs.json", &file);
+        assert_eq!(s.import(&[&en, &th]), 1);
+        assert!(
+            s.report["fatal"]["message"]
+                .as_str()
+                .unwrap()
+                .contains(says)
+        );
+        s.write(
+            "source/pairs.json",
+            std::str::from_utf8(&before["source/pairs.json"]).unwrap(),
+        );
+        assert_eq!(s.files(), before);
+    }
 }
 
 #[test]

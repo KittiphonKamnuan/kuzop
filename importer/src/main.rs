@@ -269,6 +269,8 @@ struct Report {
     held: Vec<String>,
     /// possible twins that a person may add to source/pairs.json
     candidates: Vec<String>,
+    /// pairs the importer made by itself in this run, for a person to look at
+    auto_pairs: Vec<String>,
 }
 
 fn main() -> ExitCode {
@@ -520,7 +522,22 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
         .collect();
 
     // ---- stories
+    if let Some(old) = &old_pairs {
+        check_pairs(old, &items, &on_disk)?;
+    }
     let pairs = resolve_pairs(old_pairs.as_ref(), &items, &known);
+    for p in pairs.values() {
+        if old_pairs.as_ref().is_none_or(|o| !o.contains_key(&p.en)) {
+            let title = |id: &str| items.iter().find(|i| i.post_id == id).map(|i| &*i.title);
+            report.auto_pairs.push(format!(
+                "en {} {} | th {} {}",
+                p.en,
+                title(&p.en).unwrap_or_default(),
+                p.th,
+                title(&p.th).unwrap_or_default()
+            ));
+        }
+    }
     let mut stories = build_stories(&items, &on_disk, &pairs);
 
     // hold back new single-language stories that are still waiting for their twin
@@ -1013,6 +1030,36 @@ fn toml_dt(d: &DateTime<Utc>) -> Res<toml::value::Datetime> {
 }
 
 // ---------------- stories ----------------
+
+/// source/pairs.json is written by hand too: say what is wrong with it before using it.
+fn check_pairs(
+    pairs: &BTreeMap<String, Pair>,
+    items: &[Item],
+    on_disk: &HashMap<&str, &pages::DiskPage>,
+) -> Res<()> {
+    let fail = |m: String| Err(Problem::new("", "pairs", format!("source/pairs.json: {m}")).into());
+    let mut seen = HashSet::new();
+    for p in pairs.values() {
+        for id in [&p.en, &p.th] {
+            if !seen.insert(id) {
+                return fail(format!("post {id} is in more than one place"));
+            }
+        }
+        let lang = |id: &str| {
+            let item = items.iter().find(|i| i.post_id == id).map(|i| i.lang);
+            item.or(on_disk.get(id).map(|d| d.lang))
+        };
+        if (lang(&p.en), lang(&p.th)) == (Some(Lang::Th), Some(Lang::En)) {
+            return fail(format!("en {} and th {} are swapped", p.en, p.th));
+        }
+        for id in [&p.en, &p.th] {
+            if lang(id).is_none() {
+                println!("WARNING: source/pairs.json: post {id} is not known (a typing error?)");
+            }
+        }
+    }
+    Ok(())
+}
 
 /// source/pairs.json is authoritative once it exists. New stories are added to it only when they
 /// are clearly the same story (see pairing.rs); other possible twins are only listed.
@@ -2119,7 +2166,7 @@ mod tests {
         let about = |mut i: Item, links: &[&str]| {
             i.html = links
                 .iter()
-                .map(|l| format!(r#"<a href="https://{l}.example/a">x</a>"#))
+                .map(|l| format!(r#"<a href="https://{l}.example/a">{l}-term {l}-word</a>"#))
                 .collect();
             i
         };
@@ -2147,9 +2194,18 @@ mod tests {
         let t3 = about(item("t3", Lang::Th, "2026-12-20T19:00:00Z"), &rust);
         assert!(run(&[&e, &t, &t3]).is_empty());
 
-        // a shared picture is enough, unless it is on every post (a banner)
+        // the same footer links on two different stories
+        let mut footer = t.clone();
+        footer.html = footer
+            .html
+            .replace("-term", "-else")
+            .replace("-word", "-more");
+        assert!(run(&[&e, &footer]).is_empty());
+
+        // a shared picture helps when the words agree, never alone, and not a banner
         let with_img = |mut i: Item| {
-            i.html = r#"<img src="https://cdn-images-1.medium.com/max/1024/1*DjKvTqppUHzeE_E6jz1VGQ.png">"#.into();
+            i.html = i.html.replace("href", "title")
+                + r#"<img src="https://cdn-images-1.medium.com/max/1024/1*DjKvTqppUHzeE_E6jz1VGQ.png">"#;
             i
         };
         let (e_img, t_img, t2_img) = (
@@ -2158,6 +2214,7 @@ mod tests {
             with_img(t2.clone()),
         );
         assert_eq!(run(&[&e_img, &t_img]).len(), 1);
+        assert!(run(&[&e_img, &t2_img]).is_empty());
         assert!(run(&[&e_img, &t_img, &t2_img]).is_empty());
 
         // more than 2h apart
@@ -2168,6 +2225,28 @@ mod tests {
         assert_eq!(auto_pair(&[e.clone(), far.clone(), t2.clone()]).len(), 1);
         let next_week = about(item("t5", Lang::Th, "2026-12-27T21:00:00Z"), &rust);
         assert!(auto_pair(&[e.clone(), next_week]).is_empty());
+    }
+
+    #[test]
+    fn everyday_words_do_not_make_a_pair() {
+        let everyday: String = (0..40).map(|n| format!("everyday{n} ")).collect();
+        let mut items: Vec<Item> = (0..30)
+            .map(|n| {
+                let lang = if n == 1 { Lang::Th } else { Lang::En };
+                let mut i = item(&format!("p{n}"), lang, "2026-12-20T18:00:00Z");
+                let own: String = (0..60).map(|w| format!("own{n}x{w} ")).collect();
+                i.html = if n == 1 {
+                    everyday.clone()
+                } else {
+                    everyday.clone() + &own
+                };
+                i
+            })
+            .collect();
+        let run = |v: &[Item]| unambiguous_pairs(&[&v[0], &v[1]], v, 3600).len();
+        assert_eq!(run(&items), 0);
+        items[1].html = items[0].html.clone();
+        assert_eq!(run(&items), 1);
     }
 
     /// The twins published until December 2026, and every other combination of these stories.
@@ -2190,9 +2269,9 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let (pages, broken) = load_pages(&root).unwrap();
         assert!(broken.is_empty(), "{broken:?}");
-        let posts: Vec<(&str, Lang, pairing::Evidence)> = pages
+        let published: Vec<&pages::DiskPage> = pages.iter().filter(|p| !p.translated).collect();
+        let mut evidence: Vec<pairing::Evidence> = published
             .iter()
-            .filter(|p| !p.translated)
             .map(|p| {
                 let pictures: String =
                     p.fm.extra
@@ -2200,10 +2279,14 @@ mod tests {
                         .iter()
                         .map(|i| format!(r#"<img src="{}">"#, i.original_url))
                         .collect();
-                let html = format!("{}{pictures}", p.body);
-                let id = p.fm.extra.post_id.as_str();
-                (id, p.lang, pairing::Evidence::new(&p.fm.title, &html))
+                pairing::Evidence::new(&p.fm.title, &format!("{}{pictures}", p.body))
             })
+            .collect();
+        pairing::keep_distinctive(&mut evidence);
+        let posts: Vec<(&str, Lang, &pairing::Evidence)> = published
+            .iter()
+            .zip(&evidence)
+            .map(|(p, e)| (p.fm.extra.post_id.as_str(), p.lang, e))
             .collect();
         let (mut twins, mut others) = (0, 0);
         for (e, _, a) in posts.iter().filter(|p| p.1 == Lang::En) {
