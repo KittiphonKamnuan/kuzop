@@ -57,7 +57,7 @@
 {% include "partials/head.html" %}
 
 <link rel="canonical" href="{{ canonical }}">
-<link rel="alternate" type="text/markdown" href="{{ page.permalink | trim_end_matches(pat="/") }}.md">
+<link rel="alternate" type="text/markdown" href="{{ config.base_url }}/{{ "" if lang == config.default_language else lang ~ "/" }}posts/{{ page.slug }}.md">
 {%- if twin %}
 <link rel="alternate" hreflang="{{ lang }}" href="{{ page.permalink }}">
 <link rel="alternate" hreflang="{{ twin.lang }}" href="{{ twin.permalink }}">
