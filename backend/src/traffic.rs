@@ -32,12 +32,42 @@ pub fn router() -> Router<AppState> {
         .route("/owner/stats", get(stats))
 }
 
-/// `group:Name` for known sites, else the bare host. `None` when it is not a host name.
+/// Names people write in `utm_source` instead of a host.
+fn named_source(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "facebook" | "fb" | "messenger" => "social:Facebook",
+        "x" | "twitter" => "social:X",
+        "line" => "social:LINE",
+        "instagram" | "ig" => "social:Instagram",
+        "threads" => "social:Threads",
+        "youtube" => "social:YouTube",
+        "reddit" => "social:Reddit",
+        "linkedin" => "social:LinkedIn",
+        "medium" => "social:Medium",
+        "google" => "search:Google",
+        "bing" => "search:Bing",
+        "duckduckgo" => "search:DuckDuckGo",
+        "yahoo" => "search:Yahoo",
+        "chatgpt" | "openai" => "ai:ChatGPT",
+        "perplexity" => "ai:Perplexity",
+        "claude" => "ai:Claude",
+        "gemini" => "ai:Gemini",
+        "copilot" => "ai:Copilot",
+        "newsletter" | "email" => "newsletter",
+        _ => return None,
+    })
+}
+
+/// `group:Name` for known sites and names, `newsletter`, else the bare host. `None` when it is
+/// neither a known name nor a host name.
 pub fn classify_source(raw: &str) -> Option<String> {
     let h = raw.trim().to_ascii_lowercase();
     let h = h.strip_prefix("www.").unwrap_or(&h);
     if h.is_empty() {
         return Some("direct".into());
+    }
+    if let Some(name) = named_source(h) {
+        return Some(name.into());
     }
     let is = |d: &str| h == d || h.strip_suffix(d).is_some_and(|p| p.ends_with('.'));
     let known: &[(&str, &[&str])] = &[
@@ -388,6 +418,14 @@ mod tests {
             ("t.co", Some("social:X")),
             ("google.evil-long.com", Some("google.evil-long.com")),
             ("WWW.Blognone.com", Some("blognone.com")),
+            ("facebook", Some("social:Facebook")),
+            ("Google", Some("search:Google")),
+            ("linkedin", Some("social:LinkedIn")),
+            ("line", Some("social:LINE")),
+            ("x", Some("social:X")),
+            ("twitter", Some("social:X")),
+            ("newsletter", Some("newsletter")),
+            ("some-campaign", None),
             ("<script>", None),
             ("localhost", None),
         ] {
