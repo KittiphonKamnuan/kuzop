@@ -484,14 +484,6 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
     // ---- what the site has now
     let source = root.join("source");
     let layers = Layers::load(root)?;
-    // tags for posts that Medium has none for: slug -> tags (kept by hand)
-    let tags_file = source.join("tags.toml");
-    let extra_tags: BTreeMap<String, Vec<String>> = if tags_file.exists() {
-        toml::from_str(&fs::read_to_string(&tags_file)?)
-            .map_err(|e| format!("source/tags.toml: {e}"))?
-    } else {
-        BTreeMap::new()
-    };
     let old_slugs: Option<BTreeMap<String, String>> = read_json(&source.join("slugs.json"))?;
     let old_pairs: Option<BTreeMap<String, Pair>> = read_json(&source.join("pairs.json"))?;
     let (disk, broken) = load_pages(root)?;
@@ -591,7 +583,7 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
         pages: &disk,
         imported: &imported,
         layers: &layers,
-        tags: &extra_tags,
+        tags: &layers.tags.stories,
     };
     let mut plans: Vec<(String, plan::Plan)> = Vec::new();
     for s in &stories {

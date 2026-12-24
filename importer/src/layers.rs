@@ -2,8 +2,9 @@
 //!
 //!   source/edits.toml   exact text replacements in pages that come from Medium
 //!   source/alts.toml    alt texts for pictures that have none on Medium
+//!   source/tags.toml    tags for stories without any, and one name per topic (`alias`)
 //!
-//! Both are read only: the importer applies them and never writes them.
+//! They are read only: the importer applies them and never writes them.
 
 use super::*;
 use std::collections::BTreeSet;
@@ -30,10 +31,35 @@ struct EditFile {
     edit: Vec<Edit>,
 }
 
+#[derive(Deserialize, Default)]
+pub struct TagFile {
+    /// tag on Medium -> tag on the site
+    #[serde(default)]
+    alias: BTreeMap<String, String>,
+    /// slug -> tags, for posts that Medium has none for
+    #[serde(flatten)]
+    pub stories: BTreeMap<String, Vec<String>>,
+}
+
+impl TagFile {
+    /// The tags under the names the site uses, each of them once.
+    pub fn canonical(&self, tags: &[String]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for t in tags {
+            let t = self.alias.get(t).unwrap_or(t);
+            if !out.contains(t) {
+                out.push(t.clone());
+            }
+        }
+        out
+    }
+}
+
 #[derive(Default)]
 pub struct Layers {
     pub edits: Vec<Edit>,
     pub alts: AltTexts,
+    pub tags: TagFile,
 }
 
 /// What `apply_edits` found for one edit.
@@ -75,7 +101,19 @@ impl Layers {
         {
             return Err(format!("source/alts.toml: {id} may only have th and en").into());
         }
-        Ok(Self { edits, alts })
+        let tags: TagFile =
+            toml::from_str(&read("tags.toml")?).map_err(|e| format!("source/tags.toml: {e}"))?;
+        if let Some((from, to)) = tags
+            .alias
+            .iter()
+            .find(|(_, to)| to.is_empty() || tags.alias.contains_key(*to))
+        {
+            return Err(format!(
+                "source/tags.toml: alias {from} = \"{to}\" must name a tag that is not an alias itself"
+            )
+            .into());
+        }
+        Ok(Self { edits, alts, tags })
     }
 
     /// Apply the corrections for this post to title, description, headline and body.

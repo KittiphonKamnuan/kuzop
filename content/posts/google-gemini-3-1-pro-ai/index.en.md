@@ -4,7 +4,7 @@ date = 2026-02-20T11:53:12Z
 slug = "google-gemini-3-1-pro-ai"
 
 [taxonomies]
-tags = ["gemini", "ai", "llm", "developer", "deepmind"]
+tags = ["gemini", "ai", "large-language-models", "developer", "deepmind"]
 
 [extra]
 medium_url = "https://medium.com/@Kittiphon_Kamnuan/google-%E0%B9%80%E0%B8%9B%E0%B8%B4%E0%B8%94%E0%B8%95%E0%B8%B1%E0%B8%A7-gemini-3-1-pro-%E0%B8%81%E0%B9%89%E0%B8%B2%E0%B8%A7%E0%B9%83%E0%B8%AB%E0%B8%A1%E0%B9%88%E0%B8%82%E0%B8%AD%E0%B8%87-ai-%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B9%81%E0%B8%81%E0%B9%89%E0%B9%82%E0%B8%88%E0%B8%97%E0%B8%A2%E0%B9%8C%E0%B8%A2%E0%B8%B2%E0%B8%81%E0%B9%84%E0%B8%94%E0%B9%89%E0%B8%88%E0%B8%A3%E0%B8%B4%E0%B8%87-d102bc8a50d1"

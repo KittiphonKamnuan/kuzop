@@ -720,3 +720,59 @@ fn unusual_markup_is_kept_readable_and_reported() {
     assert_eq!(s.import(&[&p, &q]), 0);
     assert_eq!(s.files(), before);
 }
+
+#[test]
+fn one_tag_per_topic() {
+    let mut s = Site::new("tags");
+    let old = post(
+        "a00000000001",
+        "An old story here",
+        "an-old-story-is-here",
+        EN,
+        1,
+    );
+    let thai = post("777777777777", "เรื่อง Rust one two", "th", TH, 1);
+    let new = post(
+        "a00000000002",
+        "A new story here",
+        "a-new-story-is-here",
+        EN,
+        9,
+    );
+    // the tags a post has on Medium
+    let xml = |posts: &[&Post]| {
+        feed(posts).replace(
+            "<category><![CDATA[rust]]></category>",
+            "<category>llm</category><category>rust</category><category>large-language-models</category>",
+        )
+    };
+    assert_eq!(s.import_xml(&xml(&[&old, &thai])), 0);
+    assert_eq!(s.cmd(&["new-translation", "rust-one-two"]), 0);
+    let pages = [
+        "content/posts/an-old-story-is-here/index.en.md",
+        "content/posts/rust-one-two/index.md",
+        "content/posts/rust-one-two/index.en.md",
+        "content/posts/a-new-story-is-here/index.en.md",
+    ];
+    assert!(s.read(pages[0]).contains(r#""llm", "rust", "large"#));
+
+    s.write(
+        "source/tags.toml",
+        "alias = { llm = \"large-language-models\" }\nsome-story = [\"llm\"]\n",
+    );
+    // the old stories have left the feed
+    assert_eq!(s.import_xml(&xml(&[&new])), 0);
+    for p in pages {
+        let text = s.read(p);
+        assert!(
+            text.contains("tags = [\"large-language-models\", \"rust\"]\n"),
+            "{p}: {text}"
+        );
+    }
+    let before = s.files();
+    assert_eq!(s.import_xml(&xml(&[&new, &old, &thai])), 0);
+    assert_eq!(s.files(), before);
+
+    s.write("source/tags.toml", "alias = { a = \"b\", b = \"a\" }\n");
+    assert_eq!(s.import_xml(&xml(&[&new])), 1);
+}
