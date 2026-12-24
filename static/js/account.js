@@ -40,7 +40,7 @@
 
     function dest() {
       var n = new URLSearchParams(location.search).get("next");
-      if (n) try { var u = new URL(n, location.origin); if (u.origin === location.origin) return u.pathname + u.search + u.hash; } catch (e) {}
+      if (n) try { var u = new URL(n, location.origin); if (u.protocol === location.protocol && u.origin === location.origin) return u.origin + u.pathname.replace(/^\/+/, "/") + u.search + u.hash; } catch (e) {}
       return root.getAttribute("data-settings");
     }
     function cooldown(s) {
