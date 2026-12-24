@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
-use axum::extract::State;
-use axum::extract::rejection::JsonRejection;
+use axum::extract::rejection::{JsonRejection, QueryRejection};
+use axum::extract::{Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -514,15 +514,24 @@ struct ProfileBody {
     personalize: Option<bool>,
 }
 
+/// What the form showed before the reader changed it. In the query, not the body, so that a page
+/// can send it to an API that does not know it yet.
+#[derive(Deserialize)]
+struct ProfileQuery {
+    newsletter_was: Option<String>,
+}
+
 async fn patch_me(
     State(st): State<AppState>,
     headers: HeaderMap,
     v: Visitor,
+    q: Result<Query<ProfileQuery>, QueryRejection>,
     body: Result<Json<ProfileBody>, JsonRejection>,
 ) -> ApiResult<Json<serde_json::Value>> {
     require_same_origin(&st, &headers)?;
     allow(&st, &st.limits.account, &v)?;
     let (user, session) = require_user(&st, &headers).await?;
+    let Query(q) = q.map_err(|_| ApiError::BadRequest("invalid_query"))?;
     let Json(body) = body.map_err(body_error)?;
     let name = body
         .display_name
@@ -542,7 +551,8 @@ async fn patch_me(
     }
 
     let mut tx = st.db.begin().await?;
-    sqlx::query(
+    // Also locks the row: the account cannot be deleted while the rest is written.
+    let updated = sqlx::query(
         "UPDATE users SET display_name = CASE WHEN $2 THEN $3 ELSE display_name END,
                           avatar_color = COALESCE($4, avatar_color),
                           personalize = COALESCE($5, personalize)
@@ -554,18 +564,37 @@ async fn patch_me(
     .bind(body.avatar_color)
     .bind(body.personalize)
     .execute(&mut *tx)
-    .await?;
+    .await?
+    .rows_affected();
+    if updated == 0 {
+        // Deleted from another tab since `require_user`: write nothing.
+        return Err(ApiError::Unauthorized);
+    }
     if body.personalize == Some(false) {
         recommend::clear_reads(&mut *tx, user.id).await?;
     }
+    if body.newsletter.is_some()
+        && let Some(was) = q.newsletter_was.as_deref()
+    {
+        let now: Option<String> = sqlx::query_scalar(
+            "SELECT lang FROM subscribers WHERE email_norm = $1 AND status = 'confirmed' FOR UPDATE",
+        )
+        .bind(&user.email_norm)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if now.as_deref().unwrap_or("off") != was {
+            return Err(ApiError::Conflict("newsletter_changed"));
+        }
+    }
     match body.newsletter.as_deref() {
         None => {}
+        // A sign-up still waiting for its confirmation link already shows as off; leave it alone.
         Some("off") => {
             sqlx::query(
                 "UPDATE subscribers
                     SET status = 'unsubscribed', unsubscribed_at = now(),
                         confirm_token_hash = NULL, confirm_expires_at = NULL
-                  WHERE email_norm = $1 AND status <> 'unsubscribed'",
+                  WHERE email_norm = $1 AND status = 'confirmed'",
             )
             .bind(&user.email_norm)
             .execute(&mut *tx)
@@ -618,10 +647,12 @@ async fn delete_me(
         return Err(ApiError::BadRequest("email_mismatch"));
     }
     let mut tx = st.db.begin().await?;
+    // The account first: its row lock makes a settings change from another tab either finish
+    // before this, or find the account gone.
     for sql in [
+        "DELETE FROM users WHERE email_norm = $1",
         "DELETE FROM subscribers WHERE email_norm = $1",
         "DELETE FROM login_codes WHERE email_norm = $1",
-        "DELETE FROM users WHERE email_norm = $1",
     ] {
         sqlx::query(sql)
             .bind(&user.email_norm)
