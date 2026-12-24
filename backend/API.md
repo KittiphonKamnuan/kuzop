@@ -152,14 +152,14 @@ The user object:
 ### `POST /api/auth/code`
 
 Body: `{"email": "...", "lang": "th" | "en"}`. `202 {"ok":true,"retry_after":60}`; the response is
-the same whether or not an account exists. A code is valid for 10 minutes, once. One address gets at
+the same whether or not an account exists. A code works for 10 minutes, once, from the moment its email was accepted. One address gets at
 most one code per 60 s (asking sooner sends nothing, keeps the earlier code valid and returns the
 seconds left) and 10 codes per 24 h, of which one network can ask for 5 (then `429`).
 
 Wrong tries per code: 5 for the network that asked for it, which nobody else can use up, and 5 for all
 other networks together, 3 for each. So a guesser has at most 10 in 1,000,000 per code and 100 in
-1,000,000 per address and day. Who asked is kept in memory: after a restart the codes already sent
-allow 5 tries in total.
+1,000,000 per address in each 24 h window (it starts with the first code). Who asked is kept in memory:
+after a restart the codes already sent allow 5 tries in total.
 
 Errors: `400 invalid_email | invalid_lang | invalid_body`, `403`, `429`, `503 email_unavailable`
 (email is disabled or the provider failed; the reader can retry at once).
@@ -318,7 +318,7 @@ only these manual commands.
 | `ALLOWED_ORIGINS` | no | `SITE_URL`, plus `http://127.0.0.1` when `SITE_URL` is `http://` | comma separated; loopback entries without a port match any port |
 | `MAIL_MAX_PER_HOUR` | no | `40` | cap on emails triggered by visitors, see "Email caps" |
 | `MAIL_MAX_PER_DAY` | no | `90` | the same per 24 hours; keep it below the provider's daily quota |
-| `CLEANUP_LAPSED_RESUBSCRIBES` | no | `false` | `true`: every hour, people who had unsubscribed, were signed up again and did not confirm within 5 days of the link expiring go back to `unsubscribed` |
+| `CLEANUP_LAPSED_RESUBSCRIBES` | no | `true` | every hour, people who had unsubscribed, were signed up again and did not confirm within 5 days of the link expiring go back to `unsubscribed` |
 | `LOG_FORMAT` | no | text | `json` for structured logs |
 | `NEWSLETTER_AUTOSEND` | no | `false` | must be `true` for any newsletter command to really send |
 | `RUST_LOG` | no | `info,sqlx=warn,tower_http=info` | |

@@ -226,6 +226,8 @@ enum CodeRequest {
     DailyLimit,
 }
 
+/// Stores the code without making it valid: that is `code_sent`, once the email was accepted.
+/// Expired by an hour, not by `now()`: a check that started a moment earlier has an older clock.
 async fn store_code(
     pool: &PgPool,
     email_norm: &str,
@@ -235,7 +237,7 @@ async fn store_code(
     let stored = sqlx::query(
         "INSERT INTO login_codes AS c
            (email_norm, code_hash, expires_at, attempts, sent_at, window_started_at, sent_count)
-         VALUES ($1, $2, now() + make_interval(mins => $3), 0, now(), now(), 1)
+         VALUES ($1, $2, now() - interval '1 hour', 0, now(), now(), 1)
          ON CONFLICT (email_norm) DO UPDATE
            SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at,
                attempts = 0, sent_at = now(),
@@ -243,12 +245,11 @@ async fn store_code(
                                         THEN now() ELSE c.window_started_at END,
                sent_count = CASE WHEN c.window_started_at < now() - interval '24 hours'
                                  THEN 1 ELSE c.sent_count + 1 END
-         WHERE c.sent_at <= now() - make_interval(secs => $4)
-           AND (c.window_started_at < now() - interval '24 hours' OR c.sent_count < $5)",
+         WHERE c.sent_at <= now() - make_interval(secs => $3)
+           AND (c.window_started_at < now() - interval '24 hours' OR c.sent_count < $4)",
     )
     .bind(email_norm)
     .bind(&hash[..])
-    .bind(CODE_TTL_MIN)
     .bind(f64::from(CODE_COOLDOWN_SECS))
     .bind(MAX_CODES_PER_DAY)
     .execute(pool)
@@ -272,11 +273,26 @@ async fn store_code(
     })
 }
 
+/// The email was accepted: from now on the code works. A code that nobody received can never be
+/// tried, so a failed delivery may be repeated freely.
+async fn code_sent(pool: &PgPool, email_norm: &str, hash: &[u8; 32]) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE login_codes SET expires_at = now() + make_interval(mins => $3)
+          WHERE email_norm = $1 AND code_hash = $2",
+    )
+    .bind(email_norm)
+    .bind(&hash[..])
+    .bind(CODE_TTL_MIN)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// After a failed delivery: drop the undelivered code and allow an immediate retry. It counts
 /// towards the daily limit unless the email certainly did not go out.
 async fn code_not_sent(pool: &PgPool, email_norm: &str, certain: bool) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "UPDATE login_codes SET expires_at = now(), sent_at = now() - interval '1 day',
+        "UPDATE login_codes SET expires_at = now() - interval '1 hour', sent_at = now() - interval '1 day',
                 sent_count = sent_count - CASE WHEN $2 AND sent_count > 0 THEN 1 ELSE 0 END
           WHERE email_norm = $1",
     )
@@ -487,7 +503,10 @@ async fn request_code(
             // treatment here, so timing reveals nothing and the reader learns of a failure.
             let msg = mailer::login_code_email(&email, lang, &code, CODE_TTL_MIN);
             match tokio::time::timeout(mailer::SEND_TIMEOUT, st.mailer.send(&msg)).await {
-                Ok(Ok(SendOutcome::Sent)) => tracing::info!("login code sent"),
+                Ok(Ok(SendOutcome::Sent)) => {
+                    code_sent(&st.db, &email_norm, &hash).await?;
+                    tracing::info!("login code sent");
+                }
                 other => {
                     let not_sent = match other {
                         Ok(Err(e)) => {

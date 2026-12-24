@@ -87,12 +87,17 @@ where
 }
 
 /// An on/off setting; off when unset.
-fn flag<L: Fn(&str) -> Option<String>>(lookup: &L, name: &str) -> Result<bool, String> {
+fn flag<L: Fn(&str) -> Option<String>>(
+    lookup: &L,
+    name: &str,
+    default: bool,
+) -> Result<bool, String> {
     match non_empty(lookup(name))
         .map(|v| v.to_ascii_lowercase())
         .as_deref()
     {
-        None | Some("false") | Some("0") | Some("no") => Ok(false),
+        None => Ok(default),
+        Some("false") | Some("0") | Some("no") => Ok(false),
         Some("true") | Some("1") | Some("yes") => Ok(true),
         Some(other) => Err(format!("{name}: invalid boolean '{other}'")),
     }
@@ -177,10 +182,10 @@ impl Config {
             Some("json") | Some("JSON")
         );
 
-        let newsletter_autosend = flag(&lookup, "NEWSLETTER_AUTOSEND")?;
+        let newsletter_autosend = flag(&lookup, "NEWSLETTER_AUTOSEND", false)?;
         let mail_max_per_hour = number(&lookup, "MAIL_MAX_PER_HOUR", DEFAULT_MAIL_MAX_PER_HOUR)?;
         let mail_max_per_day = number(&lookup, "MAIL_MAX_PER_DAY", DEFAULT_MAIL_MAX_PER_DAY)?;
-        let cleanup_lapsed_resubscribes = flag(&lookup, "CLEANUP_LAPSED_RESUBSCRIBES")?;
+        let cleanup_lapsed_resubscribes = flag(&lookup, "CLEANUP_LAPSED_RESUBSCRIBES", true)?;
 
         Ok(Self {
             database_url,
@@ -253,7 +258,7 @@ mod tests {
         assert!(c.trusted_proxies.is_empty());
         assert_eq!(c.allowed_origins, vec!["https://kuzop.com"]);
         assert_eq!((c.mail_max_per_hour, c.mail_max_per_day), (40, 90));
-        assert!(!c.cleanup_lapsed_resubscribes);
+        assert!(c.cleanup_lapsed_resubscribes);
         assert!(!c.log_json);
         assert!(!c.newsletter_autosend);
         assert!(!format!("{c:?}").contains("0123456789abcdef"));
