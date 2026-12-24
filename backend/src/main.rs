@@ -246,8 +246,8 @@ async fn send_newsletter(
         );
     } else {
         println!(
-            "sent: {}, failed: {}, of {} recipients",
-            s.sent, s.failed, s.recipients
+            "sent: {}, failed: {}, no longer subscribed: {}, of {} recipients",
+            s.sent, s.failed, s.skipped, s.recipients
         );
         if s.failed > 0 {
             return Err(format!(
@@ -319,8 +319,8 @@ async fn newsletter_send_draft(
         );
     } else {
         println!(
-            "sent: {}, failed: {}, of {} recipients",
-            s.sent, s.failed, s.recipients
+            "sent: {}, failed: {}, no longer subscribed: {}, of {} recipients",
+            s.sent, s.failed, s.skipped, s.recipients
         );
         if s.failed > 0 {
             return Err(format!(

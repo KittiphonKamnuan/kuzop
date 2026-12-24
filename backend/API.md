@@ -7,12 +7,13 @@ All responses are JSON unless noted. Errors look like `{"error": "<code>"}`.
 
 | Rule | Detail |
 | --- | --- |
-| Same origin | Every `POST`, `PATCH` and `DELETE` except `/api/newsletter/unsubscribe` must carry `Origin: https://kuzop.com` (or a loopback dev origin such as `http://127.0.0.1:1111`), or, when the browser sends no `Origin`, `Sec-Fetch-Site: same-origin`. Otherwise `403 {"error":"cross_origin_rejected"}`. A normal `fetch()` from the site satisfies this automatically. |
+| Same origin | Every `POST`, `PATCH` and `DELETE` except `/api/newsletter/unsubscribe` must carry `Origin: https://kuzop.com` (or, when `SITE_URL` is an `http://` dev site, a loopback origin such as `http://127.0.0.1:1111`), or, when the browser sends no `Origin`, `Sec-Fetch-Site: same-origin`. Otherwise `403 {"error":"cross_origin_rejected"}`. A normal `fetch()` from the site satisfies this automatically. |
 | Story ids | Must be in the allow-list loaded from `STORIES_FILE` and match `[A-Za-z0-9][A-Za-z0-9_-]{0,199}`. Unknown ids get `404 {"error":"unknown_story"}`. |
-| Rate limits | Fixed 1-minute or 1-hour windows, per hashed visitor (IP + User-Agent) and per IP. Over the limit: `429 {"error":"rate_limited"}` with `Retry-After: 60`. |
+| Rate limits | Fixed 1-minute or 1-hour windows, per hashed visitor (IP + User-Agent) and per IP. IPv6 addresses count per /64, and a whole /48 gets 4 times the "Per IP" limit. A refused request uses up no limit. Over the limit: `429 {"error":"rate_limited"}` with `Retry-After: 60`. |
 | Body size | 4 KiB max. Larger: `413 {"error":"payload_too_large"}`. |
 | Caching | `Cache-Control: no-store` everywhere except `/api/stats` (`public, max-age=10, stale-while-revalidate=60`) and `/api/stats/popular` (`public, max-age=60`). Cloudflare does not cache `/api` (`cf-cache-status: DYNAMIC`, checked on production 2026-12-21). |
 | Request id | Every response has `X-Request-Id` (an incoming one is kept). |
+| Email caps | Emails that visitors trigger (sign-in codes and newsletter confirmations) are capped for the whole site: 40 per hour and 90 per day by default. Confirmations get at most half of that, and one network (an IPv4 address or an IPv6 /48) at most a quarter, rounded up: 10 per hour and 23 per day. Over the network's share: `429`; over the site's: `503 {"error":"email_unavailable"}`. Counted in memory, so a restart starts over. Newsletter commands are not included. |
 | Bots | Obvious bot User-Agents (crawlers, curl, headless browsers, empty UA) get normal responses but are not counted. |
 
 Rate limits:
@@ -96,18 +97,22 @@ not rejected.
 
 Errors: `400 {"error":"invalid_body"}` (not JSON / wrong shape), `400 {"error":"invalid_count"}`, `403`, `404`, `429`.
 
-Client tip: batch rapid clicks (for example, send after 500 ms idle, max 10 per request).
+Client tip: batch rapid clicks (for example, send after 500 ms idle, max 10 per request). When the page is
+left, send what remains as several requests. `mine` in the response is the only count to rely on: claps
+in a refused request (`429`, `5xx`) were not given.
 
 ### `POST /api/newsletter/subscribe`
 
 Body: `{"email": "reader@example.com", "lang": "th" | "en"}` (`lang` defaults to `th`).
 
 Always `202 {"ok":true,"message":"If this address can receive email, a confirmation link is on its way."}`
-for a valid request, whether the address is new, pending, confirmed or unsubscribed (no enumeration;
-the email is sent in the background). A confirmation email (double opt-in) is sent to new or
-previously unsubscribed addresses, and re-sent for pending ones at most every 10 minutes.
+for a valid request, whether the address is new, pending, confirmed or unsubscribed (no enumeration).
+The confirmation email (double opt-in) goes to every address, at most every 10 minutes each. That
+includes confirmed subscribers, whose status and language stay as they are; skipping them would let the
+answer or its timing show who is subscribed.
 
-Errors: `400 {"error":"invalid_email"}`, `400 {"error":"invalid_lang"}`, `400 {"error":"invalid_body"}`, `403`, `429`.
+Errors: `400 {"error":"invalid_email"}`, `400 {"error":"invalid_lang"}`, `400 {"error":"invalid_body"}`, `403`, `429`,
+`503 {"error":"email_unavailable"}` (the provider failed or the email cap is reached; the reader can retry at once).
 
 When `RESEND_API_KEY` is unset the subscriber is stored as pending, the server logs
 "email sending disabled", and the response is the same `202`.
@@ -147,9 +152,14 @@ The user object:
 ### `POST /api/auth/code`
 
 Body: `{"email": "...", "lang": "th" | "en"}`. `202 {"ok":true,"retry_after":60}`; the response is
-the same whether or not an account exists. A code is valid for 10 minutes, once, for at most 5 wrong
-attempts. One address gets at most one code per 60 s (asking sooner sends nothing, keeps the earlier
-code valid and returns the seconds left) and 10 codes per 24 h (then `429`).
+the same whether or not an account exists. A code works for 10 minutes, once, from the moment its email was accepted. One address gets at
+most one code per 60 s (asking sooner sends nothing, keeps the earlier code valid and returns the
+seconds left) and 10 codes per 24 h, of which one network can ask for 5 (then `429`).
+
+Wrong tries per code: 5 for the network that asked for it, which nobody else can use up, and 5 for all
+other networks together, 3 for each. So a guesser has at most 10 in 1,000,000 per code and 100 in
+1,000,000 per address in each 24 h window (it starts with the first code). Who asked is kept in memory:
+after a restart the codes already sent allow 5 tries in total.
 
 Errors: `400 invalid_email | invalid_lang | invalid_body`, `403`, `429`, `503 email_unavailable`
 (email is disabled or the provider failed; the reader can retry at once).
@@ -171,10 +181,16 @@ Body: `{"all": false}`; `true` signs out every device. `200 {"ok":true}` and cle
 
 Any of `display_name` (up to 50 characters, `""` clears it), `avatar_color`
 (`clay`, `ochre`, `moss`, `teal`, `indigo`, `plum`) `newsletter` (`off`, `th`, `en`) and
-`personalize` (`false` also deletes the stored reading history). Fields left out do not change. Turning the newsletter on needs no confirmation email: signing in proved the address.
+`personalize` (`false` also deletes the stored reading history). Fields left out do not change. `off` ends a
+confirmed subscription; a sign-up still waiting for its confirmation link stays. Turning the newsletter on needs no confirmation email: signing in proved the address.
 Returns the updated `{"user": {...}}`.
 
-Errors: `400 invalid_name | invalid_color | invalid_newsletter | invalid_body`, `401 not_signed_in`, `403`, `429`.
+Send `newsletter` only when the reader changed it, with `?newsletter_was=off|th|en`: the value the page
+showed before. If the subscription changed meanwhile (for example by an unsubscribe link) nothing is
+written and the answer is `409 newsletter_changed`.
+
+Errors: `400 invalid_name | invalid_color | invalid_newsletter | invalid_body`, `401 not_signed_in` (also when the
+account was deleted meanwhile), `403`, `409 newsletter_changed`, `429`.
 
 ### `DELETE /api/me`
 
@@ -208,12 +224,12 @@ moment are refused afterwards (other devices may still hold them). `204`, or `40
 ### `POST /api/hit`
 
 Body: `{"path": "/posts/x/", "source": "www.google.com"}`; `source` is the host of an external referrer or the
-`utm_source`, empty for direct visits. Counts one page view. Always `204`: bots, paths that are not pages of the
+`utm_source`, empty for direct visits. Common names (`facebook`, `x`, `line`, `google`, `newsletter`, ...) count like their site. Counts one page view. Always `204`: bots, paths that are not pages of the
 site and visits by a signed-in owner are ignored. No cookie. Errors: `400`, `403`, `429`.
 
 ### `GET /api/owner/stats?days=7|30|90`
 
-Daily visitors and page views, top pages, sources (`search:`, `ai:`, `social:` prefixes, else the host), countries
+Daily visitors and page views, top pages, sources (`search:`, `ai:`, `social:` prefixes, `newsletter`, else the host), countries
 and devices. Days are Asia/Bangkok days. Only for accounts listed with `kuzop-api owner-add --email <address>`:
 `401` signed out, `404` for other accounts.
 
@@ -259,7 +275,8 @@ kuzop-api healthcheck                           # container HEALTHCHECK probe
 
 Each confirmed subscriber gets an issue in their language, with a per-subscriber unsubscribe link and
 `List-Unsubscribe` / `List-Unsubscribe-Post` headers. Sends are recorded per (story, subscriber), so
-re-running only retries the ones that failed. `--pause-ms` (default 600) spaces requests to stay
+re-running only retries the ones that failed. Whoever unsubscribes or deletes the account before their
+turn is skipped, and the send goes on. `--pause-ms` (default 600) spaces requests to stay
 under Resend's rate limit.
 
 **Sending is off by default.** Every real send (`send-newsletter --send`,
@@ -272,8 +289,8 @@ only these manual commands.
 - The server records every id from the stories file in `story_catalog` (at startup and every
   5 minutes). The very first sync marks all existing stories as the baseline; they are never
   treated as new. Stories that appear later are "new".
-- `newsletter-draft` collects the new stories that are not in any sent digest (plus any
-  `--include` ids), renders one digest per language (TH subscribers: stories with a Thai version;
+- `newsletter-draft` collects the new stories that are not in any sent digest and that nobody received
+  through `send-newsletter` (plus any `--include` ids), renders one digest per language (TH subscribers: stories with a Thai version;
   EN subscribers: stories with an English version; a language with no stories is skipped), stores
   it in `newsletter_drafts`, marks older unsent drafts `superseded`, and writes
   `draft-<id>-th.html` / `draft-<id>-en.html` previews (dummy unsubscribe link). If nothing is new
@@ -282,7 +299,8 @@ only these manual commands.
   recipient, and `List-Unsubscribe` / `List-Unsubscribe-Post` headers are added.
 - `newsletter-send-draft --id <n> --send` sends to confirmed subscribers who have not received that
   draft (`newsletter_draft_sends`), then marks the draft `sent`; its stories are then no longer new.
-  Re-running after failures retries only the failed recipients. Superseded or sent drafts are refused.
+  Re-running after failures retries only the failed recipients. Superseded or sent drafts are refused, and
+  so is a draft with a story that `send-newsletter` sent after the draft was made.
 
 ## Configuration
 
@@ -297,7 +315,10 @@ only these manual commands.
 | `SITE_URL` | no | `https://kuzop.com` | used in email links and as the allowed origin |
 | `STORIES_FILE` | yes | | path to the stories JSON |
 | `TRUSTED_PROXY` | no | empty | CIDRs/IPs of the reverse proxy. `CF-Connecting-IP`, then the right-most untrusted `X-Forwarded-For` hop, are used only when the TCP peer is in this list. |
-| `ALLOWED_ORIGINS` | no | `SITE_URL,http://127.0.0.1` | comma separated; loopback entries without a port match any port |
+| `ALLOWED_ORIGINS` | no | `SITE_URL`, plus `http://127.0.0.1` when `SITE_URL` is `http://` | comma separated; loopback entries without a port match any port |
+| `MAIL_MAX_PER_HOUR` | no | `40` | cap on emails triggered by visitors, see "Email caps" |
+| `MAIL_MAX_PER_DAY` | no | `90` | the same per 24 hours; keep it below the provider's daily quota |
+| `CLEANUP_LAPSED_RESUBSCRIBES` | no | `true` | every hour, people who had unsubscribed, were signed up again and did not confirm within 5 days of the link expiring go back to `unsubscribed` |
 | `LOG_FORMAT` | no | text | `json` for structured logs |
 | `NEWSLETTER_AUTOSEND` | no | `false` | must be `true` for any newsletter command to really send |
 | `RUST_LOG` | no | `info,sqlx=warn,tower_http=info` | |
@@ -316,5 +337,6 @@ only these manual commands.
   nobody can be followed across days. The country comes from Cloudflare and is stored only as a daily total.
 - Reading history is stored only for signed-in readers who left recommendations on, is used only for that
   reader, and is deleted 365 days after the last read, on request, or with the account.
-- Never-confirmed subscribers are deleted 5 days after their link expires; view de-duplication rows
+- Never-confirmed subscribers are deleted 5 days after their link expires, except people who had
+  unsubscribed before (see `CLEANUP_LAPSED_RESUBSCRIBES`); view de-duplication rows
   after 48 hours.

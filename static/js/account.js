@@ -7,15 +7,15 @@
   var L = th ? {
     email: "กรุณากรอกอีเมลให้ถูกต้อง", code: "รหัสไม่ถูกต้องหรือหมดอายุแล้ว ลองอีกครั้งหรือขอรหัสใหม่", digits: "กรุณากรอกรหัสให้ครบ 6 หลัก",
     limit: "ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่", mail: "ส่งอีเมลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", fail: "เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
-    name: "ชื่อนี้ใช้ไม่ได้ กรุณาใช้ไม่เกิน 50 ตัวอักษร", saved: "บันทึกแล้ว", cleared: "ล้างประวัติแล้ว", mismatch: "อีเมลไม่ตรงกับบัญชีนี้",
+    name: "ชื่อนี้ใช้ไม่ได้ กรุณาใช้ไม่เกิน 50 ตัวอักษร", saved: "บันทึกแล้ว", cleared: "ล้างประวัติแล้ว", mismatch: "อีเมลไม่ตรงกับบัญชีนี้", stale: "การรับบทความทางอีเมลถูกเปลี่ยนจากที่อื่นแล้ว กรุณาตรวจสอบแล้วบันทึกอีกครั้ง",
     resend: "ส่งรหัสอีกครั้ง", wait: function (s) { return "ส่งรหัสอีกครั้งได้ใน " + s + " วินาที"; }
   } : {
     email: "Enter a valid email address.", code: "That code is wrong or has expired. Try again or request a new one.", digits: "Enter all 6 digits.",
     limit: "Too many attempts. Wait a while and try again.", mail: "We could not send the email. Please try again.", fail: "Could not connect. Please try again.",
-    name: "This name cannot be used. Keep it to 50 characters or fewer.", saved: "Saved", cleared: "History cleared", mismatch: "That is not this account's email.",
+    name: "This name cannot be used. Keep it to 50 characters or fewer.", saved: "Saved", cleared: "History cleared", mismatch: "That is not this account's email.", stale: "Your email setting was changed somewhere else. Check it and save again.",
     resend: "Send a new code", wait: function (s) { return "Send a new code in " + s + "s"; }
   };
-  var errs = { invalid_email: L.email, invalid_code: L.code, rate_limited: L.limit, email_unavailable: L.mail, invalid_name: L.name, email_mismatch: L.mismatch };
+  var errs = { invalid_email: L.email, invalid_code: L.code, rate_limited: L.limit, email_unavailable: L.mail, invalid_name: L.name, email_mismatch: L.mismatch, newsletter_changed: L.stale };
 
   function call(method, path, body) {
     var opt = { method: method, credentials: "same-origin", cache: "no-store" };
@@ -115,11 +115,15 @@
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       fault(f.display_name); saved.textContent = ""; busy(f, true);
-      call("PATCH", "/me", { display_name: f.display_name.value, avatar_color: f.avatar_color.value, newsletter: f.newsletter.value, personalize: f.personalize.checked }).then(function (j) {
+      /* The newsletter only when changed here, with what this page showed: it may have changed since, by a link in an email. */
+      var body = { display_name: f.display_name.value, avatar_color: f.avatar_color.value, personalize: f.personalize.checked }, path = "/me";
+      if (f.newsletter.value !== user.newsletter) { body.newsletter = f.newsletter.value; path += "?newsletter_was=" + user.newsletter; }
+      call("PATCH", path, body).then(function (j) {
         if (j.user.personalize) try { localStorage.removeItem("kz-rec"); } catch (e) {}
         show(j.user); saved.textContent = L.saved;
       }).catch(function (x) {
         if (x.status === 401) return gone();
+        if (x.message === "newsletter_changed") call("GET", "/me").then(function (j) { if (!j.user) return gone(); user = j.user; f.newsletter.value = user.newsletter; }, function () {});
         if (x.message === "invalid_name") fault(f.display_name, x.text); else saved.textContent = x.text || L.fail;
       }).then(function () { busy(f, false); });
     });

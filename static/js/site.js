@@ -359,47 +359,61 @@
       setV(views);
       var cap = +d.body.getAttribute("data-cap") || 50;
       var ck = "kz-c-" + sid;
-      var mine = +store.get(ck) || 0, pending = 0, timer = 0;
+      /* hint = remembered from an earlier visit and only shown; sure = what the server last said (-1 = not
+         asked yet). Only sure and the claps on their way count towards the cap, never the hint. */
+      var hint = Math.min(cap, +store.get(ck) || 0), sure = -1, sent = 0, pending = 0, timer = 0, fails = 0;
+      var base = function () { return sure < 0 ? hint : sure; };
+      var mine = function () { return Math.min(cap, base() + sent + pending); };
+      var room = function () { return Math.max(0, cap - Math.max(sure, 0) - sent); };
       var btns = $$("[data-clap]");
       var render = function () {
+        var m = mine(), t = total + m - base();
         btns.forEach(function (b) {
           var c = $("[data-clap-count]", b);
-          c.textContent = total > 0 ? fmt(total) : "";
-          $("[data-clap-label]", b).textContent = b.getAttribute(mine > 0 ? "data-l-on" : "data-l-off");
-          b.classList.toggle("mine", mine > 0);
-          b.setAttribute("aria-pressed", mine > 0 ? "true" : "false");
+          c.textContent = t > 0 ? fmt(t) : "";
+          $("[data-clap-label]", b).textContent = b.getAttribute(m > 0 ? "data-l-on" : "data-l-off");
+          b.classList.toggle("mine", m > 0);
+          b.setAttribute("aria-pressed", m > 0 ? "true" : "false");
         });
       };
-      var flush = function () {
-        timer = 0;
+      /* The API takes at most 10 claps per request. */
+      var send = function () {
         var n = Math.min(10, pending);
-        if (n < 1) return;
-        pending -= n;
+        pending -= n; sent += n;
         post("/claps/" + encodeURIComponent(sid), { count: n }).then(function (j) {
-          fresh = 1;
-          if (j && typeof j.mine === "number") { mine = Math.max(j.mine + pending, 0); store.set(ck, String(mine)); }
+          sent -= n; fails = 0; fresh = 1;
+          if (j && typeof j.mine === "number") sure = Math.max(sure, j.mine);
+          pending = Math.min(pending, room());
+          store.set(ck, String(mine()));
           clapT(j && j.claps, j && j.views);
-          if (pending > 0) flush();
-        }, function () {});
+          flush();
+        }, function (e) {
+          /* Refused: try twice more if waiting can help, else take these claps back. */
+          var s = +e.message;
+          sent -= n;
+          if ((s >= 400 && s < 500 && s !== 429) || ++fails > 2) { pending = 0; fails = 0; }
+          else { pending += n; clearTimeout(timer); timer = setTimeout(flush, s === 429 ? 60000 : 5000); }
+          store.set(ck, String(base()));
+          render();
+        });
       };
-      w.addEventListener("pagehide", function () { if (pending) flush(); });
+      var flush = function () { clearTimeout(timer); timer = 0; if (pending && !sent) send(); };
+      w.addEventListener("pagehide", function () { while (pending) send(); });
       btns.forEach(function (b) {
         b.removeAttribute("data-hold");
         b.addEventListener("click", function () {
           var burst = $(".burst", b);
-          if (mine >= cap) { burst.textContent = "+" + cap; }
-          else {
-            mine++; pending++; total++;
-            store.set(ck, String(mine));
-            burst.textContent = "+" + mine;
-            clearTimeout(timer); timer = setTimeout(flush, 500);
+          if (pending < room()) {
+            pending++;
+            if (!fails) { store.set(ck, String(mine())); clearTimeout(timer); timer = setTimeout(flush, 500); }
             render();
           }
+          burst.textContent = "+" + mine();
           if (!reduce) { burst.classList.remove("go"); b.classList.remove("pop"); void burst.offsetWidth; burst.classList.add("go"); b.classList.add("pop"); }
         });
       });
       var end = $("[data-clap-end]"); if (end) end.removeAttribute("data-hold");
-      clapT = function (c, vw) { if (c === +c) total = c + pending; setV(vw); render(); };
+      clapT = function (c, vw) { if (c === +c) total = c; setV(vw); render(); };
       render();
     }
 
