@@ -1,0 +1,7 @@
+# Alt texts for pictures that have none on Medium, by picture id (extra.images id in the page).
+# The importer puts them on the Thai page and on the English page, hand translations too. An alt
+# text that came from Medium is never replaced.
+#
+# ["1*DjKvTqppUHzeE_E6jz1VGQ"]
+# th = "what the picture shows, in Thai"
+# en = "what the picture shows, in English"
