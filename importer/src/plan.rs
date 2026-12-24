@@ -256,6 +256,7 @@ impl Ctx<'_> {
         plan: &mut Plan,
     ) -> Res<()> {
         let mut d = readdress(tr, &story.sid, slug, &(slug.to_string(), th.id.clone()))?;
+        self.layer_tags(&mut d)?;
         self.layer_alts(&mut d, Lang::En, true)?;
         let rel = page_rel(slug, Lang::En);
         if tr.slug != slug {
@@ -275,6 +276,16 @@ impl Ctx<'_> {
                     page_rel(slug, Lang::En)
                 ));
             }
+        }
+        Ok(())
+    }
+
+    /// One tag per topic (`alias` in source/tags.toml).
+    fn layer_tags(&self, d: &mut Draft) -> Res<()> {
+        let tags = self.layers.tags.canonical(&d.fm.taxonomies.tags);
+        if tags != d.fm.taxonomies.tags {
+            d.fm.taxonomies.tags = tags;
+            d.text = render_page(&d.fm, &d.body)?;
         }
         Ok(())
     }
@@ -305,6 +316,7 @@ impl Ctx<'_> {
 
     /// Put the hand corrections of source/edits.toml and source/alts.toml on a page.
     fn layer(&self, d: &mut Draft, half: &Half, from_disk: bool, plan: &mut Plan) -> Res<()> {
+        self.layer_tags(d)?;
         for (i, outcome) in self
             .layers
             .apply_edits(&mut d.fm, &mut d.body, &half.id, half.lang)?
@@ -512,6 +524,10 @@ impl Ctx<'_> {
         plan: &mut Plan,
     ) -> Res<Draft> {
         let pr = process_html(&it.html, &it.title);
+        for n in &pr.notes {
+            plan.notes
+                .push(format!("{} \"{}\": {n}", it.post_id, it.title));
+        }
         plan.pixels += it.html.matches("medium.com/_/stat").count();
         plan.refs += pr.images.len();
 

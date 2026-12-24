@@ -2,8 +2,9 @@
 //!
 //!   source/edits.toml   exact text replacements in pages that come from Medium
 //!   source/alts.toml    alt texts for pictures that have none on Medium
+//!   source/tags.toml    tags for stories without any, and one name per topic (`alias`)
 //!
-//! Both are read only: the importer applies them and never writes them.
+//! They are read only: the importer applies them and never writes them.
 
 use super::*;
 use std::collections::BTreeSet;
@@ -30,10 +31,35 @@ struct EditFile {
     edit: Vec<Edit>,
 }
 
+#[derive(Deserialize, Default)]
+pub struct TagFile {
+    /// tag on Medium -> tag on the site
+    #[serde(default)]
+    alias: BTreeMap<String, String>,
+    /// slug -> tags, for posts that Medium has none for
+    #[serde(flatten)]
+    pub stories: BTreeMap<String, Vec<String>>,
+}
+
+impl TagFile {
+    /// The tags under the names the site uses, each of them once.
+    pub fn canonical(&self, tags: &[String]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for t in tags {
+            let t = self.alias.get(t).unwrap_or(t);
+            if !out.contains(t) {
+                out.push(t.clone());
+            }
+        }
+        out
+    }
+}
+
 #[derive(Default)]
 pub struct Layers {
     pub edits: Vec<Edit>,
     pub alts: AltTexts,
+    pub tags: TagFile,
 }
 
 /// What `apply_edits` found for one edit.
@@ -75,7 +101,19 @@ impl Layers {
         {
             return Err(format!("source/alts.toml: {id} may only have th and en").into());
         }
-        Ok(Self { edits, alts })
+        let tags: TagFile =
+            toml::from_str(&read("tags.toml")?).map_err(|e| format!("source/tags.toml: {e}"))?;
+        if let Some((from, to)) = tags
+            .alias
+            .iter()
+            .find(|(_, to)| to.is_empty() || tags.alias.contains_key(*to))
+        {
+            return Err(format!(
+                "source/tags.toml: alias {from} = \"{to}\" must name a tag that is not an alias itself"
+            )
+            .into());
+        }
+        Ok(Self { edits, alts, tags })
     }
 
     /// Apply the corrections for this post to title, description, headline and body.
@@ -109,6 +147,7 @@ impl Layers {
                 fix(h);
             }
             fix(body);
+            fm.description.take_if(|d| d.trim().is_empty());
             out.push((
                 i,
                 match (hits, present) {
@@ -132,6 +171,8 @@ impl Layers {
 
     /// Fill empty alts of the page's pictures. An alt is only replaced when it is empty or when it
     /// is one of `ours` (a text this file put there earlier); an alt from Medium always stays.
+    /// A hand translation has no alt of its own from Medium, only what it took over from the Thai
+    /// page, so there an entry for its language always wins.
     pub fn fill_alts(
         &self,
         fm: &mut FrontMatter,
@@ -139,20 +180,18 @@ impl Layers {
         lang: Lang,
         ours: &[&AltTexts],
     ) -> Res<()> {
+        let translated = fm.extra.translated == Some(true);
         let want = |id: &str, current: &str| -> Option<String> {
+            let entry = self.alts.get(id).and_then(|t| t.get(lang.code()));
             let is_ours = |a: &&AltTexts| {
                 a.get(id)
                     .is_some_and(|t| t.values().any(|v| v.as_str() == current))
             };
-            if !current.is_empty() && !ours.iter().any(is_ours) {
+            let wins = translated && entry.is_some();
+            if !current.is_empty() && !wins && !ours.iter().any(is_ours) {
                 return None;
             }
-            let new = self
-                .alts
-                .get(id)
-                .and_then(|t| t.get(lang.code()))
-                .cloned()
-                .unwrap_or_default();
+            let new = entry.cloned().unwrap_or_default();
             (new != current).then_some(new)
         };
         let srcs: HashMap<String, String> = fm

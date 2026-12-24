@@ -659,3 +659,265 @@ fn translation_commands_leave_medium_pages_alone() {
     assert_eq!(s.import(&[&single]), 0);
     assert_eq!(s.files(), before);
 }
+
+#[test]
+fn stories_the_site_cannot_show_are_reported() {
+    let mut s = Site::new("refused");
+    let good = post(
+        "a00000000001",
+        "A good story here",
+        "a-good-story-here",
+        &format!("{EN} It quotes 東京 and Łódź."),
+        1,
+    );
+    let empty = post("a00000000002", "\u{200b} ", "no-title-story-here", EN, 2);
+    let japanese = post(
+        "a00000000003",
+        "Claude Code入門",
+        "claude-code-for-beginners",
+        "この記事ではClaude CodeとRustを使ってWebアプリケーションを作る方法を説明します。",
+        3,
+    );
+    // foreign text in a code block does not count
+    let mut code = post(
+        "a00000000004",
+        "A story with code",
+        "a-story-with-code",
+        EN,
+        4,
+    );
+    code.html += "<pre>この記事ではウェブアプリケーションを作る方法を説明します。この記事ではウェブアプリケーションを作る方法を説明します</pre>";
+    assert_eq!(s.import(&[&good, &empty, &japanese, &code]), 3);
+    let problems = s.list("problems");
+    assert_eq!(problems.len(), 2, "{problems:?}");
+    assert!(problems[0].contains("a00000000002") && problems[0].contains("title is empty"));
+    assert!(problems[1].contains("a00000000003") && problems[1].contains("neither Thai nor"));
+    let mut slugs: Vec<String> = fs::read_dir(s.root.join("content/posts"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    slugs.sort();
+    assert_eq!(slugs, ["a-good-story-here", "a-story-with-code"]);
+    // a published story stays as it is when its new version cannot be used
+    let before = s.read("content/posts/a-good-story-here/index.en.md");
+    let mut blank = post("a00000000001", "", "a-good-story-here", EN, 1);
+    blank.updated_day = 8;
+    assert_eq!(s.import(&[&blank, &code]), 3);
+    assert_eq!(
+        s.read("content/posts/a-good-story-here/index.en.md"),
+        before
+    );
+}
+
+#[test]
+fn unusual_markup_is_kept_readable_and_reported() {
+    let mut s = Site::new("markup");
+    s.cached_picture("1*AAAAAAAAAAAAAA");
+    let mut p = post(
+        "a00000000001",
+        "Unusual markup",
+        "unusual-markup-in-a-story",
+        EN,
+        1,
+    );
+    let cover =
+        r#"<figure><img src="http://127.0.0.1:9/max/1024/1*AAAAAAAAAAAAAA.png" alt="x"></figure>"#;
+    p.html = format!(
+        r#"<p>See <a href="https://example.org/docs">the docs</a> and <code>npm i</code></p>{cover}<p>{EN}</p><h5>Main</h5><table><tr><td>cellA</td><td>cellB</td></tr></table><iframe src="https://player.vimeo.com/video/1"></iframe>"#
+    );
+    // a plain first line is still the subtitle
+    let mut q = post(
+        "a00000000002",
+        "Plain first line",
+        "plain-first-line-story",
+        EN,
+        1,
+    );
+    q.html = format!("<p>A plain <em>subtitle</em></p>{cover}<p>{EN}</p>");
+    assert_eq!(s.import(&[&p, &q]), 0);
+    let text = s.read("content/posts/unusual-markup-in-a-story/index.en.md");
+    assert!(!text.contains("description ="), "{text}");
+    assert!(
+        text.contains(r#"<a href="https://example.org/docs">the docs</a> and <code>npm i</code>"#)
+    );
+    assert!(text.contains(r#"<h4 id="section-main">Main</h4><ul><li>cellA | cellB</li></ul>"#));
+    assert!(text.contains(r#"<a href="https://player.vimeo.com/video/1">"#));
+    let notes = s.list("notes");
+    assert_eq!(notes.len(), 3, "{notes:?}");
+    assert!(notes.iter().all(|n| n.contains("a00000000001")));
+    assert!(
+        s.read("content/posts/plain-first-line-story/index.en.md")
+            .contains(r#"description = "A plain subtitle""#)
+    );
+    let before = s.files();
+    assert_eq!(s.import(&[&p, &q]), 0);
+    assert_eq!(s.files(), before);
+}
+
+#[test]
+fn one_tag_per_topic() {
+    let mut s = Site::new("tags");
+    let old = post(
+        "a00000000001",
+        "An old story here",
+        "an-old-story-is-here",
+        EN,
+        1,
+    );
+    let thai = post("777777777777", "เรื่อง Rust one two", "th", TH, 1);
+    let new = post(
+        "a00000000002",
+        "A new story here",
+        "a-new-story-is-here",
+        EN,
+        9,
+    );
+    // the tags a post has on Medium
+    let xml = |posts: &[&Post]| {
+        feed(posts).replace(
+            "<category><![CDATA[rust]]></category>",
+            "<category>llm</category><category>rust</category><category>large-language-models</category>",
+        )
+    };
+    assert_eq!(s.import_xml(&xml(&[&old, &thai])), 0);
+    assert_eq!(s.cmd(&["new-translation", "rust-one-two"]), 0);
+    let pages = [
+        "content/posts/an-old-story-is-here/index.en.md",
+        "content/posts/rust-one-two/index.md",
+        "content/posts/rust-one-two/index.en.md",
+        "content/posts/a-new-story-is-here/index.en.md",
+    ];
+    assert!(s.read(pages[0]).contains(r#""llm", "rust", "large"#));
+
+    s.write(
+        "source/tags.toml",
+        "alias = { llm = \"large-language-models\" }\nsome-story = [\"llm\"]\n",
+    );
+    // the old stories have left the feed
+    assert_eq!(s.import_xml(&xml(&[&new])), 0);
+    for p in pages {
+        let text = s.read(p);
+        assert!(
+            text.contains("tags = [\"large-language-models\", \"rust\"]\n"),
+            "{p}: {text}"
+        );
+    }
+    let before = s.files();
+    assert_eq!(s.import_xml(&xml(&[&new, &old, &thai])), 0);
+    assert_eq!(s.files(), before);
+
+    s.write("source/tags.toml", "alias = { a = \"b\", b = \"a\" }\n");
+    assert_eq!(s.import_xml(&xml(&[&new])), 1);
+}
+
+#[test]
+fn our_alt_wins_only_on_a_hand_translation() {
+    let mut s = Site::new("trans-alt");
+    s.cached_picture("1*AAAAAAAAAAAAAA");
+    s.cached_picture("1*BBBBBBBBBBBBBB");
+    let mut th = post("777777777777", "เรื่อง Rust one two", "th", TH, 1);
+    let pictures = img("1*AAAAAAAAAAAAAA", "from Medium") + &img("1*BBBBBBBBBBBBBB", "kept");
+    th.html += &pictures;
+    let mut en = post(
+        "888888888888",
+        "An English story",
+        "an-english-story-here",
+        EN,
+        4,
+    );
+    en.html += &pictures;
+    assert_eq!(s.import(&[&th, &en]), 0);
+    assert_eq!(s.cmd(&["new-translation", "rust-one-two"]), 0);
+    s.write(
+        "source/alts.toml",
+        "[\"1*AAAAAAAAAAAAAA\"]\nen = \"Table, headings in Thai\"\n",
+    );
+    let tr = "content/posts/rust-one-two/index.en.md";
+    let ours = r#"alt="Table, headings in Thai""#;
+    let both = [r#"alt="from Medium""#, r#"alt="kept""#];
+    assert_eq!(s.import(&[&th, &en]), 0);
+    let text = s.read(tr);
+    assert!(text.contains(ours) && text.contains(both[1]) && !text.contains(both[0]));
+    for page in [
+        "content/posts/rust-one-two/index.md",
+        "content/posts/an-english-story-here/index.en.md",
+    ] {
+        let text = s.read(page);
+        assert!(both.iter().all(|a| text.contains(a)) && !text.contains(ours));
+    }
+    // the translation commands keep it
+    s.write(
+        tr,
+        &text.replace(TH, EN).replace("เรื่อง Rust", "The Rust story"),
+    );
+    assert_eq!(s.cmd(&["finalize-translation", "rust-one-two"]), 0);
+    assert!(s.read(tr).contains(ours));
+    assert_eq!(s.cmd(&["check-translation", "rust-one-two"]), 0);
+    let before = s.files();
+    assert_eq!(s.import(&[&th, &en]), 0);
+    assert_eq!(s.files(), before);
+}
+
+#[test]
+fn a_correction_can_remove_the_subtitle_and_a_link() {
+    let mut s = Site::new("remove");
+    s.cached_picture("1*AAAAAAAAAAAAAA");
+    let mut p = post(
+        "888888888888",
+        "About a launch",
+        "about-a-launch-today",
+        EN,
+        1,
+    );
+    let html = format!(
+        r#"<p>5 February 2026</p><figure><img src="http://127.0.0.1:9/max/1024/1*AAAAAAAAAAAAAA.png" alt="x"></figure><p>{EN} <a href="https://gone.example/">Gone</a></p>"#
+    );
+    p.html = html.clone();
+    assert_eq!(s.import(&[&p]), 0);
+    let page = "content/posts/about-a-launch-today/index.en.md";
+    assert!(s.read(page).contains(r#"description = "5 February 2026""#));
+    s.write(
+        "source/edits.toml",
+        r#"
+[[edit]]
+id = "888888888888"
+lang = "en"
+find = "5 February 2026"
+replace = ""
+note = "not a subtitle"
+
+[[edit]]
+id = "888888888888"
+lang = "en"
+find = '<a href="https://gone.example/">Gone</a>'
+replace = "Gone"
+note = "404"
+"#,
+    );
+    let other = post(
+        "a00000000001",
+        "Another story",
+        "another-story-is-here",
+        EN,
+        9,
+    );
+    let right = |s: &Site| {
+        let text = s.read(page);
+        assert!(
+            !text.contains("description") && !text.contains("February"),
+            "{text}"
+        );
+        assert!(text.contains("words. Gone</p>"), "{text}");
+    };
+    assert_eq!(s.import(&[&other]), 0);
+    right(&s);
+    let before = s.files();
+    assert_eq!(s.import(&[&other, &p]), 0);
+    assert_eq!(s.files(), before);
+    // edited on Medium since, with the old text still in it
+    p.html = html + "<p>One more line.</p>";
+    p.updated_day = 8;
+    assert_eq!(s.import(&[&other, &p]), 0);
+    right(&s);
+    assert!(s.read(page).contains("One more line."));
+}

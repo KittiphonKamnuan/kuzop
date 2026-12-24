@@ -9,7 +9,7 @@
 ## {{ trans(key="archive", lang=lang) }}
 {% for p in sec.pages %}
 {%- set s = sums?[p.colocated_path | split(pat="/") | nth(n=1)] %}
-- [{{ p.extra.headline or p.title }}]({{ p.permalink }}): {{ s?[lang] or p.description or "" }} ({{ p.date | date(format="%Y-%m-%d") }})
+- [{{ p.extra.headline or p.title }}]({{ p.permalink }}): {{ s?[lang] or p.description or "" }} ({{ ((p.date | date(format="%s") | int) + 25200) | date(format="%Y-%m-%d") }})
 {%- endfor %}
 
 ## {{ trans(key="topics", lang=lang) }}
