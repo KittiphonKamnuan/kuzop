@@ -488,7 +488,7 @@ th = "ภาพวาดพัสดุใหม่ถูกส่องตร�
 en = "Drawing of a new package waiting under a magnifying glass, with an hourglass and a gate before approved boxes move on"
 
 ["1*uy2wGoqPInxNHt8C4cjPPg"]
-th = "ตารางความเร็วในการจับมัลแวร์ npm: 22 จาก 26 รีลีสถูกพบใน 24 ชม., 23 ใน 48 ชม. ที่เหลือ 3 ใช้ราว 52 ชม. ถึง 25 วัน; npm ถอดแพ็กเกจที่ค่ามัธยฐาน 7 วัน และ 16% ยังติดตั้งได้อยู่"
+th = "ตารางความเร็วในการจับมัลแวร์ npm: 22 จาก 26 รีลีสถูกพบใน 24 ชม., 23 ใน 48 ชม. ที่เหลือ 3 ใช้ราว 52 ชม. ถึง 25 วัน; npm ถอดแพ็กเกจที่ค่ามัธยฐาน 7 วัน และแพ็กเกจที่ผู้โจมตีสร้าง 16% ยังติดตั้งได้อยู่"
 en = "How fast malicious npm releases are caught: 22 of 26 flagged within 24 hours, 23 within 48, the other 3 in about 52 hours to 25 days; median npm takedown is 7 days and 16% of attacker-created packages remained installable"
 
 ["1*KbLblKs9D0rHz7qtXGFe8A"]

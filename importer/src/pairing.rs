@@ -1,7 +1,9 @@
 //! Which Thai and English posts are the same story.
 //!
 //! Two posts published close together are often different stories, so time alone never pairs them:
-//! they must also share a picture, or most of their links, or most of their distinctive terms.
+//! they must also share nearly all their distinctive terms, or most of them together with a picture
+//! or most of the links. What many posts have in common (a banner, footer links, everyday words)
+//! does not count, and a picture or link alone never decides.
 
 use super::*;
 
@@ -11,10 +13,19 @@ pub const AUTO_PAIR_MAX_SECS: i64 = 2 * 3600;
 /// Twins share all or nearly all links; different stories share almost none.
 const MIN_LINKS: usize = 3;
 const LINK_SHARE: f64 = 0.5;
-/// Latin words and numbers stay as they are in a Thai text. Real twins share over 90% of them,
-/// different stories by the same author up to about 60% (measured on the stories of 2026).
+/// Latin words and numbers stay as they are in a Thai text. Real twins share at least 89% of
+/// them, different stories by the same author at most 43% (measured on the stories of 2026,
+/// without the everyday words).
 const MIN_TERMS: usize = 25;
 const TERM_SHARE: f64 = 0.8;
+/// Enough together with a shared picture or shared links.
+const MIN_TERMS_SUPPORTED: usize = 5;
+const TERM_SHARE_SUPPORTED: f64 = 0.7;
+/// A picture or link on more posts than this belongs to the author, not to the story.
+const MAX_USES: usize = 2;
+/// Words in more than this share of the posts are everyday words. Needs some posts to tell.
+const COMMON_TERM: f64 = 0.25;
+const MIN_POSTS_FOR_COMMON: usize = 20;
 
 /// What a post can be recognized by, whatever its language.
 pub struct Evidence {
@@ -59,9 +70,10 @@ fn overlap(a: &HashSet<String>, b: &HashSet<String>) -> (usize, f64) {
 pub fn same_story(a: &Evidence, b: &Evidence) -> bool {
     let (links, link_share) = overlap(&a.links, &b.links);
     let (terms, term_share) = overlap(&a.terms, &b.terms);
-    !a.pictures.is_disjoint(&b.pictures)
-        || (links >= MIN_LINKS && link_share >= LINK_SHARE)
-        || (terms >= MIN_TERMS && term_share >= TERM_SHARE)
+    let supported =
+        !a.pictures.is_disjoint(&b.pictures) || (links >= MIN_LINKS && link_share >= LINK_SHARE);
+    (terms >= MIN_TERMS && term_share >= TERM_SHARE)
+        || (supported && terms >= MIN_TERMS_SUPPORTED && term_share >= TERM_SHARE_SUPPORTED)
 }
 
 /// Medium image ids in a post ("1*AbC..."). Twins are often published with the same pictures.
@@ -74,20 +86,37 @@ fn image_ids(html: &str) -> HashSet<&str> {
         .collect()
 }
 
-/// Evidence of every post. A picture used in more than two posts (a logo, a banner) says nothing.
+/// Leave out what says nothing about a single story because many posts have it.
+pub fn keep_distinctive(all: &mut [Evidence]) {
+    fn uses<'a>(sets: impl Iterator<Item = &'a HashSet<String>>) -> HashMap<String, usize> {
+        let mut n = HashMap::new();
+        for w in sets.flatten() {
+            *n.entry(w.clone()).or_default() += 1;
+        }
+        n
+    }
+    let pictures = uses(all.iter().map(|e| &e.pictures));
+    let links = uses(all.iter().map(|e| &e.links));
+    let terms = uses(all.iter().map(|e| &e.terms));
+    let max_terms = if all.len() < MIN_POSTS_FOR_COMMON {
+        usize::MAX
+    } else {
+        (all.len() as f64 * COMMON_TERM) as usize
+    };
+    for e in all {
+        e.pictures.retain(|p| pictures[p] <= MAX_USES);
+        e.links.retain(|l| links[l] <= MAX_USES);
+        e.terms.retain(|t| terms[t] <= max_terms);
+    }
+}
+
 fn all_evidence(items: &[Item]) -> HashMap<&str, Evidence> {
-    let mut all: HashMap<&str, Evidence> = items
+    let mut all: Vec<Evidence> = items
         .iter()
-        .map(|i| (i.post_id.as_str(), Evidence::new(&i.title, &i.html)))
+        .map(|i| Evidence::new(&i.title, &i.html))
         .collect();
-    let mut uses: HashMap<String, usize> = HashMap::new();
-    for p in all.values().flat_map(|e| &e.pictures) {
-        *uses.entry(p.clone()).or_default() += 1;
-    }
-    for e in all.values_mut() {
-        e.pictures.retain(|p| uses[p] <= 2);
-    }
-    all
+    keep_distinctive(&mut all);
+    items.iter().map(|i| i.post_id.as_str()).zip(all).collect()
 }
 
 fn gap(a: &Item, b: &Item) -> i64 {

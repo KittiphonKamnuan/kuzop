@@ -635,7 +635,7 @@
     },
     "1*uy2wGoqPInxNHt8C4cjPPg": {
       "en": "How fast malicious npm releases are caught: 22 of 26 flagged within 24 hours, 23 within 48, the other 3 in about 52 hours to 25 days; median npm takedown is 7 days and 16% of attacker-created packages remained installable",
-      "th": "ตารางความเร็วในการจับมัลแวร์ npm: 22 จาก 26 รีลีสถูกพบใน 24 ชม., 23 ใน 48 ชม. ที่เหลือ 3 ใช้ราว 52 ชม. ถึง 25 วัน; npm ถอดแพ็กเกจที่ค่ามัธยฐาน 7 วัน และ 16% ยังติดตั้งได้อยู่"
+      "th": "ตารางความเร็วในการจับมัลแวร์ npm: 22 จาก 26 รีลีสถูกพบใน 24 ชม., 23 ใน 48 ชม. ที่เหลือ 3 ใช้ราว 52 ชม. ถึง 25 วัน; npm ถอดแพ็กเกจที่ค่ามัธยฐาน 7 วัน และแพ็กเกจที่ผู้โจมตีสร้าง 16% ยังติดตั้งได้อยู่"
     },
     "1*vbrEdCBJFPzlPdA6lUVJeg": {
       "en": "Illustration of robot arms lifting a server out of a row while traffic floods the rest, which glow orange and topple",
@@ -723,7 +723,7 @@
     "next-js-vinext-cloudflare-ai-7/index.md": "ec328adc139b2e75 a6d3792a502551c8",
     "node-js-just-fixed-17-vulnerabilities-not-using-respondwithfd-doesnt-clear-you/index.en.md": "b733e3dacb758376",
     "node-js-just-fixed-17-vulnerabilities-not-using-respondwithfd-doesnt-clear-you/index.md": "0903890338a82d10",
-    "npm-malware-databricks-5400-packages/index.md": "f969e15257bf085c",
+    "npm-malware-databricks-5400-packages/index.md": "89242b3887b2d452",
     "npm-vs-pnpm/index.md": "5c0b8e2137236bd2 207373cb6dcb7fc6",
     "openclaw-ai-agent-github-captain-claw-2026/index.md": "23596984af6ea58f cad1865c1e8604d8",
     "performance-nestjs-vs-actix-web-vs-gin-vs-fastapi/index.md": "8e70797b006e1ec7 a78e219c848e597b",
