@@ -5,6 +5,8 @@
 //!   content/posts/<slug>/index.md             Thai page (Zola default language)
 //!   content/posts/<slug>/index.en.md          English page
 //!   content/posts/<slug>/img/<file>           images, shared by both languages
+//!   source/imported.json                      what the importer last wrote (finds hand changes)
+//!   static/{,en/}posts/<slug>/index.html      redirect from an address a page has left
 //!
 //! Image src in the page body is page-relative: `img/<file>`. See README.md.
 
@@ -27,7 +29,16 @@ use markup5ever_rcdom::{Handle, NodeData, RcDom, SerializableHandle};
 use quick_xml::events::Event;
 use serde::{Deserialize, Serialize};
 
+mod layers;
+mod pages;
+mod pairing;
+mod plan;
 mod translation;
+
+use layers::{AltTexts, Layers, Outcome};
+use pages::{Imported, load_pages, read_json, write_file};
+use pairing::{auto_pair, print_pair_candidates, unambiguous_pairs};
+use plan::{Ctx, Half, Story};
 
 const UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -78,7 +89,16 @@ struct Args {
     /// twin (usually published minutes later) can arrive and be paired first. 0 = off.
     #[arg(long, default_value_t = 0)]
     hold_unpaired_minutes: i64,
+    /// Write a machine-readable result here (also when the import fails).
+    #[arg(long)]
+    report: Option<PathBuf>,
+    /// Keep downloaded images here until their story is written, so a retry does not start over.
+    #[arg(long)]
+    image_cache: Option<PathBuf>,
 }
+
+/// Exit code when some stories were left as they are; everything else was imported.
+const EXIT_PARTIAL: u8 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Lang {
@@ -123,7 +143,7 @@ struct Item {
     source: &'static str,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Pair {
     en: String,
     th: String,
@@ -131,7 +151,7 @@ struct Pair {
 
 // ---------------- front matter ----------------
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 struct FrontMatter {
     title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -144,13 +164,13 @@ struct FrontMatter {
     extra: Extra,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 struct Taxonomies {
     #[serde(default)]
     tags: Vec<String>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 struct Extra {
     medium_url: String,
     post_id: String,
@@ -206,57 +226,124 @@ struct ImageMeta {
 
 // ---------------- reporting ----------------
 
-#[derive(Default)]
-struct Report {
-    written: Vec<String>,
-    unchanged: Vec<String>,
-    skipped: Vec<String>,
-    downloaded: usize,
-    reused: usize,
-    translations: usize,
-    refs: usize,
-    pixels: usize,
+/// Something that needs another try (`transient`) or a person. It never stops the other stories.
+#[derive(Serialize, Debug, Clone)]
+struct Problem {
+    /// post or story id
+    id: String,
+    kind: &'static str,
+    transient: bool,
+    message: String,
 }
 
-fn main() -> ExitCode {
-    match run() {
-        Ok(code) => code,
-        Err(e) => {
-            eprintln!("error: {e}");
-            ExitCode::FAILURE
+impl Problem {
+    fn new(id: &str, kind: &'static str, message: String) -> Self {
+        Self {
+            id: id.to_string(),
+            kind,
+            transient: false,
+            message: norm_ws(&message),
         }
     }
 }
 
-type Res<T> = Result<T, Box<dyn std::error::Error>>;
+impl std::fmt::Display for Problem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} ({}): {}", self.id, self.kind, self.message)
+    }
+}
 
-fn run() -> Res<ExitCode> {
+impl std::error::Error for Problem {}
+
+/// The result, printed as text and written as JSON with --report.
+#[derive(Default, Serialize)]
+struct Report {
+    /// the import stopped and wrote nothing
+    fatal: Option<Problem>,
+    /// stories left as they are
+    problems: Vec<Problem>,
+    written: Vec<String>,
+    removed: Vec<String>,
+    unchanged: usize,
+    notes: Vec<String>,
+    held: Vec<String>,
+    /// possible twins that a person may add to source/pairs.json
+    candidates: Vec<String>,
+}
+
+fn main() -> ExitCode {
     let args = Args::parse();
     if let Some(cmd) = &args.cmd {
-        return translation::run(cmd);
+        return translation::run(cmd).unwrap_or_else(|e| {
+            eprintln!("error: {e}");
+            ExitCode::FAILURE
+        });
     }
-    let root = args.root.clone();
     let mut report = Report::default();
+    let mut code = match run(&args, &mut report) {
+        Ok(()) if report.problems.is_empty() => ExitCode::SUCCESS,
+        Ok(()) => ExitCode::from(EXIT_PARTIAL),
+        Err(e) => {
+            eprintln!("error: {e}");
+            report.fatal = Some(match e.downcast::<Problem>() {
+                Ok(p) => *p,
+                Err(e) => Problem::new("", "import", e.to_string()),
+            });
+            ExitCode::FAILURE
+        }
+    };
+    if let Some(file) = &args.report {
+        let saved = serde_json::to_string_pretty(&report)
+            .map_err(Into::into)
+            .and_then(|s| write_file(file, (s + "\n").as_bytes()));
+        if let Err(e) = saved {
+            eprintln!("error: report {}: {e}", file.display());
+            code = ExitCode::FAILURE;
+        }
+    }
+    code
+}
 
+type Res<T> = Result<T, Box<dyn std::error::Error>>;
+
+/// The feed items, or an error that says the feed cannot be used (worth another try later).
+fn load_feed(args: &Args) -> Res<Vec<RawItem>> {
+    let xml = match &args.feed {
+        Some(p) => {
+            println!("feed: {}", p.display());
+            fs::read_to_string(args.root.join(p)).or_else(|_| fs::read_to_string(p))?
+        }
+        None => {
+            let url = format!("https://medium.com/feed/@{}", args.author_handle);
+            println!("feed: {url}");
+            String::from_utf8(http_get(&url)?.0)?
+        }
+    };
+    parse_feed(&xml)
+}
+
+/// A feed item that could not be read: post id when known, title, HTML.
+struct BadItem {
+    post_id: String,
+    title: String,
+    html: String,
+}
+
+fn run(args: &Args, report: &mut Report) -> Res<()> {
+    let root = args.root.as_path();
     let prefix = format!("https://medium.com/@{}/", args.author_handle);
 
     // ---- RSS source
     let mut rss_items: Vec<Item> = Vec::new();
+    let mut bad_items: Vec<BadItem> = Vec::new();
     let mut rss_total = 0usize;
     let mut filtered = 0usize;
     if !args.no_rss {
-        let xml = match &args.feed {
-            Some(p) => {
-                println!("feed: {}", p.display());
-                fs::read_to_string(root.join(p)).or_else(|_| fs::read_to_string(p))?
-            }
-            None => {
-                let url = format!("https://medium.com/feed/@{}", args.author_handle);
-                println!("feed: {url}");
-                String::from_utf8(http_get(&url)?.0)?
-            }
+        let feed_error = |message: String| Problem {
+            transient: true,
+            ..Problem::new("", "feed", message)
         };
-        let raw = parse_feed(&xml)?;
+        let raw = load_feed(args).map_err(|e| feed_error(format!("feed not usable: {e}")))?;
         rss_total = raw.len();
         for r in raw {
             if r.creator != args.author_name || !r.link.starts_with(&prefix) {
@@ -267,7 +354,25 @@ fn run() -> Res<ExitCode> {
                 );
                 continue;
             }
-            rss_items.push(to_item(r)?);
+            let bad = BadItem {
+                post_id: post_id_of(&r.guid).unwrap_or_default(),
+                title: r.title.clone(),
+                html: r.html.clone(),
+            };
+            match to_item(r) {
+                Ok(i) => rss_items.push(i),
+                Err(e) => {
+                    report.problems.push(Problem::new(
+                        &bad.post_id,
+                        "feed-item",
+                        format!("\"{}\": {e}", bad.title),
+                    ));
+                    bad_items.push(bad);
+                }
+            }
+        }
+        if filtered == rss_total {
+            return Err(feed_error(format!("no feed item is by @{}", args.author_handle)).into());
         }
         println!(
             "rss: {rss_total} items, {} kept, {filtered} skipped by author filter",
@@ -298,15 +403,19 @@ fn run() -> Res<ExitCode> {
                 println!("skip export (draft, never imported): {name}");
                 continue;
             }
-            match parse_export_file(&f, &args, &prefix) {
+            match parse_export_file(&f, args, &prefix) {
                 Ok(ExportOutcome::Item(it)) => export_items.push(*it),
                 Ok(ExportOutcome::Skip(why)) => {
                     export_stats.skipped += 1;
                     println!("skip export ({why}): {name}");
                 }
                 Err(e) => {
-                    export_stats.failed.push(format!("{name}: {e}"));
-                    eprintln!("FAILED to parse export file {name}: {e}");
+                    export_stats.failed += 1;
+                    report.problems.push(Problem::new(
+                        name.trim_end_matches(".html").rsplit('-').next().unwrap(),
+                        "export-file",
+                        format!("{name}: {e}"),
+                    ));
                 }
             }
         }
@@ -316,7 +425,7 @@ fn run() -> Res<ExitCode> {
             export_items.len(),
             export_stats.drafts,
             export_stats.skipped,
-            export_stats.failed.len()
+            export_stats.failed
         );
     }
 
@@ -370,331 +479,234 @@ fn run() -> Res<ExitCode> {
         println!("  merged {n}");
     }
 
-    let slugs_file = root.join("source").join("slugs.json");
-    let known: HashSet<String> = if slugs_file.exists() {
-        serde_json::from_str::<BTreeMap<String, String>>(&fs::read_to_string(&slugs_file)?)?
-            .into_keys()
-            .collect()
-    } else {
-        HashSet::new()
-    };
+    // ---- what the site has now
+    let source = root.join("source");
+    let layers = Layers::load(root)?;
     // tags for posts that Medium has none for: slug -> tags (kept by hand)
-    let tags_file = root.join("source").join("tags.toml");
+    let tags_file = source.join("tags.toml");
     let extra_tags: BTreeMap<String, Vec<String>> = if tags_file.exists() {
-        toml::from_str(&fs::read_to_string(&tags_file)?)?
+        toml::from_str(&fs::read_to_string(&tags_file)?)
+            .map_err(|e| format!("source/tags.toml: {e}"))?
     } else {
         BTreeMap::new()
     };
-    let pairs = resolve_pairs(&root, &items, &known, args.force, &mut report)?;
-    let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.post_id.as_str(), i)).collect();
-
-    // stories: (story id, en, th)
-    let mut stories: Vec<(String, Option<&Item>, Option<&Item>)> = Vec::new();
-    let mut in_pair = HashSet::new();
-    for (sid, p) in &pairs {
-        let en = by_id.get(p.en.as_str()).copied();
-        let th = by_id.get(p.th.as_str()).copied();
-        if en.is_none() && th.is_none() {
-            continue;
-        }
-        in_pair.insert(p.en.clone());
-        in_pair.insert(p.th.clone());
-        stories.push((sid.clone(), en, th));
+    let old_slugs: Option<BTreeMap<String, String>> = read_json(&source.join("slugs.json"))?;
+    let old_pairs: Option<BTreeMap<String, Pair>> = read_json(&source.join("pairs.json"))?;
+    let (disk, broken) = load_pages(root)?;
+    for (rel, e) in &broken {
+        report
+            .problems
+            .push(Problem::new(rel, "page", format!("{rel}: {e}")));
     }
-    for it in &items {
-        if !in_pair.contains(&it.post_id) {
-            match it.lang {
-                Lang::En => stories.push((it.post_id.clone(), Some(it), None)),
-                Lang::Th => stories.push((it.post_id.clone(), None, Some(it))),
-            }
+    let old_imported = Imported::load(root)?;
+    let imported = old_imported.clone().unwrap_or_else(|| {
+        // first run with this file: the pages are taken as the importer's own
+        let mut i = Imported::default();
+        for p in disk.iter().filter(|p| !p.translated) {
+            let page = pages::content_hash(&p.raw);
+            i.set(&p.rel(), &pages::Record { page, source: None });
         }
-    }
-    let story_date =
-        |s: &(String, Option<&Item>, Option<&Item>)| s.1.or(s.2).map(|i| i.published).unwrap();
-    stories.sort_by(|a, b| {
-        story_date(a)
-            .cmp(&story_date(b))
-            .then_with(|| a.0.cmp(&b.0))
+        i
     });
+    let on_disk: HashMap<&str, &pages::DiskPage> = disk
+        .iter()
+        .filter(|p| !p.translated)
+        .map(|p| (p.fm.extra.post_id.as_str(), p))
+        .collect();
+    let known: HashSet<String> = old_slugs
+        .iter()
+        .flat_map(|m| m.keys().cloned())
+        .chain(on_disk.keys().map(|k| k.to_string()))
+        .collect();
+
+    // ---- stories
+    let pairs = resolve_pairs(old_pairs.as_ref(), &items, &known);
+    let mut stories = build_stories(&items, &on_disk, &pairs);
 
     // hold back new single-language stories that are still waiting for their twin
     let now: DateTime<Utc> = std::time::SystemTime::now().into();
-    let mut held = Vec::new();
     stories.retain(|s| {
-        let hold = should_hold(s, &known, now, args.hold_unpaired_minutes);
+        if known.contains(&s.sid) || s.is_pair() {
+            return true;
+        }
+        let half = s.main();
+        let twin_unreadable = bad_items.iter().any(|b| {
+            pairs
+                .values()
+                .any(|p| [&p.en, &p.th].contains(&&b.post_id) && [&p.en, &p.th].contains(&&half.id))
+                || half.item.is_some_and(|i| {
+                    pairing::same_story(
+                        &pairing::Evidence::new(&i.title, &i.html),
+                        &pairing::Evidence::new(&b.title, &b.html),
+                    )
+                })
+        });
+        let hold = twin_unreadable || should_hold(s, &known, now, args.hold_unpaired_minutes);
         if hold {
-            let it = s.1.or(s.2).unwrap();
-            println!(
-                "held (new single-language story younger than {} min, waiting for a twin): {} {}",
-                args.hold_unpaired_minutes, it.post_id, it.title
-            );
-            held.push(it.post_id.clone());
+            let why = if twin_unreadable {
+                "its twin in the feed could not be read".to_string()
+            } else {
+                format!(
+                    "new single-language story younger than {} min, waiting for a twin",
+                    args.hold_unpaired_minutes
+                )
+            };
+            println!("held ({why}): {} {}", half.id, half.title);
+            report.held.push(half.id.clone());
         }
         !hold
     });
 
-    let slugs = resolve_slugs(&root, &stories, args.force, &mut report)?;
+    let mut slugs = resolve_slugs(root, old_slugs.as_ref(), &stories, report);
+    stories.retain(|s| slugs.contains_key(&s.sid));
 
     println!("\npairs (source/pairs.json; verify topics match):");
-    for (sid, en, th) in &stories {
-        if let (Some(e), Some(t)) = (en, th) {
+    for s in &stories {
+        if let (Some(e), Some(t)) = (&s.en, &s.th) {
             let dt = (e.published - t.published).num_seconds().abs();
-            println!("  {sid}  dt={dt}s");
-            println!("    en {}  {}", e.post_id, e.title);
-            println!("    th {}  {}", t.post_id, t.title);
+            println!("  {}  dt={dt}s", s.sid);
+            println!("    en {}  {}", e.id, e.title);
+            println!("    th {}  {}", t.id, t.title);
         }
     }
-    let singles: Vec<&Item> = stories
+    let singles: Vec<&Half> = stories
         .iter()
-        .filter(|s| s.1.is_none() || s.2.is_none())
-        .map(|s| s.1.or(s.2).unwrap())
+        .filter(|s| !s.is_pair())
+        .map(|s| s.main())
         .collect();
-    print_pair_candidates(&singles);
+    report.candidates = print_pair_candidates(&singles);
 
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(60)))
-        .build()
-        .into();
-    let segmenter = WordSegmenter::new_dictionary(WordBreakInvariantOptions::default());
-    let mut failures: Vec<String> = Vec::new();
-    let mut summary: Vec<(String, &'static str, String, usize, u32, u32, &'static str)> =
-        Vec::new();
-
-    for (sid, en, th) in &stories {
-        let slug = slugs[sid].clone();
-        let page_dir = root.join("content").join("posts").join(&slug);
-        let langs: Vec<&Item> = [*th, *en].into_iter().flatten().collect();
-
-        let mut processed: Vec<(&Item, Processed)> = Vec::new();
-        for it in &langs {
-            report.pixels += it.html.matches("medium.com/_/stat").count();
-            processed.push((it, process_html(&it.html, &it.title)));
+    // ---- plan every story, then write
+    let ctx = Ctx {
+        root,
+        force: args.force,
+        cache: args.image_cache.as_deref(),
+        agent: ureq::Agent::config_builder()
+            .timeout_global(Some(Duration::from_secs(60)))
+            .build()
+            .into(),
+        segmenter: WordSegmenter::new_dictionary(WordBreakInvariantOptions::default()),
+        pages: &disk,
+        imported: &imported,
+        layers: &layers,
+        tags: &extra_tags,
+    };
+    let mut plans: Vec<(String, plan::Plan)> = Vec::new();
+    for s in &stories {
+        match ctx.plan(s, &slugs[&s.sid]) {
+            Ok(p) => plans.push((s.sid.clone(), p)),
+            Err(p) => report.problems.push(p),
         }
+    }
+    plan::drop_blocked(&mut plans, &disk, &broken, report);
 
-        // union of images across both languages; twins share one folder
-        let mut order: Vec<String> = Vec::new();
-        let mut wanted: HashMap<String, (ImgRef, bool)> = HashMap::new();
-        for (_, pr) in &processed {
-            for (i, r) in pr.images.iter().enumerate() {
-                report.refs += 1;
-                let is_cover = pr.cover_index == Some(i);
-                let e = wanted.entry(r.id.clone()).or_insert_with(|| {
-                    order.push(r.id.clone());
-                    (r.clone(), false)
-                });
-                e.1 |= is_cover;
-            }
-        }
+    let mut new_imported = imported.clone();
+    let moves = plan::apply(root, &plans, &mut new_imported, report)?;
+    pages::update_redirects(root, &moves, report)?;
 
-        let mut resolved: HashMap<String, (String, u32, u32)> = HashMap::new();
-        let mut story_failed = false;
-        for id in &order {
-            let (r, is_cover) = &wanted[id];
-            match ensure_image(
-                &agent,
-                &page_dir.join("img"),
-                r,
-                *is_cover,
-                args.force,
-                &mut report,
-            ) {
-                Ok(v) => {
-                    resolved.insert(id.clone(), v);
-                }
-                Err(e) => {
-                    story_failed = true;
-                    failures.push(format!("{sid}: {e}"));
-                }
+    // slugs and pairs: only what belongs to stories that are really there
+    let done: HashSet<&String> = plans.iter().map(|(sid, _)| sid).collect();
+    let was = old_slugs.clone().unwrap_or_default();
+    slugs.retain(|sid, _| done.contains(sid) || was.contains_key(sid));
+    for s in stories.iter().filter(|s| done.contains(&s.sid)) {
+        for h in s.halves().filter(|h| h.id != s.sid) {
+            // the story moved to its twin's address; the old one is a redirect now
+            if slugs.get(&h.id).is_some_and(|old| *old != slugs[&s.sid]) {
+                let old = slugs.remove(&h.id).unwrap_or_default();
+                println!("slugs.json: dropped {} ({old})", h.id);
             }
         }
-        if story_failed {
-            continue;
-        }
+    }
+    println!("slugs.json: {} slugs", slugs.len());
+    save_json(
+        root,
+        "source/slugs.json",
+        old_slugs.as_ref(),
+        &slugs,
+        report,
+    )?;
+    let had = old_pairs.clone().unwrap_or_default();
+    let mut pairs = pairs;
+    pairs.retain(|sid, _| done.contains(sid) || had.contains_key(sid));
+    save_json(
+        root,
+        "source/pairs.json",
+        old_pairs.as_ref(),
+        &pairs,
+        report,
+    )?;
 
-        // a hand translation (extra.translated = true) stands in for a missing Medium EN twin
-        let en_path = page_dir.join("index.en.md");
-        let translated_en = translation::is_translation(&en_path);
-        if translated_en && en.is_none() {
-            report.translations += 1;
-        }
-        for (it, pr) in &processed {
-            let twin = langs.iter().find(|o| o.post_id != it.post_id);
-            let (twin_slug, twin_post_id) = match twin {
-                Some(t) => (slug.clone(), t.post_id.clone()),
-                None if translated_en && it.lang == Lang::Th => {
-                    (slug.clone(), translation::TWIN_SENTINEL.to_string())
-                }
-                None => (String::new(), String::new()),
-            };
-            let mut images: Vec<ImageMeta> = Vec::new();
-            let mut seen = HashSet::new();
-            for (node, r) in pr.image_nodes.iter().zip(&pr.images) {
-                let (file, w, h) = &resolved[&r.id];
-                let src = format!("img/{file}");
-                set_img_attrs(node, &src, &r.alt, *w, *h);
-                if seen.insert(r.id.clone()) {
-                    images.push(ImageMeta {
-                        id: r.id.clone(),
-                        file: file.clone(),
-                        src: src.clone(),
-                        width: *w,
-                        height: *h,
-                        alt: r.alt.clone(),
-                        original_url: r.original_url.clone(),
-                    });
-                }
-            }
-            let cover = pr.cover_index.map(|i| {
-                let r = &pr.images[i];
-                let (file, w, h) = &resolved[&r.id];
-                (format!("img/{file}"), *w, *h, r.alt.clone())
-            });
-
-            let body = serialize_body(&pr.root)?;
-            let text = format!(
-                "{}\n{}",
-                pr.deck.clone().unwrap_or_default(),
-                text_of(&pr.root)
-            );
-            let words = count_words(&segmenter, &text);
-            let wpm = if it.lang == Lang::Th { WPM_TH } else { WPM_EN };
-            let minutes = ((words as f64 / wpm).round() as u32).max(1);
-
-            // export subtitle: used only when it is a real subtitle. Medium auto-fills it from the
-            // first paragraph (often cut with an ellipsis); then it repeats the body and is dropped.
-            let description = pr.deck.clone().or_else(|| {
-                it.subtitle.clone().filter(|st| {
-                    let squash =
-                        |x: &str| x.chars().filter(|c| !c.is_whitespace()).collect::<String>();
-                    let core = st.trim_end_matches(['\u{2026}', '.', ' ']);
-                    !core.is_empty() && !squash(&text).contains(&squash(core))
-                })
-            });
-            let mut fm = FrontMatter {
-                title: it.title.clone(),
-                description,
-                date: toml_dt(&it.published)?,
-                updated: it.updated.as_ref().map(toml_dt).transpose()?,
-                slug: slug.clone(),
-                taxonomies: Taxonomies {
-                    tags: if it.tags.is_empty() {
-                        extra_tags.get(&slug).cloned().unwrap_or_default()
-                    } else {
-                        it.tags.clone()
-                    },
-                },
-                extra: Extra {
-                    medium_url: it.medium_url.clone(),
-                    post_id: it.post_id.clone(),
-                    story_id: sid.clone(),
-                    twin_slug,
-                    twin_post_id,
-                    reading_minutes: minutes,
-                    word_count: words,
-                    cover: cover.as_ref().map(|c| c.0.clone()),
-                    cover_width: cover.as_ref().map(|c| c.1),
-                    cover_height: cover.as_ref().map(|c| c.2),
-                    cover_alt: cover.as_ref().map(|c| c.3.clone()),
-                    headline: pr.headline.clone(),
-                    headings: pr.headings.clone(),
-                    images: images.clone(),
-                    translated: None,
-                    translated_from: None,
-                    translation_source_post_id: None,
-                    translated_at: None,
-                },
-            };
-            let file = match it.lang {
-                Lang::Th => "index.md",
-                Lang::En => "index.en.md",
-            };
-            // The feed lists only the newest posts. Once a post drops out of it only the export is
-            // left, which is older and has less metadata than the page written from the feed.
-            if it.source == "export"
-                && !args.force
-                && let Ok(disk) = fs::read_to_string(page_dir.join(file))
-                && keep_feed_version(&mut fm, &body, &disk)
-            {
-                report.unchanged.push(
-                    page_dir
-                        .join(file)
-                        .strip_prefix(&root)?
-                        .display()
-                        .to_string(),
-                );
-                summary.push((
-                    sid.clone(),
-                    it.lang.code(),
-                    it.title.clone(),
-                    images.len(),
-                    words,
-                    minutes,
-                    it.source,
-                ));
-                continue;
-            }
-            let page = render_page(&fm, &body)?;
-            // a real Medium EN twin replaces a hand translation; the Thai page of that story
-            // changes too (twin and story ids), so both are rewritten
-            let replace = translated_en && en.is_some();
-            if replace && it.lang == Lang::En {
-                println!(
-                    "translation: replacing hand translation {} with the Medium EN twin {}",
-                    en_path.strip_prefix(&root).unwrap_or(&en_path).display(),
-                    it.post_id
-                );
-            }
-            // edited on Medium since the last import: the feed's version replaces the page
-            let edited = it.source != "export"
-                && fs::read_to_string(page_dir.join(file))
-                    .is_ok_and(|disk| disk != page && edited_on_medium(&fm, &disk));
-            if edited {
-                println!("updated on Medium: {} {}", it.post_id, it.title);
-                if translated_en && en.is_none() {
-                    println!(
-                        "  check the hand translation {}: its Thai original changed",
-                        en_path.strip_prefix(&root).unwrap_or(&en_path).display()
-                    );
-                }
-            }
-            write_tracked(
-                &root,
-                &page_dir.join(file),
-                &page,
-                args.force || replace || edited,
-                &mut report,
-            )?;
-            summary.push((
-                sid.clone(),
-                it.lang.code(),
-                it.title.clone(),
-                images.len(),
-                words,
-                minutes,
-                it.source,
-            ));
+    let used: std::collections::BTreeSet<String> = disk
+        .iter()
+        .flat_map(|p| p.fm.extra.images.iter().map(|i| i.id.clone()))
+        .chain(plans.iter().flat_map(|(_, p)| p.image_ids.clone()))
+        .collect();
+    if report.problems.is_empty() {
+        new_imported.alts = layers.used_alts(&used);
+    }
+    let same = old_imported.is_some_and(|o| {
+        o.alts == new_imported.alts && o.page_hashes() == new_imported.page_hashes()
+    });
+    let worth_saving = !same || !report.written.is_empty();
+    if worth_saving && Imported::load(root)?.as_ref() != Some(&new_imported) {
+        new_imported.save(root)?;
+        report.written.push("source/imported.json".into());
+    }
+    if let Some(cache) = &args.image_cache {
+        for rel in plans.iter().flat_map(|(_, p)| p.images.keys()) {
+            let _ = fs::remove_file(cache.join(rel.rsplit('/').next().unwrap_or("")));
         }
     }
 
     // ---------------- summary ----------------
+    let seen: HashSet<usize> = plans
+        .iter()
+        .flat_map(|(_, p)| p.edits_seen.clone())
+        .collect();
+    let failed: HashSet<&String> = report.problems.iter().map(|p| &p.id).collect();
+    for (i, e) in layers.edits.iter().enumerate() {
+        if !seen.contains(&i) && !failed.contains(&e.id) {
+            report
+                .notes
+                .push(format!("edits.toml: no {} page of post {}", e.lang, e.id));
+        }
+    }
+    for id in layers.alts.keys().filter(|id| !used.contains(*id)) {
+        report
+            .notes
+            .push(format!("alts.toml: no page uses picture {id}"));
+    }
     println!("\nsummary:");
     println!(
         "  {:<12}  {:<4}  {:<10}  {:>4}  {:>5}  {:>3}  title",
         "story", "lang", "source", "imgs", "words", "min"
     );
-    for (sid, lang, title, imgs, words, min, src) in &summary {
-        println!("  {sid:<12}  {lang:<4}  {src:<10}  {imgs:>4}  {words:>5}  {min:>3}  {title}");
+    let (mut n_th, mut n_pages) = (0, 0);
+    let mut sums = [0usize; 5];
+    for (_, p) in &mut plans {
+        for r in &p.summary {
+            println!(
+                "  {:<12}  {:<4}  {:<10}  {:>4}  {:>5}  {:>3}  {}",
+                r.sid, r.lang, r.source, r.images, r.words, r.minutes, r.title
+            );
+            n_pages += 1;
+            n_th += usize::from(r.lang == "th");
+        }
+        for (a, b) in
+            sums.iter_mut()
+                .zip([p.refs, p.downloaded, p.reused, p.pixels, p.translations])
+        {
+            *a += b;
+        }
+        report.unchanged += p.unchanged.len();
+        report.notes.append(&mut p.notes);
+        report.problems.append(&mut p.problems);
     }
-    let th_pages = summary.iter().filter(|r| r.1 == "th").count();
     println!(
-        "\nstories: {} ({} pages: th {th_pages}, en {}; {} with TH/EN twin)",
+        "\nstories: {} ({n_pages} pages: th {n_th}, en {}; {} with TH/EN twin)",
         stories.len(),
-        summary.len(),
-        summary.len() - th_pages,
-        stories
-            .iter()
-            .filter(|s| s.1.is_some() && s.2.is_some())
-            .count()
+        n_pages - n_th,
+        stories.iter().filter(|s| s.is_pair()).count()
     );
     println!(
         "author filter: {total} inputs (rss {rss_total}, export files {}), {filtered} rss + {} export skipped (creator != {:?} or link not under {prefix}); {} drafts never imported",
@@ -702,56 +714,54 @@ fn run() -> Res<ExitCode> {
     );
     println!(
         "images: {} content <img> refs, {} downloaded, {} already on disk, {} tracking pixels removed",
-        report.refs, report.downloaded, report.reused, report.pixels
+        sums[0], sums[1], sums[2], sums[3]
     );
     println!(
-        "files: {} written, {} unchanged, {} skipped",
+        "files: {} written, {} removed, {} unchanged, {} problem(s)",
         report.written.len(),
-        report.unchanged.len(),
-        report.skipped.len()
+        report.removed.len(),
+        report.unchanged,
+        report.problems.len()
     );
     for f in &report.written {
         println!("  written  {f}");
     }
-    if !held.is_empty() {
+    for f in &report.removed {
+        println!("  removed  {f}");
+    }
+    if !report.held.is_empty() {
         println!(
             "held: {} new story(ies) not written yet: {}",
-            held.len(),
-            held.join(", ")
+            report.held.len(),
+            report.held.join(", ")
         );
     }
-    if report.translations > 0 {
-        println!(
-            "translations: {} hand-translated EN page(s) kept as is",
-            report.translations
-        );
+    if sums[4] > 0 {
+        println!("translations: {} hand-translated EN page(s) kept", sums[4]);
     }
-    for f in &report.skipped {
-        println!("  SKIPPED  {f} (differs from importer output; re-run with --force to overwrite)");
+    for n in &report.notes {
+        println!("  note  {n}");
     }
-    if !export_stats.failed.is_empty() {
-        eprintln!(
-            "\nFAILED to parse {} export file(s):",
-            export_stats.failed.len()
-        );
-        for f in &export_stats.failed {
-            eprintln!("  {f}");
-        }
+    for p in &report.problems {
+        println!("  PROBLEM  {p}");
     }
-    if !failures.is_empty() || !export_stats.failed.is_empty() {
-        if failures.is_empty() {
-            return Ok(ExitCode::FAILURE);
-        }
-        eprintln!(
-            "\nFAILED: {} image(s) could not be downloaded; pages for those stories were not written:",
-            failures.len()
-        );
-        for f in &failures {
-            eprintln!("  {f}");
-        }
-        return Ok(ExitCode::FAILURE);
+    Ok(())
+}
+
+/// Write an importer-managed JSON file when its content changed.
+fn save_json<T: Serialize + PartialEq + Default>(
+    root: &Path,
+    rel: &str,
+    old: Option<&T>,
+    new: &T,
+    report: &mut Report,
+) -> Res<()> {
+    if old != Some(new) {
+        let s = serde_json::to_string_pretty(new)? + "\n";
+        write_file(&root.join(rel), s.as_bytes())?;
+        report.written.push(rel.into());
     }
-    Ok(ExitCode::SUCCESS)
+    Ok(())
 }
 
 // ---------------- feed ----------------
@@ -762,10 +772,19 @@ fn parse_feed(xml: &str) -> Res<Vec<RawItem>> {
     let mut cur: Option<RawItem> = None;
     let mut field: Option<String> = None;
     let mut buf = String::new();
+    let mut open: Vec<String> = Vec::new();
+    let mut root_seen = false;
     loop {
         match reader.read_event()? {
             Event::Start(e) => {
                 let name = e.name().as_ref().to_string();
+                if open.is_empty() {
+                    if name != "rss" || root_seen {
+                        return Err(format!("not an RSS feed (root element <{name}>)").into());
+                    }
+                    root_seen = true;
+                }
+                open.push(name.clone());
                 if name == "item" {
                     cur = Some(RawItem::default());
                 } else if cur.is_some() && field.is_none() {
@@ -804,6 +823,7 @@ fn parse_feed(xml: &str) -> Res<Vec<RawItem>> {
             }
             Event::End(e) => {
                 let name = e.name().as_ref().to_string();
+                open.pop();
                 if name == "item" {
                     if let Some(it) = cur.take() {
                         items.push(it);
@@ -831,26 +851,62 @@ fn parse_feed(xml: &str) -> Res<Vec<RawItem>> {
             _ => {}
         }
     }
+    if let Some(name) = open.last() {
+        return Err(format!("the feed is cut off inside <{name}>").into());
+    }
+    if items.is_empty() {
+        return Err("the feed has no items".into());
+    }
     Ok(items)
 }
 
-fn to_item(r: RawItem) -> Res<Item> {
-    let post_id = r
-        .guid
-        .split("medium.com/p/")
-        .nth(1)
-        .map(|s| s.trim_end_matches('/').to_string())
-        .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_hexdigit()))
-        .ok_or_else(|| format!("item without medium.com/p/<id> guid: {}", r.title))?;
-    let medium_url = r.link.split('?').next().unwrap_or("").to_string();
+/// The slug part of a Medium post URL: last path segment, decoded, without the post id.
+/// It becomes a folder name, so anything that is not one plain path component is refused.
+fn url_slug(medium_url: &str, post_id: &str) -> Res<String> {
     let last = medium_url.rsplit('/').next().unwrap_or("");
     let last = percent_encoding::percent_decode_str(last)
         .decode_utf8()?
         .into_owned();
-    let url_slug = last
+    let slug = last
         .strip_suffix(&format!("-{post_id}"))
-        .map(str::to_string)
-        .unwrap_or_else(|| slugify(&r.title));
+        .unwrap_or_default();
+    if !slug.is_empty() && !is_path_component(slug) {
+        return Err(format!("unsafe slug in the post link: {slug:?}").into());
+    }
+    Ok(slug.to_string())
+}
+
+/// One plain folder name: no separators, no leading dot, no control characters.
+fn is_path_component(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with('.')
+        && !s.contains(['/', '\\'])
+        && !s.chars().any(char::is_control)
+}
+
+/// What a slug in source/slugs.json may look like (it is also part of URLs).
+fn is_slug(s: &str) -> bool {
+    is_path_component(s)
+        && s.len() <= 200
+        && s.chars()
+            .all(|c| c.is_alphanumeric() || is_thai(c) || matches!(c, '-' | '_' | '.'))
+}
+
+fn post_id_of(guid: &str) -> Option<String> {
+    guid.split("medium.com/p/")
+        .nth(1)
+        .map(|s| s.trim_end_matches('/').to_string())
+        .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_hexdigit()))
+}
+
+fn to_item(r: RawItem) -> Res<Item> {
+    let post_id = post_id_of(&r.guid)
+        .ok_or_else(|| format!("item without medium.com/p/<id> guid: {}", r.title))?;
+    let medium_url = r.link.split('?').next().unwrap_or("").to_string();
+    let url_slug = match url_slug(&medium_url, &post_id)? {
+        s if s.is_empty() => slugify(&r.title),
+        s => s,
+    };
     let published = DateTime::parse_from_rfc2822(&r.pub_date)?.with_timezone(&Utc);
     let updated = if r.updated.is_empty() {
         None
@@ -956,29 +1012,38 @@ fn toml_dt(d: &DateTime<Utc>) -> Res<toml::value::Datetime> {
     Ok(d.to_rfc3339_opts(SecondsFormat::Secs, true).parse()?)
 }
 
-// ---------------- pairing ----------------
+// ---------------- stories ----------------
 
-/// Bootstrap pairing (only used when source/pairs.json does not exist yet):
-/// nearest pubDate of the opposite language, at most 24h apart.
-fn auto_pair(items: &[&Item]) -> BTreeMap<String, Pair> {
-    let mut cands = Vec::new();
-    for e in items.iter().filter(|i| i.lang == Lang::En) {
-        for t in items.iter().filter(|i| i.lang == Lang::Th) {
-            let d = (e.published - t.published).num_seconds().abs();
-            if d <= 24 * 3600 {
-                cands.push((d, *e, *t));
-            }
-        }
-    }
-    cands.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.post_id.cmp(&b.1.post_id)));
-    let mut used = HashSet::new();
-    let mut pairs = BTreeMap::new();
-    for (_, e, t) in cands {
-        if used.contains(&e.post_id) || used.contains(&t.post_id) {
-            continue;
-        }
-        used.insert(e.post_id.clone());
-        used.insert(t.post_id.clone());
+/// source/pairs.json is authoritative once it exists. New stories are added to it only when they
+/// are clearly the same story (see pairing.rs); other possible twins are only listed.
+fn resolve_pairs(
+    old: Option<&BTreeMap<String, Pair>>,
+    items: &[Item],
+    known: &HashSet<String>,
+) -> BTreeMap<String, Pair> {
+    let Some(old) = old else {
+        let pairs = auto_pair(items);
+        println!("pairs.json: created with {} auto pairs", pairs.len());
+        return pairs;
+    };
+    let mut pairs = old.clone();
+    println!(
+        "pairs.json: existing file is authoritative ({} pairs)",
+        pairs.len()
+    );
+    let paired: HashSet<&str> = old
+        .values()
+        .flat_map(|p| [p.en.as_str(), p.th.as_str()])
+        .collect();
+    let fresh: Vec<&Item> = items
+        .iter()
+        .filter(|i| !paired.contains(i.post_id.as_str()) && !known.contains(&i.post_id))
+        .collect();
+    for (e, t, dt) in unambiguous_pairs(&fresh, items, pairing::AUTO_PAIR_MAX_SECS) {
+        println!(
+            "pairs.json: auto-added unambiguous pair en {} th {} (dt={dt}s)",
+            e.post_id, t.post_id
+        );
         pairs.insert(
             e.post_id.clone(),
             Pair {
@@ -990,154 +1055,66 @@ fn auto_pair(items: &[&Item]) -> BTreeMap<String, Pair> {
     pairs
 }
 
-/// source/pairs.json is authoritative once it exists: nothing is added automatically,
-/// possible new pairs are only listed (see print_pair_candidates).
-/// Max distance between twins for automatic pairing of new stories.
-const AUTO_PAIR_MAX_SECS: i64 = 2 * 3600;
-
-/// Medium image ids in a post ("1*AbC..."). Twins are published with the same pictures.
-fn image_ids(html: &str) -> HashSet<&str> {
-    html.split(['/', '"', '?'])
-        .filter(|p| {
-            p.split_once('*')
-                .is_some_and(|(n, id)| matches!(n, "0" | "1" | "2") && id.len() > 10)
-        })
-        .collect()
-}
-
-/// New TH/EN twins that can be paired without a human: both stories are new (no slug yet),
-/// unpaired, opposite language, at most `max_secs` apart, and each is the other's only candidate.
-/// With several candidates, only those that share a picture count.
-fn unambiguous_pairs<'a>(
-    items: &[&'a Item],
-    known: &HashSet<String>,
-    max_secs: i64,
-) -> Vec<(&'a Item, &'a Item, i64)> {
-    let fresh: Vec<&Item> = items
-        .iter()
-        .copied()
-        .filter(|i| !known.contains(&i.post_id))
-        .collect();
-    let gap = |a: &Item, b: &Item| (a.published - b.published).num_seconds().abs();
-    let only_twin = |a: &Item| -> Option<&'a Item> {
-        let mut near: Vec<&Item> = fresh
-            .iter()
-            .copied()
-            .filter(|b| b.lang != a.lang && gap(a, b) <= max_secs)
-            .collect();
-        if near.len() > 1 {
-            let mine = image_ids(&a.html);
-            near.retain(|b| !mine.is_disjoint(&image_ids(&b.html)));
-        }
-        (near.len() == 1).then(|| near[0])
+/// Every story of the feed, the export and the site. A half that is only on the site (it left the
+/// feed and is not in the export) still belongs to its story.
+fn build_stories<'a>(
+    items: &'a [Item],
+    on_disk: &HashMap<&str, &'a pages::DiskPage>,
+    pairs: &BTreeMap<String, Pair>,
+) -> Vec<Story<'a>> {
+    let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.post_id.as_str(), i)).collect();
+    let half = |id: &str, role: Option<Lang>| {
+        let (item, page) = (by_id.get(id).copied(), on_disk.get(id).copied());
+        let lang = role
+            .or(page.map(|p| p.lang))
+            .or(item.map(|i| i.lang))
+            .unwrap_or(Lang::En);
+        Half::new(lang, item, page)
     };
-    fresh
-        .iter()
-        .copied()
-        .filter(|i| i.lang == Lang::En)
-        .filter_map(|e| {
-            let t = only_twin(e)?;
-            (only_twin(t)?.post_id == e.post_id).then(|| (e, t, gap(e, t)))
-        })
-        .collect()
-}
-
-fn resolve_pairs(
-    root: &Path,
-    items: &[Item],
-    known: &HashSet<String>,
-    force: bool,
-    report: &mut Report,
-) -> Res<BTreeMap<String, Pair>> {
-    let file = root.join("source").join("pairs.json");
-    if file.exists() {
-        let mut pairs: BTreeMap<String, Pair> = serde_json::from_str(&fs::read_to_string(&file)?)?;
-        println!(
-            "pairs.json: existing file is authoritative ({} pairs)",
-            pairs.len()
-        );
-        let paired: HashSet<&str> = pairs
-            .values()
-            .flat_map(|p| [p.en.as_str(), p.th.as_str()])
-            .collect();
-        let unpaired: Vec<&Item> = items
-            .iter()
-            .filter(|i| !paired.contains(i.post_id.as_str()))
-            .collect();
-        let new_pairs = unambiguous_pairs(&unpaired, known, AUTO_PAIR_MAX_SECS);
-        if !new_pairs.is_empty() {
-            for (e, t, dt) in &new_pairs {
-                println!(
-                    "pairs.json: auto-added unambiguous pair en {} th {} (dt={dt}s)",
-                    e.post_id, t.post_id
-                );
-                pairs.insert(
-                    e.post_id.clone(),
-                    Pair {
-                        en: e.post_id.clone(),
-                        th: t.post_id.clone(),
-                    },
-                );
-            }
-            // append-only update of an importer-managed file: existing entries are kept as they are
-            fs::write(&file, serde_json::to_string_pretty(&pairs)? + "\n")?;
-            report.written.push("source/pairs.json".into());
+    let mut stories: Vec<Story> = Vec::new();
+    let mut in_pair: HashSet<&str> = HashSet::new();
+    for (sid, p) in pairs {
+        let en = half(&p.en, Some(Lang::En));
+        let th = half(&p.th, Some(Lang::Th));
+        if en.is_none() && th.is_none() {
+            continue;
         }
-        return Ok(pairs);
+        in_pair.extend([p.en.as_str(), p.th.as_str()]);
+        stories.push(Story {
+            sid: sid.clone(),
+            en,
+            th,
+        });
     }
-    let all: Vec<&Item> = items.iter().collect();
-    let pairs = auto_pair(&all);
-    let s = serde_json::to_string_pretty(&pairs)? + "\n";
-    write_tracked(root, &file, &s, force, report)?;
-    println!(
-        "pairs.json: created with {} auto pairs (nearest pubDate, <= 24h)",
-        pairs.len()
-    );
-    Ok(pairs)
+    let mut ids: Vec<&str> = by_id.keys().chain(on_disk.keys()).copied().collect();
+    ids.sort_unstable();
+    ids.dedup();
+    for id in ids.into_iter().filter(|i| !in_pair.contains(i)) {
+        let Some(h) = half(id, None) else { continue };
+        let (en, th) = match h.lang {
+            Lang::En => (Some(h), None),
+            Lang::Th => (None, Some(h)),
+        };
+        stories.push(Story {
+            sid: id.to_string(),
+            en,
+            th,
+        });
+    }
+    stories.sort_by(|a, b| {
+        a.main()
+            .published
+            .cmp(&b.main().published)
+            .then_with(|| a.sid.cmp(&b.sid))
+    });
+    stories
 }
 
-fn should_hold(
-    s: &(String, Option<&Item>, Option<&Item>),
-    known: &HashSet<String>,
-    now: DateTime<Utc>,
-    minutes: i64,
-) -> bool {
-    if minutes <= 0 || known.contains(&s.0) || (s.1.is_some() && s.2.is_some()) {
+fn should_hold(s: &Story, known: &HashSet<String>, now: DateTime<Utc>, minutes: i64) -> bool {
+    if minutes <= 0 || known.contains(&s.sid) || s.is_pair() {
         return false;
     }
-    let it = s.1.or(s.2).unwrap();
-    (now - it.published).num_minutes() < minutes
-}
-
-/// List possible EN/TH twins among stories that have no pair (opposite language, <= 7 days apart).
-fn print_pair_candidates(singles: &[&Item]) {
-    let mut c = Vec::new();
-    for e in singles.iter().filter(|i| i.lang == Lang::En) {
-        for t in singles.iter().filter(|i| i.lang == Lang::Th) {
-            let d = (e.published - t.published).num_seconds().abs();
-            if d <= 7 * 24 * 3600 {
-                c.push((d, *e, *t));
-            }
-        }
-    }
-    c.sort_by_key(|a| a.0);
-    if c.is_empty() {
-        println!("pair candidates among unpaired stories (opposite language, <= 7 days): none");
-        return;
-    }
-    println!(
-        "pair candidates among unpaired stories (NOT applied; add to source/pairs.json to pair):"
-    );
-    for (d, e, t) in c {
-        println!(
-            "  dt={:.1}h  en {} {}  |  th {} {}",
-            d as f64 / 3600.0,
-            e.post_id,
-            e.title,
-            t.post_id,
-            t.title
-        );
-    }
+    (now - s.main().published).num_minutes() < minutes
 }
 
 // ---------------- slugs ----------------
@@ -1168,66 +1145,85 @@ fn ascii_slug(title: &str) -> String {
 ///   1. story has an English version -> English Medium URL slug minus the post id
 ///   2. Thai only -> ascii_slug(title); if it has fewer than 3 words or 8 characters
 ///      (too vague to be unique, e.g. "ai-agent"), append "-<postId>"
-///   3. on collision with an existing slug, append "-<postId>"
+///   3. on collision with an existing slug or a redirect, append "-<postId>"
+///
+/// Stories whose slug cannot be used are reported and left out of the map.
 fn resolve_slugs(
     root: &Path,
-    stories: &[(String, Option<&Item>, Option<&Item>)],
-    force: bool,
+    old: Option<&BTreeMap<String, String>>,
+    stories: &[Story],
     report: &mut Report,
-) -> Res<BTreeMap<String, String>> {
-    let file = root.join("source").join("slugs.json");
-    let mut map: BTreeMap<String, String> = if file.exists() {
-        serde_json::from_str(&fs::read_to_string(&file)?)?
-    } else {
-        BTreeMap::new()
-    };
+) -> BTreeMap<String, String> {
+    let mut map = old.cloned().unwrap_or_default();
     let mut used: HashSet<String> = map.values().cloned().collect();
-    let mut added = 0;
-    for (sid, en, th) in stories {
-        if map.contains_key(sid) {
+    used.extend(pages::dir_names(&root.join("content/posts")));
+    used.extend(pages::redirect_slugs(root));
+    for s in stories {
+        if map.contains_key(&s.sid) {
             continue;
         }
         // a Thai-only story that later got a Medium EN twin keeps its URL (and its folder,
         // where a hand translation may be replaced by the Medium EN version)
-        if let Some(old) = th.and_then(|t| map.get(&t.post_id).cloned()) {
+        if let Some((th, old)) =
+            s.th.as_ref()
+                .and_then(|t| Some((t, map.get(&t.id).cloned()?)))
+        {
             println!(
-                "slugs.json: story {sid} keeps the slug of its Thai story {}: {old}",
-                th.unwrap().post_id
+                "slugs.json: story {} keeps the slug of its Thai story {}: {old}",
+                s.sid, th.id
             );
-            map.insert(sid.clone(), old);
-            added += 1;
+            map.insert(s.sid.clone(), old);
             continue;
         }
-        let mut slug = match (en, th) {
-            (Some(e), _) if e.url_slug.is_ascii() && !e.url_slug.is_empty() => e.url_slug.clone(),
-            (Some(e), _) => ascii_slug(&e.title),
-            (None, Some(t)) => ascii_slug(&t.title),
-            _ => unreachable!(),
+        // the entry was lost but the story is still where it was
+        if let Some(p) = s
+            .halves()
+            .filter_map(|h| h.page)
+            .find(|p| p.fm.extra.story_id == s.sid)
+        {
+            map.insert(s.sid.clone(), p.slug.clone());
+            continue;
+        }
+        let half = s.main();
+        let mut slug = match half.lang {
+            Lang::En if half.url_slug.is_ascii() && is_slug(&half.url_slug) => {
+                half.url_slug.clone()
+            }
+            _ => ascii_slug(&half.title),
         };
         if slug.split('-').filter(|w| !w.is_empty()).count() < 3 || slug.len() < 8 {
             slug = if slug.is_empty() {
-                sid.clone()
+                s.sid.clone()
             } else {
-                format!("{slug}-{sid}")
+                format!("{slug}-{}", s.sid)
             };
         }
         if used.contains(&slug) {
-            slug = format!("{slug}-{sid}");
+            slug = format!("{slug}-{}", s.sid);
         }
         used.insert(slug.clone());
-        map.insert(sid.clone(), slug);
-        added += 1;
+        map.insert(s.sid.clone(), slug);
     }
-    if !file.exists() {
-        let s = serde_json::to_string_pretty(&map)? + "\n";
-        write_tracked(root, &file, &s, force, report)?;
-    } else if added > 0 {
-        // append-only update of an importer-managed file: existing slugs never change
-        fs::write(&file, serde_json::to_string_pretty(&map)? + "\n")?;
-        report.written.push("source/slugs.json".into());
+    // the slug is a folder name and part of the URL, also when it was typed by hand
+    let mut taken: HashMap<String, String> = HashMap::new();
+    let posts = root.join("content/posts");
+    for s in stories {
+        let slug = map[&s.sid].clone();
+        let outside = || {
+            let dir = posts.join(&slug).canonicalize().ok();
+            dir.is_some_and(|d| posts.canonicalize().is_ok_and(|p| d.parent() != Some(&p)))
+        };
+        let why = if !is_slug(&slug) || outside() {
+            format!("slug {slug:?} cannot be a folder in content/posts")
+        } else if let Some(other) = taken.insert(slug.clone(), s.sid.clone()) {
+            format!("slug {slug:?} is also used by story {other}")
+        } else {
+            continue;
+        };
+        report.problems.push(Problem::new(&s.sid, "slug", why));
+        map.remove(&s.sid);
     }
-    println!("slugs.json: {} slugs ({added} new)", map.len());
-    Ok(map)
+    map
 }
 
 // ---------------- export source ----------------
@@ -1237,7 +1233,7 @@ struct ExportStats {
     files: usize,
     drafts: usize,
     skipped: usize,
-    failed: Vec<String>,
+    failed: usize,
 }
 
 enum ExportOutcome {
@@ -1339,14 +1335,7 @@ fn parse_export_file(path: &Path, args: &Args, prefix: &str) -> Res<ExportOutcom
     let post_id = hex_suffix(&medium_url)
         .or_else(|| hex_suffix(&stem))
         .ok_or("no post id")?;
-    let last = medium_url.rsplit('/').next().unwrap_or("");
-    let last = percent_encoding::percent_decode_str(last)
-        .decode_utf8()?
-        .into_owned();
-    let url_slug = last
-        .strip_suffix(&format!("-{post_id}"))
-        .map(str::to_string)
-        .unwrap_or_default();
+    let url_slug = url_slug(&medium_url, &post_id)?;
 
     let mut tags = Vec::new();
     let mut tag_nodes = Vec::new();
@@ -1557,6 +1546,16 @@ fn mk_attr(key: &str, value: &str) -> Attribute {
 fn set_attrs(h: &Handle, list: Vec<Attribute>) {
     if let NodeData::Element { attrs, .. } = &h.data {
         *attrs.borrow_mut() = list;
+    }
+}
+
+fn set_attr(h: &Handle, key: &str, value: &str) {
+    if let NodeData::Element { attrs, .. } = &h.data {
+        let mut attrs = attrs.borrow_mut();
+        match attrs.iter_mut().find(|a| &*a.name.local == key) {
+            Some(a) => a.value = value.into(),
+            None => attrs.push(mk_attr(key, value)),
+        }
     }
 }
 
@@ -1855,6 +1854,17 @@ fn count_words(seg: &icu_segmenter::WordSegmenterBorrowed<'static>, text: &str) 
     n
 }
 
+fn wpm(lang: Lang) -> f64 {
+    match lang {
+        Lang::Th => WPM_TH,
+        Lang::En => WPM_EN,
+    }
+}
+
+fn minutes(words: u32, lang: Lang) -> u32 {
+    ((words as f64 / wpm(lang)).round() as u32).max(1)
+}
+
 // ---------------- images ----------------
 
 fn http_get(url: &str) -> Res<(Vec<u8>, String)> {
@@ -1919,28 +1929,56 @@ fn ext_for(r: &ImgRef, ct: &str) -> String {
     .to_string()
 }
 
-fn ensure_image(
+enum Origin {
+    Kept,
+    Downloaded,
+}
+
+struct Image {
+    file: String,
+    width: u32,
+    height: u32,
+    origin: Origin,
+    /// set when the file still has to be written to the story's folder
+    bytes: Option<Vec<u8>>,
+}
+
+/// An image of a story: from its folder (`dirs[0]`), another folder of the same story, the
+/// download cache, or Medium.
+fn find_image(
     agent: &ureq::Agent,
-    dir: &Path,
+    dirs: &[PathBuf],
+    cache: Option<&Path>,
     r: &ImgRef,
     is_cover: bool,
     force: bool,
-    report: &mut Report,
-) -> Res<(String, u32, u32)> {
-    fs::create_dir_all(dir)?;
+) -> Res<Image> {
     let stem = file_stem(&r.id);
+    if !is_path_component(&stem) {
+        return Err(format!("unsafe image name {stem:?}").into());
+    }
     if !force {
-        let mut existing: Vec<String> = fs::read_dir(dir)?
-            .filter_map(|e| e.ok())
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|f| f.rsplit_once('.').map(|(s, _)| s) == Some(stem.as_str()))
-            .collect();
-        existing.sort();
-        if let Some(f) = existing.into_iter().next() {
-            let bytes = fs::read(dir.join(&f))?;
-            let sz = imagesize::blob_size(&bytes).map_err(|e| format!("{f}: {e}"))?;
-            report.reused += 1;
-            return Ok((f, sz.width as u32, sz.height as u32));
+        for (i, dir) in dirs.iter().map(PathBuf::as_path).chain(cache).enumerate() {
+            let mut existing: Vec<String> = fs::read_dir(dir)
+                .into_iter()
+                .flatten()
+                .filter_map(|e| e.ok())
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .filter(|f| f.rsplit_once('.').map(|(s, _)| s) == Some(stem.as_str()))
+                .collect();
+            existing.sort();
+            let Some(file) = existing.into_iter().next() else {
+                continue;
+            };
+            let bytes = fs::read(dir.join(&file))?;
+            let sz = imagesize::blob_size(&bytes).map_err(|e| format!("{file}: {e}"))?;
+            return Ok(Image {
+                file,
+                width: sz.width as u32,
+                height: sz.height as u32,
+                origin: Origin::Kept,
+                bytes: (i > 0).then_some(bytes),
+            });
         }
     }
     let mut urls = Vec::new();
@@ -1958,9 +1996,16 @@ fn ensure_image(
             Ok((bytes, ct)) => {
                 let sz = imagesize::blob_size(&bytes).map_err(|e| format!("{u}: {e}"))?;
                 let file = format!("{stem}.{}", ext_for(r, &ct));
-                fs::write(dir.join(&file), &bytes)?;
-                report.downloaded += 1;
-                return Ok((file, sz.width as u32, sz.height as u32));
+                if let Some(dir) = cache {
+                    write_file(&dir.join(&file), &bytes)?;
+                }
+                return Ok(Image {
+                    file,
+                    width: sz.width as u32,
+                    height: sz.height as u32,
+                    origin: Origin::Downloaded,
+                    bytes: Some(bytes),
+                });
             }
             Err(e) => errors.push(e.to_string()),
         }
@@ -1974,161 +2019,9 @@ fn render_page(fm: &FrontMatter, body: &str) -> Res<String> {
     Ok(format!("+++\n{}+++\n\n{}\n", toml::to_string(fm)?, body))
 }
 
-/// For a post known only from the export: takes over what the feed told us earlier (update time,
-/// tag order). True when the page on disk was written from the feed and is still right about its
-/// twin, so it must stay as it is.
-fn keep_feed_version(fm: &mut FrontMatter, body: &str, disk: &str) -> bool {
-    let old = disk
-        .strip_prefix("+++\n")
-        .and_then(|r| r.split_once("\n+++\n"))
-        .and_then(|(f, _)| toml::from_str::<FrontMatter>(f).ok());
-    let Some(old) = old.filter(|o| o.updated.is_some() && o.extra.post_id == fm.extra.post_id)
-    else {
-        return false;
-    };
-    fm.updated = old.updated;
-    fm.taxonomies.tags = old.taxonomies.tags.clone();
-    let same = render_page(fm, body).is_ok_and(|p| p == disk);
-    let same_twin = old.extra.twin_slug == fm.extra.twin_slug
-        && old.extra.twin_post_id == fm.extra.twin_post_id;
-    if !same && same_twin {
-        println!(
-            "  kept  {} (the feed had a newer version than the export)",
-            fm.slug
-        );
-    }
-    same || same_twin
-}
-
-/// True when the feed has a newer edit of this post than the page on disk. A page that differs
-/// without a newer edit time was changed by hand or by a new importer: that still needs a human.
-fn edited_on_medium(fm: &FrontMatter, disk: &str) -> bool {
-    let time = |f: &FrontMatter| {
-        f.updated
-            .as_ref()
-            .unwrap_or(&f.date)
-            .to_string()
-            .parse::<DateTime<Utc>>()
-            .ok()
-    };
-    let old = disk
-        .strip_prefix("+++\n")
-        .and_then(|r| r.split_once("\n+++\n"))
-        .and_then(|(f, _)| toml::from_str::<FrontMatter>(f).ok())
-        .filter(|o| o.extra.post_id == fm.extra.post_id);
-    match (time(fm), old.as_ref().and_then(time)) {
-        (Some(new), Some(old)) => new > old,
-        _ => false,
-    }
-}
-
-fn write_tracked(
-    root: &Path,
-    file: &Path,
-    content: &str,
-    force: bool,
-    report: &mut Report,
-) -> Res<()> {
-    let rel = file
-        .strip_prefix(root)
-        .unwrap_or(file)
-        .display()
-        .to_string();
-    if file.exists() {
-        let cur = fs::read_to_string(file)?;
-        if cur == content {
-            report.unchanged.push(rel);
-            return Ok(());
-        }
-        if !force {
-            report.skipped.push(rel);
-            return Ok(());
-        }
-    }
-    if let Some(p) = file.parent() {
-        fs::create_dir_all(p)?;
-    }
-    fs::write(file, content)?;
-    report.written.push(rel);
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn page_from_the_feed_survives_leaving_the_feed() {
-        const FM: &str = r#"title = "t"
-date = 2026-02-01T10:00:00Z
-slug = "s"
-
-[taxonomies]
-tags = ["a", "b"]
-
-[extra]
-medium_url = "https://medium.com/@x/t"
-post_id = "p1"
-story_id = "p1"
-twin_slug = ""
-twin_post_id = ""
-reading_minutes = 1
-word_count = 1
-headings = []
-images = []
-"#;
-        let export = || toml::from_str::<FrontMatter>(FM).unwrap();
-        let mut feed = export();
-        feed.updated = Some("2026-02-01T10:05:00Z".parse().unwrap());
-        feed.taxonomies.tags = vec!["b".into(), "a".into()];
-        let disk = render_page(&feed, "<p>x</p>").unwrap();
-        // Same text, or text edited on Medium after the export: the page stays.
-        assert!(keep_feed_version(&mut export(), "<p>x</p>", &disk));
-        assert!(keep_feed_version(&mut export(), "<p>old</p>", &disk));
-        // A twin appeared: rewrite, but with the feed's metadata.
-        let mut fm = export();
-        fm.extra.twin_slug = "s".into();
-        assert!(!keep_feed_version(&mut fm, "<p>x</p>", &disk));
-        assert_eq!(fm.taxonomies.tags, ["b", "a"]);
-        assert!(fm.updated.is_some());
-        // A page that never came from the feed is not protected.
-        let plain = render_page(&export(), "<p>x</p>").unwrap();
-        assert!(!keep_feed_version(&mut export(), "<p>edited</p>", &plain));
-    }
-
-    #[test]
-    fn only_a_newer_medium_edit_replaces_a_page() {
-        const FM: &str = r#"title = "t"
-date = 2026-02-01T10:00:00Z
-updated = 2026-02-01T10:05:00Z
-slug = "s"
-
-[taxonomies]
-tags = []
-
-[extra]
-medium_url = "https://medium.com/@x/t"
-post_id = "p1"
-story_id = "p1"
-twin_slug = ""
-twin_post_id = ""
-reading_minutes = 1
-word_count = 1
-headings = []
-images = []
-"#;
-        let old = toml::from_str::<FrontMatter>(FM).unwrap();
-        let disk = render_page(&old, "<p>x</p>").unwrap();
-        let mut fm = toml::from_str::<FrontMatter>(FM).unwrap();
-        assert!(!edited_on_medium(&fm, &disk));
-        fm.updated = Some("2026-02-01T09:00:00Z".parse().unwrap());
-        assert!(!edited_on_medium(&fm, &disk));
-        fm.updated = Some("2026-02-03T00:00:00Z".parse().unwrap());
-        assert!(edited_on_medium(&fm, &disk));
-        fm.extra.post_id = "other".into();
-        assert!(!edited_on_medium(&fm, &disk));
-        assert!(!edited_on_medium(&fm, "not a page"));
-    }
 
     fn item(id: &str, lang: Lang, published: &str) -> Item {
         Item {
@@ -2207,73 +2100,195 @@ images = []
         );
     }
 
+    fn single(i: &Item) -> Story<'_> {
+        let h = Half::new(i.lang, Some(i), None);
+        let (en, th) = match i.lang {
+            Lang::En => (h, None),
+            Lang::Th => (None, h),
+        };
+        Story {
+            sid: i.post_id.clone(),
+            en,
+            th,
+        }
+    }
+
     #[test]
     fn unambiguous_pair_rules() {
-        let none = HashSet::new();
-        let e = item("e1", Lang::En, "2026-12-20T18:37:34Z");
-        let t = item("t1", Lang::Th, "2026-12-20T18:37:14Z");
-        let pairs = unambiguous_pairs(&[&e, &t], &none, AUTO_PAIR_MAX_SECS);
-        assert_eq!(pairs.len(), 1);
-        assert_eq!(
-            (
-                pairs[0].0.post_id.as_str(),
-                pairs[0].1.post_id.as_str(),
-                pairs[0].2
-            ),
-            ("e1", "t1", 20)
-        );
-
-        // two Thai candidates: ambiguous
-        let t2 = item("t2", Lang::Th, "2026-12-20T19:00:00Z");
-        assert!(unambiguous_pairs(&[&e, &t, &t2], &none, AUTO_PAIR_MAX_SECS).is_empty());
-
-        // two Thai candidates, one with the same picture: the picture decides
-        let with_img = |mut i: Item, id: &str| {
-            i.html = format!(r#"<img src="https://cdn-images-1.medium.com/max/1024/1*{id}.png">"#);
+        const MAX: i64 = pairing::AUTO_PAIR_MAX_SECS;
+        let about = |mut i: Item, links: &[&str]| {
+            i.html = links
+                .iter()
+                .map(|l| format!(r#"<a href="https://{l}.example/a">x</a>"#))
+                .collect();
             i
         };
-        let e_img = with_img(e.clone(), "DjKvTqppUHzeE_E6jz1VGQ");
-        let t_img = with_img(t.clone(), "DjKvTqppUHzeE_E6jz1VGQ");
-        let t2_img = with_img(t2.clone(), "JzsmxVgBbgyYrQJFfMPRJA");
-        let pairs = unambiguous_pairs(&[&e_img, &t2_img, &t_img], &none, AUTO_PAIR_MAX_SECS);
-        assert_eq!(pairs.len(), 1);
-        assert_eq!(pairs[0].1.post_id, "t1");
+        let rust = ["one", "two", "three", "four"];
+        let e = about(item("e1", Lang::En, "2026-12-20T18:37:34Z"), &rust);
+        let t = about(item("t1", Lang::Th, "2026-12-20T18:37:14Z"), &rust);
+        let run = |v: &[&Item]| -> Vec<(String, String, i64)> {
+            let all: Vec<Item> = v.iter().map(|i| (*i).clone()).collect();
+            unambiguous_pairs(v, &all, MAX)
+                .iter()
+                .map(|(e, t, d)| (e.post_id.clone(), t.post_id.clone(), *d))
+                .collect()
+        };
+        assert_eq!(run(&[&e, &t]), [("e1".into(), "t1".into(), 20)]);
+
+        // published together but about something else: never paired by time alone
+        let t2 = about(
+            item("t2", Lang::Th, "2026-12-20T18:40:00Z"),
+            &["five", "six", "seven", "eight"],
+        );
+        assert!(run(&[&e, &t2]).is_empty());
+        assert_eq!(run(&[&e, &t2, &t]).len(), 1);
+
+        // two posts about the same thing: ambiguous
+        let t3 = about(item("t3", Lang::Th, "2026-12-20T19:00:00Z"), &rust);
+        assert!(run(&[&e, &t, &t3]).is_empty());
+
+        // a shared picture is enough, unless it is on every post (a banner)
+        let with_img = |mut i: Item| {
+            i.html = r#"<img src="https://cdn-images-1.medium.com/max/1024/1*DjKvTqppUHzeE_E6jz1VGQ.png">"#.into();
+            i
+        };
+        let (e_img, t_img, t2_img) = (
+            with_img(e.clone()),
+            with_img(t.clone()),
+            with_img(t2.clone()),
+        );
+        assert_eq!(run(&[&e_img, &t_img]).len(), 1);
+        assert!(run(&[&e_img, &t_img, &t2_img]).is_empty());
 
         // more than 2h apart
-        let far = item("t3", Lang::Th, "2026-12-20T21:00:00Z");
-        assert!(unambiguous_pairs(&[&e, &far], &none, AUTO_PAIR_MAX_SECS).is_empty());
+        let far = about(item("t4", Lang::Th, "2026-12-20T21:00:00Z"), &rust);
+        assert!(run(&[&e, &far]).is_empty());
 
-        // an already published story is never re-paired automatically
-        let known: HashSet<String> = ["t1".to_string()].into_iter().collect();
-        assert!(unambiguous_pairs(&[&e, &t], &known, AUTO_PAIR_MAX_SECS).is_empty());
+        // without a pairs file the limit is 24h, with the same evidence
+        assert_eq!(auto_pair(&[e.clone(), far.clone(), t2.clone()]).len(), 1);
+        let next_week = about(item("t5", Lang::Th, "2026-12-27T21:00:00Z"), &rust);
+        assert!(auto_pair(&[e.clone(), next_week]).is_empty());
+    }
+
+    /// The twins published until December 2026, and every other combination of these stories.
+    #[test]
+    fn real_twins_are_told_from_other_stories() {
+        const TWINS: [(&str, &str); 12] = [
+            ("08b58a0c94c7", "b27c9d74f333"),
+            ("09f661549048", "6b193854cc61"),
+            ("1ed2782dbfc5", "67500e629ca8"),
+            ("41a23370c1d8", "520b0f9793b1"),
+            ("42a829c7ffe9", "7d4be364be93"),
+            ("46df209b45d7", "f50ab06ab00c"),
+            ("56fee0bd7aa3", "d666ff014d69"),
+            ("64402f763380", "1acbc59a2046"),
+            ("9cde63adfa37", "4ca06c822043"),
+            ("b729188bf3a9", "6b5f0ce9975e"),
+            ("cc98b9f6810b", "80adb726e2a4"),
+            ("e6e7cd561240", "eafa5cfd63e9"),
+        ];
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let (pages, broken) = load_pages(&root).unwrap();
+        assert!(broken.is_empty(), "{broken:?}");
+        let posts: Vec<(&str, Lang, pairing::Evidence)> = pages
+            .iter()
+            .filter(|p| !p.translated)
+            .map(|p| {
+                let pictures: String =
+                    p.fm.extra
+                        .images
+                        .iter()
+                        .map(|i| format!(r#"<img src="{}">"#, i.original_url))
+                        .collect();
+                let html = format!("{}{pictures}", p.body);
+                let id = p.fm.extra.post_id.as_str();
+                (id, p.lang, pairing::Evidence::new(&p.fm.title, &html))
+            })
+            .collect();
+        let (mut twins, mut others) = (0, 0);
+        for (e, _, a) in posts.iter().filter(|p| p.1 == Lang::En) {
+            for (t, _, b) in posts.iter().filter(|p| p.1 == Lang::Th) {
+                if TWINS.contains(&(*e, *t)) {
+                    assert!(pairing::same_story(a, b), "twins refused: {e} {t}");
+                    twins += 1;
+                } else if TWINS.iter().any(|x| x.0 == *e) {
+                    assert!(!pairing::same_story(a, b), "wrong pair accepted: {e} {t}");
+                    others += 1;
+                }
+            }
+        }
+        assert_eq!(twins, TWINS.len());
+        assert!(others > 500, "{others}");
     }
 
     #[test]
     fn thai_story_keeps_its_slug_when_an_en_twin_arrives() {
         let root = std::env::temp_dir().join(format!("kuzop-slugs-{}", std::process::id()));
-        fs::create_dir_all(root.join("source")).unwrap();
-        fs::write(
-            root.join("source/slugs.json"),
-            r#"{ "th1": "thai-story-slug" }"#,
-        )
-        .unwrap();
         let th = item("th1", Lang::Th, "2026-12-01T00:00:00Z");
         let en = item("en1", Lang::En, "2026-12-03T00:00:00Z");
-        let stories = vec![("en1".to_string(), Some(&en), Some(&th))];
-        let mut report = Report::default();
-        let map = resolve_slugs(&root, &stories, false, &mut report).unwrap();
+        let old = [("th1".to_string(), "thai-story-slug".to_string())].into();
+        let stories = [Story {
+            sid: "en1".into(),
+            en: Half::new(Lang::En, Some(&en), None),
+            th: Half::new(Lang::Th, Some(&th), None),
+        }];
+        let map = resolve_slugs(&root, Some(&old), &stories, &mut Report::default());
         assert_eq!(map["en1"], "thai-story-slug");
         assert_eq!(map["th1"], "thai-story-slug");
-        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
-    fn bootstrap_auto_pair_limits_to_24h() {
-        let e = item("e1", Lang::En, "2026-12-20T00:00:00Z");
-        let t = item("t1", Lang::Th, "2026-12-22T00:00:00Z");
-        assert!(auto_pair(&[&e, &t]).is_empty());
-        let t_near = item("t2", Lang::Th, "2026-12-20T01:00:00Z");
-        assert_eq!(auto_pair(&[&e, &t, &t_near]).len(), 1);
+    fn a_slug_is_one_plain_folder_name() {
+        let link = |last: &str| format!("https://medium.com/@x/{last}");
+        let id = "abc123def456";
+        assert_eq!(
+            url_slug(&link("a-good-story-abc123def456"), id).unwrap(),
+            "a-good-story"
+        );
+        assert_eq!(url_slug(&link("abc123def456"), id).unwrap(), "");
+        for bad in [
+            "..%2F..%2Fescape",
+            "a%2Fb",
+            "a%5Cb",
+            "..",
+            ".hidden",
+            "a%00b",
+            "a%0Ab",
+        ] {
+            assert!(
+                url_slug(&link(&format!("{bad}-abc123def456")), id).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(is_slug("claude-opus-4-8") && is_slug("เรื่องที่-1"));
+        assert!(!is_slug("a/b") && !is_slug("..") && !is_slug("") && !is_slug("a b"));
+
+        // typed by hand in slugs.json
+        let en = item("en1", Lang::En, "2026-12-03T00:00:00Z");
+        let old = [("en1".to_string(), "../../escape".to_string())].into();
+        let mut report = Report::default();
+        let map = resolve_slugs(
+            Path::new("/nonexistent"),
+            Some(&old),
+            &[single(&en)],
+            &mut report,
+        );
+        assert!(!map.contains_key("en1"));
+        assert_eq!(report.problems[0].kind, "slug");
+    }
+
+    #[test]
+    fn a_feed_must_be_complete_rss() {
+        let rss = |items: &str| format!("<rss version=\"2.0\"><channel>{items}</channel></rss>");
+        let one = "<item><title>a</title></item>";
+        assert_eq!(parse_feed(&rss(one)).unwrap().len(), 1);
+        assert!(parse_feed("").is_err());
+        assert!(parse_feed(&rss("")).is_err());
+        assert!(parse_feed("<!DOCTYPE html><html><body>Just a moment</body></html>").is_err());
+        let whole = rss(&format!("{one}{one}"));
+        for cut in [whole.len() - 5, whole.len() - 12, whole.len() - 30] {
+            assert!(parse_feed(&whole[..cut]).is_err(), "{}", &whole[..cut]);
+        }
     }
 
     #[test]
@@ -2284,38 +2299,18 @@ images = []
         let young = item("y", Lang::Th, "2026-12-21T11:30:00Z");
         let old = item("o", Lang::Th, "2026-12-21T09:00:00Z");
         let none = HashSet::new();
-        assert!(should_hold(
-            &("y".into(), None, Some(&young)),
-            &none,
-            now,
-            120
-        ));
-        assert!(!should_hold(
-            &("o".into(), None, Some(&old)),
-            &none,
-            now,
-            120
-        ));
-        assert!(!should_hold(
-            &("y".into(), None, Some(&young)),
-            &none,
-            now,
-            0
-        ));
+        assert!(should_hold(&single(&young), &none, now, 120));
+        assert!(!should_hold(&single(&old), &none, now, 120));
+        assert!(!should_hold(&single(&young), &none, now, 0));
         let known: HashSet<String> = ["y".to_string()].into_iter().collect();
-        assert!(!should_hold(
-            &("y".into(), None, Some(&young)),
-            &known,
-            now,
-            120
-        ));
+        assert!(!should_hold(&single(&young), &known, now, 120));
         let en = item("e", Lang::En, "2026-12-21T11:31:00Z");
-        assert!(!should_hold(
-            &("e".into(), Some(&en), Some(&young)),
-            &none,
-            now,
-            120
-        ));
+        let pair = Story {
+            sid: "e".into(),
+            en: Half::new(Lang::En, Some(&en), None),
+            th: Half::new(Lang::Th, Some(&young), None),
+        };
+        assert!(!should_hold(&pair, &none, now, 120));
     }
 
     #[test]
