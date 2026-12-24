@@ -1,0 +1,733 @@
+# Alt texts for pictures that have none on Medium, by picture id (extra.images id in the page).
+# The importer puts them on the Thai page and on the English page, hand translations too. An alt
+# text that came from Medium is never replaced.
+#
+# ["1*DjKvTqppUHzeE_E6jz1VGQ"]
+# th = "what the picture shows, in Thai"
+# en = "what the picture shows, in English"
+
+# 2026-ai-6a5a3abc55dd
+["0*Y8IDWIeI2AipkwkR"]
+th = "มีม: หญิงสาวชื่อ My project กอดชายชื่อ Copilot แล้วมีคำถามว่า Are you sure? ส่วนชายที่นั่งเก้าอี้มองอยู่ตอบว่า Yes"
+en = "Meme: a woman labelled My project embraces a figure labelled Copilot; asked Are you sure?, a man on a chair says Yes"
+
+# agentic-era-best-of-next
+["0*bPsXm9OaKOHRXZL9"]
+th = "ลวดลายนามธรรมสีสดบนพื้นขาว รูปทรงโค้งมนสีน้ำเงิน ส้ม ชมพู และแดงซ้อนกัน มีบล็อกเหลี่ยมสีเขียวที่มุมขวาบน"
+en = "Abstract artwork on white: overlapping rounded shapes in blue, orange, pink and red, with green blocks in the top right corner"
+
+# ai-agent-1-000-minecraft
+["0*8jgl3pV10lipCsXP"]
+th = "หมู่บ้านริมน้ำในเกม Minecraft มีตัวละครหลายตัวเดินอยู่ตามเนินหญ้า พร้อมป้ายคำว่า AI กำกับไว้ทั่วภาพ"
+en = "A lakeside village in Minecraft with many characters on the grassy slopes and AI labels scattered over the scene"
+
+# ai-agent-171327453b6b
+["0*ueM9pyZrMLjabOtf"]
+th = "ภาพประกอบเลข 5 ที่เรียงขึ้นจากใบไม้และดอกไม้สีส้ม ขาว เหลือง และม่วงอ่อน บนพื้นสีครีม"
+en = "Illustration of the number 5 formed from botanical leaves and orange, white, yellow and pale purple flowers on a cream background"
+
+["0*spiJHw_-E4l8eFLA"]
+th = "ตารางคะแนน Sonnet 5 เทียบ Sonnet 4.6 และ Opus 4.8: SWE-bench Pro 63.2%, 58.1%, 69.2%; Terminal-Bench 2.1 80.4%, 67.0%, 82.7%; OSWorld-Verified 81.2%, 78.5%, 83.4%; GDPval-AA v2 1618, 1395, 1615"
+en = "Scores for Sonnet 5, Sonnet 4.6 and Opus 4.8: SWE-bench Pro 63.2%, 58.1%, 69.2%; Terminal-Bench 2.1 80.4%, 67.0%, 82.7%; OSWorld-Verified 81.2%, 78.5%, 83.4%; GDPval-AA v2 1618, 1395, 1615"
+
+# ai-f86037e55545
+["1*w44FxfqhDdJj871u4tXCcg"]
+th = "ภาพประกอบหุ่นยนต์ยิ้มสวมหมวกนิรภัยสีน้ำเงินม่วง มีสัญลักษณ์โค้ดบนอก ล้อมด้วยหน้าจอเทอร์มินัลและแผนภูมิ"
+en = "Illustration of a smiling robot in a hard hat with a code symbol on its chest, beside a terminal screen and charts"
+
+# ai-found-weaknesses-in-the-cryptography-that-protects-the-internet
+["1*4o-FFmSPy-JnJaf-mymQUA"]
+th = "ภาพวาดเส้นโค้งสีส้มที่เริ่มมีรอยร้าว อยู่เหนือตารางแลตทิซสีเขียวที่ยังสมบูรณ์ บนพื้นน้ำเงินเข้ม"
+en = "Abstract drawing of an orange arc with small cracks beneath it, above a teal lattice dotted with points"
+
+["1*xSLcplp_4gbmoIMFKbFm4A"]
+th = "ไทม์ไลน์ AI กับการเข้ารหัส 7 จุด ตั้งแต่ advisory ของ CVE-2026-97631 วันที่ 22 ต.ค. 2026 ถึงแถลงการณ์ร่วม Anthropic และ OpenAI วันที่ 5 ธ.ค. โดยมีเปเปอร์ lattice 4 ฉบับวันที่ 30 พ.ย. อยู่ช่วงกลาง"
+en = "Timeline from October to December 2026: Oct 22 CVE-2026-97631 advisory, Nov 12 OpenAI memo, Nov 30 Anthropic's 4 lattice papers, Dec 1 to 3 responses from Cloudflare, Trail of Bits, NSA and NIST, Dec 5 joint statement"
+
+["1*7rVHuvPP4T7icv6xjdBmKA"]
+th = "แผนภาพแยกสองเรื่องออกจากกัน: เปเปอร์ lattice ของ Anthropic (30 พ.ย. 2026) เป็นการโจมตีเชิงทฤษฎี ส่วนจุดอ่อนที่ยังไม่เปิดเผย (5 ธ.ค. 2026) รายงานต่อรัฐบาลสหรัฐฯ แล้ว"
+en = "Two unrelated stories side by side: the Nov 30 lattice papers are public and leave ML-KEM and ML-DSA unbroken; the Dec 5 weaknesses have no published methods or named algorithms"
+
+["1*VFFUjvpObf52HE6XHHnLyQ"]
+th = "ภาพวาดเส้นแสงสีส้มที่อ่อนแรงลงทุกครั้งที่ผ่านตารางแลตทิซสีเขียวเพิ่มอีกหนึ่งชั้น รวมห้าชั้น"
+en = "Drawing of an orange beam passing through five teal lattice squares and fading until it is almost gone in the last one"
+
+["1*IiKrAVPfyX7mp9MoF24VVQ"]
+th = "ตาราง 5 กรณีที่ AI หาช่องโหว่: CVE-2026-97631 (CVSS 9.5), AWS Project C2 (อ้าง 800+ บั๊ก), DARPA AIxCC (54 จาก 63), OpenAI Aardvark (recall 92%) และ Anthropic กับ Mozilla (22 ช่องโหว่ใน 2 สัปดาห์)"
+en = "Table of AI bug hunting: CVE-2026-97631 with CVSS 9.5, AWS Project C2 claiming 800+ bugs in 22 projects, DARPA AIxCC finding 54 of 63, OpenAI Aardvark with 92% recall and 10 CVEs, Anthropic x Mozilla with 22 Firefox flaws"
+
+["1*xX5UKxK_seyurmGuSFB3gA"]
+th = "แผนภาพสิ่งที่ hybrid คุ้มครองและไม่คุ้มครอง: การแลกกุญแจใน TLS และ SSH ได้รับการป้องกัน แต่ลายเซ็นใน certificate, JWT, SSH key และ code signing ยังต้องวางแผนย้ายไป ML-DSA"
+en = "Comparison: hybrid key exchange keeps session keys safe if either X25519 or ML-KEM holds, while TLS certificates, JWTs, SSH keys and code signing still rely on ECDSA or EdDSA"
+
+["1*E5ZZn3RObtqZRALauLnG_A"]
+th = "ตารางเวอร์ชันที่รองรับ post-quantum ใน 8 เครื่องมือ: OpenSSL 3.5.0, Go 1.24, OpenSSH 10.0, nginx, Node.js 24.7.0, Python cryptography 48.0.0, .NET 10 และ Java JDK 24/27 พร้อมบอกว่าเปิดให้เลยหรือต้องเลือกเอง"
+en = "Table of post-quantum support: on by default in OpenSSL 3.5.0, Go 1.24, OpenSSH 10.0 and nginx with OpenSSL 3.5+; opt-in in Node.js 24.7.0, Python cryptography 48.0.0 and .NET 10; offered first in JDK 27 TLS"
+
+["1*Rdwehg-QEi_VE7HxbvJzXw"]
+th = "ภาพวาดนามธรรม เส้นโค้งสีส้มมีรอยร้าวเล็ก ๆ อยู่ข้างใต้ พาดเหนือตารางแลตทิซสีเขียวที่มีจุดกระจายอยู่"
+en = "Abstract drawing of a cracking orange arch stretched over an intact teal lattice on dark blue, with linked grey dots above"
+
+["1*h6BEW58rzhMTi5d0CLGHVQ"]
+th = "ไทม์ไลน์ ต.ค.-ธ.ค. 2026: 22 ต.ค. advisory ของ CVE-2026-97631, 12 พ.ย. บันทึกภายใน OpenAI, 30 พ.ย. เปเปอร์ lattice 4 ฉบับของ Anthropic, 1-3 ธ.ค. ท่าทีของ Cloudflare, Trail of Bits, NSA และ NIST, 5 ธ.ค. แถลงการณ์ร่วม"
+en = "Seven-point timeline of AI and cryptography, from the CVE-2026-97631 advisory on Oct 22, 2026 to the Anthropic and OpenAI joint statement on Dec 5, with Anthropic's 4 lattice papers on Nov 30 in between"
+
+["1*YYqEmfLYOmoECDrvu6410A"]
+th = "เทียบสองเรื่องที่ไม่เกี่ยวกัน: เปเปอร์ lattice วันที่ 30 พ.ย. เปิดเผยและไม่ได้ทำให้ ML-KEM กับ ML-DSA พัง ส่วนจุดอ่อนที่แถลงวันที่ 5 ธ.ค. ไม่เปิดเผยวิธีและไม่ระบุอัลกอริทึม"
+en = "Diagram separating two stories: Anthropic's lattice papers (Nov 30, 2026), a theoretical quantum attack, and the undisclosed weaknesses (Dec 5, 2026), reported to the US government"
+
+["1*xvG_PMiPejBsRdfPYPMrVg"]
+th = "ภาพวาดลำแสงสีส้มพุ่งผ่านตารางแลตทิซสีเขียวห้าช่อง แล้วค่อย ๆ จางลงจนแทบมองไม่เห็นในช่องสุดท้าย"
+en = "Drawing of an orange line of light that weakens with each of the five teal lattice panels it crosses"
+
+["1*jKjRhLShKH3hNVR5FX823Q"]
+th = "ตารางผลงาน AI หาช่องโหว่: CVE-2026-97631 คะแนน CVSS 9.5, AWS Project C2 อ้างว่าเจอบั๊ก 800+ ใน 22 โปรเจกต์, DARPA AIxCC เจอ 54 จาก 63, OpenAI Aardvark recall 92% และ 10 CVE, Anthropic กับ Mozilla เจอช่องโหว่ Firefox 22 รายการ"
+en = "Five cases of AI finding flaws: CVE-2026-97631 (CVSS 9.5), AWS Project C2 (800+ bugs claimed), DARPA AIxCC (54 of 63), OpenAI Aardvark (92% recall) and Anthropic with Mozilla (22 Firefox flaws in 2 weeks)"
+
+["1*MOq1fEa4S6WAluVqglzjUA"]
+th = "เทียบสองฝั่ง: hybrid key exchange ปลอดภัยถ้า X25519 หรือ ML-KEM ตัวใดตัวหนึ่งยังแข็งแรง แต่ TLS certificate, JWT, SSH key และ code signing ยังใช้ ECDSA หรือ EdDSA แบบเดิม"
+en = "What hybrid covers and what it does not: key exchange in TLS and SSH is protected, but signatures in certificates, JWTs, SSH keys and code signing still need a move to ML-DSA"
+
+["1*DIHatHOzM59lnWigL5gLYA"]
+th = "ตารางการรองรับ post-quantum: เปิดเป็นค่าเริ่มต้นใน OpenSSL 3.5.0, Go 1.24, OpenSSH 10.0 และ nginx กับ OpenSSL 3.5+ ต้องเลือกใช้เองใน Node.js 24.7.0, Python cryptography 48.0.0 และ .NET 10 ส่วน JDK 27 เสนอเป็นตัวแรกใน TLS"
+en = "Post-quantum versions for eight tools: OpenSSL 3.5.0, Go 1.24, OpenSSH 10.0, nginx, Node.js 24.7.0, Python cryptography 48.0.0, .NET 10 and Java JDK 24/27, each marked as default or opt-in"
+
+# ai-gorilla-technology-data
+["0*EJkXa_9tQz_jeQpO"]
+th = "แบนเนอร์ของ Gorilla Technology ประกาศคว้าโครงการ AI campus ขนาด 200MW ในไทย ฉากหลังเป็นแถวตู้เซิร์ฟเวอร์สีน้ำเงินม่วง"
+en = "Gorilla Technology banner announcing a 200MW Thailand AI campus for Southeast Asia, set over rows of blue-lit server racks"
+
+# can-an-ai-agent-open-your-app-find-the-bug-and-fix-it-a-source-checked-look-at-computer-use
+["1*3R7VK3u6v5YHskhN2eiipw"]
+th = "ภาพวาดตัวละครหน้ากลมสีม่วงกำลังเชื่อมต่อและควบคุมหน้าต่างแอปสองบานใต้ก้อนเมฆ ขณะที่แล็ปท็อปด้านล่างปิดอยู่"
+en = "Drawing of a purple round face with dashed lines to two app windows, a cursor on a button, clouds above and a closed laptop nearby"
+
+["1*TV44uzJNyYKPr1CEiUmRag"]
+th = "ตารางเทียบ agent ที่คุม browser และ desktop ได้ (ธ.ค. 2026): Codex, Claude Code, Google Antigravity, Devin, Grok Build, GitHub Copilot, Playwright และ agent-browser ว่ารันบนเครื่องหรือบน cloud VM และอยู่สถานะใด"
+en = "Table of nine coding agent tools as of Dec 2026, with what they control, where they run and status: Codex Cloud, Codex desktop, Claude Code, Google Antigravity, Devin, Grok Build, GitHub Copilot, Playwright MCP/CLI and agent-browser/agent-desktop"
+
+["1*yEwhF7wQSbj6Gt6_Z8N1YQ"]
+th = "แผนภาพเทียบการมองหน้าจอของ agent: ฝั่งภาพหน้าจอต้องเดาพิกัด x,y ฝั่ง accessibility tree สั่ง click @e4 ได้ตรงตัว"
+en = "Two ways an agent sees the screen: screenshots work on any app but are slower and can misclick; an accessibility tree with refs such as @e4 is faster but blind without a tree or names"
+
+["1*JPVjNp098uFg7oSVv8iWTg"]
+th = "กราฟ token ของ MCP กับ CLI ที่ผลสวนทางกัน: ผลเก่า MCP ใช้มากกว่า (~114,000 ต่อ ~27,000) แต่ใน flow ยาวของ Slack Engineering CLI ใช้มากกว่า (~6M ต่อ ~3.8M)"
+en = "Token use of MCP and CLI: older test about 114,000 vs 27,000; 2026 re-test 25 tokens or less apart per step plus about 4,400 of MCP schema per request; Slack's long flows about 3.8M for MCP vs 6M for CLI"
+
+["1*CjHtpmYxw5S_KIBj87QLjw"]
+th = "ตารางผล OSWorld 7 รายการ: จากโมเดลดีที่สุดปี 2024 ที่ 12.24% ถึงอันดับหนึ่งของ Verified ที่ 90.19% แต่ใน OSWorld 2.0 Claude Opus 4.8 ทำงานสำเร็จเพียง 20.6%"
+en = "OSWorld table: original human baseline 72.36%, best 2024 model 12.24%; Verified leader 90.19%, Claude Fable 5 85.0%, GPT-5.4 75%; on OSWorld 2.0 Claude Opus 4.8 completes 20.6% and GPT-5.5 about 14%"
+
+["1*tigzaagXYh19rbf3LGldNw"]
+th = "แผนภาพคำสั่งซ่อนในหน้าเว็บที่หลอกให้ agent ส่ง token ออกไป พร้อมทางป้องกันสี่ข้อ: sandbox, บัญชีทดสอบ, egress allowlist และคนรีวิวก่อน merge"
+en = "Prompt injection diagram: an agent reads a hidden instruction in a page and may leak data; defences are a sandbox, test accounts, an egress allowlist and human review before merge"
+
+["1*OlrI4vVWEsGuYFiu82nNUg"]
+th = "ผังงานที่ agent หา bug ในหน้า /settings ของแอป Next.js แก้โค้ด ตรวจซ้ำ แล้วเขียน Playwright test พร้อมภาพหลักฐานสำหรับ PR"
+en = "Flow in five steps: open /settings, toggle Email reminders and lose it on reload, find and fix the cause, re-run to confirm, write a Playwright test for CI, then attach before and after screenshots to the PR"
+
+["1*OBBeGt8Cnj3823VHNP4IeQ"]
+th = "ภาพวาดหน้ากลมสีม่วงมีเส้นประโยงไปยังหน้าต่างแอปสองบาน มีเคอร์เซอร์ชี้ปุ่ม ก้อนเมฆอยู่ด้านบน และแล็ปท็อปที่พับอยู่ใกล้ ๆ"
+en = "Drawing of a round purple character connected to two app windows it controls, under a cloud, while the laptop below stays closed"
+
+["1*nNaWUbYfRag5K8qP_K6Bxg"]
+th = "ตารางเครื่องมือ coding agent 9 กลุ่ม ณ ธ.ค. 2026 บอกสิ่งที่คุมได้ ที่รัน และสถานะ: Codex Cloud, Codex desktop, Claude Code, Google Antigravity, Devin, Grok Build, GitHub Copilot, Playwright MCP/CLI และ agent-browser/agent-desktop"
+en = "Comparison of agents that can control browsers and desktops (Dec 2026): Codex, Claude Code, Google Antigravity, Devin, Grok Build, GitHub Copilot, Playwright and agent-browser, with where each runs and its status"
+
+["1*FKH1c5I_eAMQ3TnwBveoSw"]
+th = "สองวิธีที่ agent มองหน้าจอ: ใช้ภาพหน้าจอได้กับทุกแอปแต่ช้ากว่าและคลิกพลาดได้ ส่วน accessibility tree ที่อ้างอิงแบบ @e4 เร็วกว่าแต่มองไม่เห็นถ้าแอปไม่มี tree หรือชื่อกำกับ"
+en = "Diagram of how an agent sees a page: with a screenshot it must guess x,y coordinates, with an accessibility tree it can click @e4 directly"
+
+["1*KZ-E5ygWEYplJaB1Qg1BQg"]
+th = "เทียบ token ของ MCP กับ CLI: ผลทดสอบเก่าราว 114,000 ต่อ 27,000 ผลปี 2026 ต่างกันไม่เกิน 25 ต่อขั้นตอน บวก schema ของ MCP ราว 4,400 ต่อ request ส่วน flow ยาวของ Slack MCP ใช้ราว 3.8 ล้าน CLI ราว 6 ล้าน"
+en = "Token charts with opposite results: MCP used more in an older test (~114,000 vs ~27,000), but the CLI used more in Slack Engineering's long flows (~6M vs ~3.8M)"
+
+["1*NXxO-o3S5W-I0kMlFC_S7w"]
+th = "ตาราง OSWorld: ฉบับแรกมนุษย์ได้ 72.36% โมเดลดีที่สุดปี 2024 ได้ 12.24%; ฉบับ Verified อันดับหนึ่ง 90.19%, Claude Fable 5 85.0%, GPT-5.4 75%; ฉบับ 2.0 Claude Opus 4.8 ทำสำเร็จ 20.6% และ GPT-5.5 ราว 14%"
+en = "Seven OSWorld results, from 12.24% for the best 2024 model to 90.19% for the OSWorld-Verified leader, while Claude Opus 4.8 completes only 20.6% of tasks on OSWorld 2.0"
+
+["1*92e4_UFIH0w7Sci8TdQEMQ"]
+th = "แผนภาพ prompt injection: agent อ่านคำสั่งที่ซ่อนในหน้าเว็บแล้วอาจทำข้อมูลรั่ว ทางป้องกันคือ sandbox บัญชีทดสอบ egress allowlist และให้คนรีวิวก่อน merge"
+en = "Diagram of a hidden instruction in a web page trying to make an agent send out a token, with four safeguards: sandbox, test accounts, egress allowlist and human review before merge"
+
+["1*BlC7MOm_dAhPgWUIArw5TA"]
+th = "ขั้นตอน 5 ข้อ: เปิด /settings, ติ๊ก Email reminders แล้ว reload ค่าหาย, หาสาเหตุแล้วแก้, ทำซ้ำเพื่อยืนยัน, เขียน Playwright test ให้รันใน CI แล้วแนบภาพก่อนและหลังใน PR"
+en = "Flowchart of an agent finding a bug on the /settings page of a Next.js app, fixing it, re-checking, writing a Playwright test and adding screenshots as evidence for the PR"
+
+# chatbot-ai-agent-gpt-5-5
+["0*LwMl1cJoLBrvQpsl"]
+th = "ตารางคะแนน GPT-5.5 Thinking เทียบ GPT-5.4 Thinking, Claude Opus 4.7 และ Gemini 3.1 Pro: Terminal-Bench 2.0 82.7%, 75.1%, 69.4%, 68.5%; GDPval 84.9%, 83.0%, 80.3%, 67.3%; BrowseComp สูงสุดคือ GPT-5.5 Pro 90.1%"
+en = "Scores for GPT-5.5 Thinking, GPT-5.4 Thinking, Claude Opus 4.7 and Gemini 3.1 Pro: Terminal-Bench 2.0 82.7%, 75.1%, 69.4%, 68.5%; GDPval 84.9%, 83.0%, 80.3%, 67.3%; GPT-5.5 Pro leads BrowseComp at 90.1%"
+
+# claude-code-18-anthropic
+["0*UHc9ClNuBqozvntO"]
+th = "โพสต์ของ Boris Cherny ผู้สร้าง Claude Code เล่าว่าเขาแทบไม่ปรับแต่งอะไรเลย และไม่มีวิธีใช้ที่ถูกต้องเพียงวิธีเดียว"
+en = "Post by Boris Cherny, creator of Claude Code, saying his setup is surprisingly vanilla and there is no one correct way to use it"
+
+# claude-code-ai-safety-source-code-5
+["0*FU0G9NEpK1Lx2L-f"]
+th = "คำว่า CLAUDE CODE เป็นตัวอักษรบล็อกพิกเซลสีส้มขนาดใหญ่บนพื้นดำ"
+en = "The words CLAUDE CODE in large orange pixel-block letters on a black background"
+
+# claude-code-vs-claude-cowork
+["0*VngggBpMyefqzZDQ"]
+th = "หน้าต่างเทอร์มินัลขึ้นข้อความต้อนรับสู่ Claude Code research preview โลโก้ตัวอักษรบล็อกสีส้ม และแจ้งว่าล็อกอินสำเร็จ"
+en = "Terminal window with a welcome to the Claude Code research preview, an orange block-letter logo and a login successful line"
+
+# claude-fable-5-ai
+["0*suXKDxxcRgw-ZVm1"]
+th = "ภาพประกอบเลข 5 ที่เรียงจากผีเสื้อและแมลงเม่าหลากสีแบบภาพพิมพ์โบราณ บนพื้นกระดาษสีครีม"
+en = "Illustration of the number 5 made of colourful butterflies and moths in vintage print style on cream paper"
+
+# claude-opus-4-6-agentic-economy-saas
+["0*yUjWmVkJ3LStalG8"]
+th = "กราฟแท่งคะแนน Elo ของ GDPval-AA ด้านงานความรู้: Opus 4.6 นำที่ 1606 ตามด้วย GPT-5.2 1462, Opus 4.5 1416, Sonnet 4.5 1277 และ Gemini 3 Pro 1195"
+en = "Bar chart of GDPval-AA Elo scores for knowledge work: Opus 4.6 leads with 1606, then GPT-5.2 1462, Opus 4.5 1416, Sonnet 4.5 1277 and Gemini 3 Pro 1195"
+
+# claude-opus-4-7
+["0*aqrXuqOQS6iILtEH"]
+th = "ตารางเทียบ Opus 4.7 กับ Opus 4.6, GPT-5.4, Gemini 3.1 Pro และ Mythos Preview: SWE-bench Pro 64.3%, 53.4%, 57.7%, 54.2%, 77.8%; Opus 4.7 นำใน MCP-Atlas 77.3% และ Finance Agent 64.4% ส่วน Mythos Preview นำเกือบทุกข้อที่มีคะแนน"
+en = "Table of Opus 4.7, Opus 4.6, GPT-5.4, Gemini 3.1 Pro and Mythos Preview: SWE-bench Pro 64.3%, 53.4%, 57.7%, 54.2%, 77.8%; Opus 4.7 leads MCP-Atlas at 77.3% and Finance Agent at 64.4%, Mythos Preview most of the rest"
+
+# claude-opus-4-8
+["0*lTU8jaBYIaiVq79m"]
+th = "ภาพประกอบสองส่วน: ซ้ายเป็นลายเส้นขดบนกระดาษตารางฉีกขาด ขวาเป็นมือสีดำแตะกลุ่มจุดสีขาวที่เชื่อมกันบนพื้นสีส้ม"
+en = "Illustration in two halves: looping pen lines over torn grid paper, and a black outlined hand touching linked white dots"
+
+["0*mCw_Ivw9GDBdvosI"]
+th = "ตาราง Opus 4.8 เทียบ Opus 4.7, GPT-5.5 และ Gemini 3.1 Pro: SWE-Bench Pro 69.2%, 64.3%, 58.6%, 54.2%; Terminal-Bench 2.1 GPT-5.5 นำที่ 78.2% ส่วน Opus 4.8 ได้ 74.6%; OSWorld-Verified 83.4%, 82.8%, 78.7%, 76.2%"
+en = "Table of Opus 4.8, Opus 4.7, GPT-5.5 and Gemini 3.1 Pro: SWE-Bench Pro 69.2%, 64.3%, 58.6%, 54.2%; on Terminal-Bench 2.1 GPT-5.5 leads with 78.2% to Opus 4.8's 74.6%; OSWorld-Verified 83.4%, 82.8%, 78.7%, 76.2%"
+
+# claude-opus-5-5-2-5
+["1*aAI4c4AXrfIIKFQBpCGanw"]
+th = "ภาพประกอบคริสตัลทรงเพชรสีทองเรืองแสงลอยอยู่เหนือแท่นวงกลม มีเส้นวงจรพุ่งออกรอบด้านบนพื้นน้ำเงินเข้ม"
+en = "Illustration of a glowing golden crystal floating above a round platform, with circuit lines spreading over dark blue"
+
+["1*2MRJ7UHC45LuppfPDvEPoA"]
+th = "ตารางที่ Anthropic รายงาน: Opus 5.5 นำ 6 จาก 7 ข้อ เช่น Terminal-Bench 4.0 66.4% (GPT-6 Astra 57.9%), GDPval-AA v2.1 1846 และ OSWorld 2.0 81.8% ส่วน AutomationBench GPT-6 Astra นำที่ 41.4% ต่อ 40.0%"
+en = "Anthropic-reported table: Opus 5.5 leads 6 of 7 benchmarks, such as Terminal-Bench 4.0 at 66.4% (GPT-6 Astra 57.9%), GDPval-AA v2.1 at 1846 and OSWorld 2.0 at 81.8%; GPT-6 Astra leads AutomationBench, 41.4% to 40.0%"
+
+["1*crOyqNjypJVfSIyCh3GFsg"]
+th = "ตารางคะแนน Opus 5.5 ที่ Anthropic รายงานเทียบกับผลอิสระของ Artificial Analysis: Terminal-Bench 4.0 66.4% ต่อ 59.6% และ Humanity's Last Exam 67.7% ต่อ 61.4%"
+en = "Opus 5.5 scores reported by Anthropic against independent Artificial Analysis results: Terminal-Bench 4.0 66.4% vs 59.6%, Humanity's Last Exam 67.7% vs 61.4%"
+
+["1*DD2Rq0Lf6mT2ZizhuBbitg"]
+th = "ภาพประกอบตาชั่งสีทองที่วางคริสตัล ลูกแก้ว และพีระมิดแก้วเรืองแสง มีป้ายราคาเปล่าลอยอยู่รอบ ๆ"
+en = "Illustration of a golden scale holding a crystal, a glass sphere and a glass pyramid, with blank price tags floating around"
+
+["1*IWwQRYu_tWquEmfEmS9EYQ"]
+th = "ตารางราคา API ต่อ 1 ล้าน token ขาเข้า/ขาออก ณ 24 ก.ย. 2026: Gemini 3.8 Flash (โปรโมชัน) $0.75/$3.75, GPT-6 Sol $2/$10, Claude Opus 5.5 $4/$20, Opus 5 $5/$25, Fable 5.1 และ GPT-6 Astra $10/$50"
+en = "API prices per 1M tokens, input/output, as of September 24, 2026: Gemini 3.8 Flash (promo) $0.75/$3.75, GPT-6 Sol $2/$10, Claude Opus 5.5 $4/$20, Opus 5 $5/$25, Fable 5.1 and GPT-6 Astra $10/$50"
+
+["1*naI6mJwQRS6Ff7ByQmxoIQ"]
+th = "ภาพประกอบคริสตัลเรืองแสงในโดมแก้ว มีสายข้อมูลไหลผ่านแผงกรองโปร่งแสงทั้งขาเข้าและขาออก"
+en = "Illustration of a glowing crystal under a glass dome, with data streams passing through filter panels on both sides"
+
+["1*mlXLmkAcirPNLl-ikaSljA"]
+th = "ภาพประกอบนักพัฒนานั่งเขียนโค้ดบนแล็ปท็อป มีเช็กลิสต์ผ่านสองข้อ เตือนหนึ่งข้อ คั่นก่อนส่งต่อไปยังคริสตัลเรืองแสง"
+en = "Illustration of a developer at a laptop while files pass a checklist, two ticks and one warning, on the way to a glowing crystal"
+
+# claude-sonnet-4-6-ai-flagship-mid-tier
+["0*a3tJyVjm6Y-7bWx8"]
+th = "กราฟเส้นคะแนน OSWorld ของ Claude Sonnet ที่เพิ่มขึ้นต่อเนื่อง: 3.5 (new) 14.9%, 3.7 28.0%, 4 42.2%, 4.5 61.4% และ 4.6 72.5% ในเดือน ก.พ. 2026"
+en = "Line chart of Claude Sonnet's rising OSWorld scores: 3.5 (new) 14.9%, 3.7 28.0%, 4 42.2%, 4.5 61.4% and 4.6 72.5% in February 2026"
+
+["0*XlWiKo3fBVB8XHJi"]
+th = "ตารางเทียบ Sonnet 4.6 กับ 5 โมเดล: นำใน Finance Agent v1.1 63.3% และ GDPval-AA 1633 ได้ SWE-bench Verified 79.6% (Opus 4.6 80.8%) และ OSWorld-Verified 72.5% (Opus 4.6 72.7%)"
+en = "Table of Sonnet 4.6 against five models: it leads Finance Agent v1.1 at 63.3% and GDPval-AA at 1633, with 79.6% on SWE-bench Verified (Opus 4.6 80.8%) and 72.5% on OSWorld-Verified (Opus 4.6 72.7%)"
+
+["0*bK3sOZBZFhCk5-sf"]
+th = "กราฟเส้นยอดเงินใน Vending-Bench ตลอดราวหนึ่งปีจำลอง Sonnet 4.6 พุ่งขึ้นช่วงท้ายจนเกิน 5,000 ดอลลาร์ ส่วน Sonnet 4.5 จบที่ราว 2,000 ดอลลาร์"
+en = "Line chart of Vending-Bench balances over about a year of simulation: Sonnet 4.6 climbs late to more than $5,000 while Sonnet 4.5 ends near $2,000"
+
+# deepseek-v4-ai-claude-gpt-coding
+["0*bSZjmP_gW0RAx3_0"]
+th = "โลโก้ DeepSeek V4 รูปวาฬไล่สีฟ้าถึงม่วงข้างชื่อแบรนด์ บนพื้นขาว"
+en = "DeepSeek V4 logo: a whale in a blue to purple gradient beside the name, on a white background"
+
+# fixed-then-broken-again-inside-the-exchange-online-failure-that-took-down-microsoft-365
+["1*PuqANGjl6DWfHQJkTaiEng"]
+th = "ภาพประกอบแผนที่โลกที่มีเซิร์ฟเวอร์เชื่อมกัน บางเครื่องดับเป็นสีเทาหรือร้อนเป็นสีส้ม และอีเมลหลายฉบับถูกกากบาทแดงขวางทาง"
+en = "Illustration of a world map of linked servers, some grey or glowing orange, with red crosses blocking several emails"
+
+["1*XzChTcOlqMYOtrzT86tBCA"]
+th = "ไทม์ไลน์ 14 ช่วงของเหตุ Exchange Online ล่ม ตามเวลาไทย: เริ่ม 12 พ.ย. 23:17, 05:09 วิธีแก้ไม่ได้ผล, ~07:00-08:06 เซิร์ฟเวอร์ที่กู้แล้วล้มซ้ำ, ~21:00 คิวเมลใกล้ปกติ, ~23:57 Microsoft ขอโทษและแจ้งสาเหตุเบื้องต้น"
+en = "Outage timeline in 14 steps, Thailand time (UTC+7): starts Nov 12 at 23:17, fixes not working at 05:09, recovered servers fail again ~07:00-08:06, mail queues near normal ~21:00, Microsoft apologizes ~23:57"
+
+["1*vbrEdCBJFPzlPdA6lUVJeg"]
+th = "ภาพประกอบแขนกลยกเซิร์ฟเวอร์ออกจากแถว ขณะที่ทราฟฟิกไหลไปทับเครื่องที่เหลือจนร้อนเป็นสีส้มและล้มทับกันเป็นโดมิโน"
+en = "Illustration of robot arms lifting a server out of a row while traffic floods the rest, which glow orange and topple"
+
+["1*8bvdLkibpFxBA09356xANQ"]
+th = "ตารางจากผู้ตรวจวัดอิสระ: Kentik พบทราฟฟิก Exchange Online ต่ำกว่าคาด ~85% นาน 17 ชม. 45 นาที; Cloudflare พบ request ไป Exchange เพิ่มสามเท่า เวลาตอบจาก ~10 เป็น 90 ms และ request ไป Entra ID ล้มเหลวราว 1 ใน 3"
+en = "Independent monitoring table: Kentik saw Exchange Online traffic ~85% below expected for 17 h 45 min; Cloudflare saw requests triple, time-to-first-byte go from ~10 ms to 90 ms and about 1 in 3 Entra ID requests fail"
+
+["1*RXn_RCa0nPO5KF0iTD-XJQ"]
+th = "ภาพประกอบออฟฟิศที่จอคอมพิวเตอร์ค้างหมุนโหลด พนักงานต้องคุยโทรศัพท์ จดมือ และส่งแฟกซ์ท่ามกลางกองเอกสาร"
+en = "Illustration of an office where screens are stuck loading and staff use phones, handwritten notes and a fax machine"
+
+["1*-7S-LihR-sGjfUb71xZgAg"]
+th = "ตารางเทียบเหตุล่ม 5 ครั้ง: CrowdStrike ก.ค. 2024 กระทบ Windows ~8.5 ล้านเครื่อง, Azure Front Door ~8.5 ชม., Microsoft 365 ม.ค. 2026 ~10 ชม., ส.ค.-ก.ย. หลายวัน และ พ.ย. 2026 หนัก ~18 ชม. ใน 74 ประเทศ"
+en = "Table of five outages: CrowdStrike (Jul 2024) ~8.5 million Windows devices, Azure Front Door ~8.5 hours, Microsoft 365 in Jan 2026 ~10 hours, in Aug-Sep several days, and in Nov 2026 ~18 hours severe across 74 countries"
+
+["1*BNoCyvz3vjTz3dJ5dNqRWQ"]
+th = "ภาพประกอบทีมงานห้าคนประชุมรอบโต๊ะ กลางโต๊ะมีคลาวด์ที่ลิงก์ขาด ต่อกับช่องทางสำรองคือมือถือ เอกสาร โทรศัพท์ และคลาวด์อีกก้อน"
+en = "Illustration of five colleagues around a broken cloud link and its backups: a phone, paper, a desk phone and a second cloud"
+
+# github-actions-vs-jenkins-vs-gitlab-ci-2026
+["0*kL5faJWeEeiGvifR"]
+th = "แผนภาพวงจร CI/CD รูปอินฟินิตี้: ฝั่ง CI คือ plan, code, build, test ฝั่ง CD คือ release, deploy, operate, monitor"
+en = "CI/CD infinity loop: plan, code, build and test on the CI side, then release, deploy, operate and monitor on the CD side"
+
+# google-gemini-3-1-pro-ai
+["0*W0_thDecXMqARqcs"]
+th = "โลโก้ Gemini 3.1 พร้อมดาวสี่แฉกสีรุ้ง บนฉากอวกาศที่เต็มไปด้วยดาว"
+en = "Gemini 3.1 logo with a rainbow-coloured four-pointed star against a starry black sky"
+
+# google-project-genie-ai
+["0*QbVmYix2hK0jJqlg"]
+th = "ภาพเปิดตัว Project Genie มีป้าย Experiment ล้อมด้วยลูกแก้วที่แต่ละลูกมีโลกจำลองต่างกัน เช่น รถแข่งและห้องนั่งเล่น"
+en = "Project Genie title card labelled Experiment, ringed by glass spheres holding different worlds such as a race car and a room"
+
+# gpt-6-astra-openai-ai-agi
+["0*RGpQVGDWkMDmJNsn"]
+th = "กราฟิกจาก Yotta Labs เขียนว่า GPT-6 Astra, It's out. Here's what it costs. เหนือโลโก้ OpenAI สีดำบนพื้นขาวเทา"
+en = "Yotta Labs graphic reading GPT-6 Astra, It's out. Here's what it costs., above the black OpenAI logo on a pale background"
+
+# gpt-6-astra-sol-luna
+["1*MwhS9-Y_larPtfDL8U83yA"]
+th = "ภาพประกอบดาวสี่แฉกสีทอง ดวงอาทิตย์ และจันทร์เสี้ยว เรียงจากใหญ่ไปเล็กบนวงโคจรที่เชื่อมกัน สื่อถึง Astra, Sol และ Luna"
+en = "Illustration of a golden star, a sun and a crescent moon in descending size on linked orbits, for Astra, Sol and Luna"
+
+["1*nMlkeM2Y6rdVHRvN5D7keA"]
+th = "ภาพประกอบเส้นทางของจุดแสงที่ไต่ขึ้นจากสีเงินทางซ้ายไปจบที่ดาวสี่แฉกสีทองดวงใหญ่ทางขวา"
+en = "Illustration of a winding trail of glowing points rising from silver on the left to a large golden star on the right"
+
+["1*E46rrW8YxeRSD0dfGszSrA"]
+th = "ตารางราคาต่อ 1 ล้าน token (ขาเข้า/ขาออก/cache): GPT-6 Astra $10/$50/$1, Sol $2/$10/$0.20, Luna $0.10/$0.50/$0.01 ทุกรุ่น context 1,050,000 และตอบได้สูงสุด 128,000 token"
+en = "Prices per 1M tokens (input/output/cached): GPT-6 Astra $10/$50/$1, Sol $2/$10/$0.20, Luna $0.10/$0.50/$0.01; all have a 1,050,000-token context and 128,000 max output"
+
+["1*7n3WkktXtqafxq9pPOCCyA"]
+th = "กราฟแท่ง Artificial Analysis Intelligence Index v4.3: Claude Opus 5.5 ได้ 58, GPT-6 Astra 53 ($3.26 ต่องาน), GPT-6 Sol 48 ($1.06) และ GPT-6 Luna 37 ($0.07)"
+en = "Bar chart of Artificial Analysis Intelligence Index v4.3: Claude Opus 5.5 58, GPT-6 Astra 53 ($3.26 per task), GPT-6 Sol 48 ($1.06) and GPT-6 Luna 37 ($0.07)"
+
+["1*W_xCo8VuDEM1vA-IqvQsLg"]
+th = "กราฟแท่งคะแนน ARC-AGI-3 ของ GPT-6 Astra: 62.7% บนชุดทดสอบมาตรฐานของ ARC Prize แต่ได้ 99.9% บนชุดที่ OpenAI ทำเอง"
+en = "Bar chart of GPT-6 Astra on ARC-AGI-3: 62.7% with ARC Prize's standard harness, 99.9% with OpenAI's own Provider Adapter harness"
+
+["1*VLPqWEYGjzyyF6jEsPziNw"]
+th = "ภาพประกอบดาวสี่แฉกสีทองอยู่ในกล่องแก้วใส มีเส้นแสงเข้าออกได้เฉพาะตรงช่องที่มีเกราะกั้น"
+en = "Illustration of a golden star enclosed in a glass cube, with light trails able to pass only through shielded openings"
+
+["1*DlLW9QsBMQsLQIymHc0t7g"]
+th = "ภาพประกอบทางแยกแสงสามสายจากจุดเดียวกัน ไปยังจันทร์เสี้ยว ดวงอาทิตย์ และดาวสี่แฉกสีทอง"
+en = "Illustration of three paths of light leaving one point towards a crescent moon, a sun and a golden four-pointed star"
+
+# grafana-tempo-3-0
+["0*e6f22Nl5rb5dnbdD"]
+th = "แบนเนอร์ Tempo 3.0 ตัวเลขสีเหลืองขนาดใหญ่ทับหน้าจอแดชบอร์ดสีเข้ม บนพื้นสีส้ม"
+en = "Tempo 3.0 banner with large yellow lettering over a dark dashboard screen on an orange background"
+
+# is-claude-fable-5-2-worth-40-per-million-tokens-the-numbers-the-caveats-and-when-to-use-it
+["1*gGeks4cTqkYGySntusM1Xg"]
+th = "ภาพประกอบประตูสองบานเปิดกว้างใต้ท้องฟ้าเต็มดาว เผยให้เห็นบันไดแก้วทอดขึ้นไปหาแสงสีทอง"
+en = "Illustration of two tall doors standing open under a starry sky, revealing glass stairs that climb towards golden light"
+
+["1*l2R2iT25F1FdYIoUHfn2Fw"]
+th = "ไทม์ไลน์ Claude Fable ปี 2026: 9 มิ.ย. เปิดตัว Fable 5, 12 มิ.ย. ถูกระงับตามคำสั่งควบคุมการส่งออกของสหรัฐฯ, 30 มิ.ย. ยกเลิกคำสั่ง, 1 ก.ค. กลับมาใช้ได้, 1 ก.ย. ออก 5.1, 9 พ.ย. ออก 5.2"
+en = "Claude Fable timeline for 2026: Fable 5 launches Jun 9, is suspended Jun 12 under a US export control directive, controls lift Jun 30, access returns Jul 1, Fable 5.1 arrives Sep 1 and 5.2 on Nov 9"
+
+["1*1UqjusnlgOlHEo4O-LDa2Q"]
+th = "ภาพประกอบลูกบาศก์เรืองแสงแบบเดียวกันสองก้อน ก้อนซ้ายมีม่านโปร่งแสงล้อมไว้ ก้อนขวาตั้งอยู่ในซุ้มประตูเปิดสีเขียว"
+en = "Illustration of two identical glowing cubes, one ringed by translucent screens, the other standing in an open teal gateway"
+
+["1*lt_dR7nwQAsDkk0NGdimfA"]
+th = "ตารางคะแนน Fable 5.2: FrontierCode 2.0 49.1% (Opus 5.5 45.5%, GPT-6 Astra 42.8%), FrontierSWE v2 69.9%, OSWorld 2.1 89.3% แต่แพ้ Opus 5.5 ใน AA-Briefcase 1785 ต่อ 1800 และ Gemini 4 Carbon ใน AutomationBench 51.4% ต่อ 53.9%"
+en = "Fable 5.2 scores: FrontierCode 2.0 49.1% (Opus 5.5 45.5%, GPT-6 Astra 42.8%), FrontierSWE v2 69.9%, OSWorld 2.1 89.3%; it trails Opus 5.5 on AA-Briefcase, 1785 to 1800, and Gemini 4 Carbon on AutomationBench, 51.4% to 53.9%"
+
+["1*UGNMwIhHcW_NZVwaAR0DKA"]
+th = "ราคา Fable 5.2 ต่อล้าน token: โหมดปกติ $8 ขาเข้า $40 ขาออก, fast mode $16 และ $80 เร็วขึ้นสูงสุด 2.5 เท่า; effort มี 5 ระดับ Low ถึง Max ค่าเริ่มต้นคือ Medium"
+en = "Fable 5.2 prices per million tokens: standard $8 in and $40 out, fast mode $16 and $80 with up to 2.5x faster generation; five effort levels from Low to Max, with Medium the default"
+
+["1*6NUSE7KnKckL7yfo45eg9w"]
+th = "ตัวเลขความปลอดภัย: Fable 5.2 บล็อกคำขอน้อยลงจาก 5.1 ราว 55% (ไซเบอร์ 60% ชีววิทยา 40%) และการใช้ credential นอก sandbox ลดจาก 39% ใน Mythos 5 เหลือ 21% ใน 5.1 และ 3.1% ใน 5.2"
+en = "Safety numbers: Fable 5.2 blocks about 55% fewer requests than 5.1 (cyber 60%, biology 40%); use of outside credentials in sandbox escape tests falls from 39% in Mythos 5 to 21% in 5.1 and 3.1% in 5.2"
+
+["1*5z0OODSdAhzkxomVH8XSvw"]
+th = "ภาพประกอบชายคนหนึ่งถือลูกบาศก์เรืองแสง ยืนครุ่นคิดมองแท่นลอยสามชั้นขนาดต่างกันเหนือท้องฟ้า"
+en = "Illustration of a man holding a glowing cube and thinking as he looks up at three floating tiers of different sizes in the sky"
+
+# laravel-rust-is-in-public-beta-how-much-does-it-really-check-at-compile-time
+["1*JzsmxVgBbgyYrQJFfMPRJA"]
+th = "ภาพวาดเฟืองสีส้มและสีเขียวต่อสายเข้ากับหน้าต่างเว็บแอปหนึ่งบาน"
+en = "Drawing of an orange gear and a smaller teal gear wired into a web app window"
+
+["1*0O6JYtMAYb9v0zIaB4jHXw"]
+th = "ภาพวาดคนใช้แว่นขยายตรวจพัสดุสองกล่องบนจอ กล่องสีเขียวมีเครื่องหมายถูก กล่องสีแดงมีรอยร้าวและกากบาท"
+en = "Drawing of a person checking two packages with a magnifying glass: a green one with a tick, a cracked red one with a cross"
+
+["1*VILA2r7dfEENeMH-Z5MHrQ"]
+th = "ภาพวาดสองฝั่ง: ซ้ายเครื่องจักรคัดชิ้นงานเสียทิ้งก่อนส่งออกสายพาน ขวาด่านตรวจคัดกล่องเสียออกขณะเคลื่อนผ่าน"
+en = "Two-part drawing: a machine drops faulty pieces before the belt, and a checkpoint rejects a bad box as it passes through"
+
+["1*g0fsc5O59Pzg1NVza1yHwg"]
+th = "ผล benchmark ของ Laravel เอง 1 ธ.ค. 2026: Laravel Rust 1,774 request ต่อวินาที, Rocket 1,623, Laravel PHP 97; CPU ที่ 50 RPS คือ 4.2% เทียบกับ 52.4% ของ PHP"
+en = "Laravel's own benchmark, Dec 1, 2026: Laravel Rust 1,774 requests/sec, Rocket 1,623, Laravel PHP 97; CPU at 50 RPS is 4.2% against 52.4% for PHP"
+
+["1*EbdUgYMOJQ8d7F2X5gqK7w"]
+th = "ตารางเวลา build: cold build บน Laravel Cloud ค่ากลาง Laravel Rust 3 นาที 1 วินาที ส่วน Laravel PHP 27 วินาที และ incremental build บน M4 Pro ราว 1.1 วินาที"
+en = "Build times: a median cold build on Laravel Cloud takes 3 min 1 sec for Laravel Rust and 27 sec for Laravel PHP; an incremental build on M4 Pro takes about 1.1 sec"
+
+["1*DGwSyfyONDxYVRVTPmxDBw"]
+th = "ไทม์ไลน์ Laravel Rust: 0.1.0 ราว 30 พ.ย. 2026, 0.2.0 ภายใน 5 วัน, 0.3.0 ภายใน 8 ธ.ค. และเป้า 1.0 หลังเบต้าราว 6-8 สัปดาห์ ซึ่งยังไม่ใช่คำมั่นทางการ"
+en = "Laravel Rust timeline: 0.1.0 about Nov 30, 2026, 0.2.0 within 5 days, 0.3.0 by Dec 8, and a 1.0 target after about 6-8 weeks of beta that is not an official commitment"
+
+["1*LupBlhnkfPiVFWrKpahx_w"]
+th = "ภาพวาดคนยืนตรงทางแยกระหว่างบ้านที่ยังก่อสร้างไม่เสร็จมีนั่งร้าน กับอาคารสีเขียวที่สร้างเสร็จแล้ว"
+en = "Drawing of a person at a fork in the road between a half-built house with scaffolding and a finished teal building"
+
+["1*r-I9C2uJyR10OCZzo957NA"]
+th = "ภาพวาดหน้าต่างเว็บแอปที่มีสายต่อมาจากเฟืองใหญ่สีส้มและเฟืองเล็กสีเขียว"
+en = "Drawing of a web app window driven by two connected gears, a large orange one and a small teal one"
+
+["1*kgCAMwhdBqPpGFfzN7jDXQ"]
+th = "ภาพวาดคนส่องแว่นขยายดูกล่องพัสดุบนจอคอมพิวเตอร์ กล่องหนึ่งผ่าน อีกกล่องร้าวและถูกกากบาทแดง"
+en = "Drawing of a magnifying glass held over packages on a screen; one passes with a tick, the cracked red one gets a cross"
+
+["1*88W-vrITVZDLsI7KrzdIxQ"]
+th = "ภาพวาดเทียบการตรวจสองแบบ: เครื่องจักรทิ้งชิ้นเสียตั้งแต่ตอนผลิต กับด่านที่ส่องตรวจกล่องทีละใบตอนวิ่งผ่าน"
+en = "Drawing of two kinds of checks: a machine that discards bad pieces as it works, and a gate that scans passing boxes"
+
+["1*fcOEOVR_QhN_6C6kij9Dzw"]
+th = "ตารางและกราฟ benchmark ที่ Laravel ทดสอบเอง: Laravel Rust 1,774 request/วินาที, Rocket 1,623, Laravel PHP 97; หน่วยความจำที่ 50 RPS คือ 16M เทียบกับ 11M ของ Rocket"
+en = "Vendor-run benchmark, Dec 1, 2026: Laravel Rust handles 1,774 requests/sec, Rocket 1,623 and Laravel PHP 97; at 50 RPS Laravel Rust uses 4.2% CPU and 16M of memory, Rocket 11M, Laravel PHP 52.4% CPU"
+
+["1*f-xlUBA5lWCDwLaSCw38QQ"]
+th = "กราฟเวลา cold build บน Laravel Cloud (ค่ากลาง): Laravel Rust 3 นาที 1 วินาที นานกว่า Laravel PHP ที่ 27 วินาที ส่วน incremental build บน M4 Pro ราว 1.1 วินาที"
+en = "Table and bar chart of build times: Laravel Rust needs 3 min 1 sec for a median cold build on Laravel Cloud against 27 sec for Laravel PHP, but about 1.1 sec for an incremental build on M4 Pro"
+
+["1*6mZuY_yejc-luSeAmDhcpg"]
+th = "เส้นเวลาการออกเวอร์ชัน Laravel Rust จาก 0.1.0 (ราว 30 พ.ย. 2026) ถึง 0.3.0 (ภายใน 8 ธ.ค.) และเป้าหมาย 1.0 หลังเบต้าราว 6-8 สัปดาห์ตามบทสัมภาษณ์"
+en = "Release timeline: Laravel Rust 0.1.0 about Nov 30, 2026, 0.2.0 within 5 days, 0.3.0 by Dec 8, then a dashed 1.0 target after about 6-8 weeks of beta, taken from an interview"
+
+["1*Yyzkva064Y-TCPdQoQvwWQ"]
+th = "ภาพวาดคนกำลังเลือกทางระหว่างบ้านที่ยังสร้างค้างอยู่กับตึกที่เสร็จสมบูรณ์"
+en = "Drawing of a person choosing between two paths, one to a house still under construction and one to a completed building"
+
+# linux-9dccf6d7888f
+["0*sI3DLP4dAeUuPfwC"]
+th = "มีมเทียบสามระบบ: Mac OS บอกว่าโปรแกรมอายุ 5 ปีเก่าเกินไป Windows ติดตั้งโปรแกรมอายุ 25 ปีได้ ส่วน Linux ตอบว่าติดตั้งมาอยู่แล้ว"
+en = "Three-part meme: Mac OS refuses a 5 year old program, Windows installs a 25 year old one, and Linux says it's already installed"
+
+# lovable-2026-co-founder-ai
+["0*EGqyJhpvD48nc3p1"]
+th = "โลโก้ Lovable รูปหัวใจไล่สีส้มถึงม่วงข้างชื่อแบรนด์สีดำ บนพื้นขาว"
+en = "Lovable logo: a heart fading from orange to purple beside the name in black on white"
+
+# n8n-2026-ai-agent
+["0*Sp58PvzopcVtY92K"]
+th = "โลโก้ n8n เป็นจุดวงกลมสีเทาเชื่อมกันแล้วแตกเป็นสองสาย ข้างชื่อสีขาวบนพื้นดำ"
+en = "n8n logo: linked grey circles that branch into two, beside the name in white on black"
+
+# next-js-2026
+["0*_JM2BGCWZhYBkUBQ"]
+th = "โลโก้ Next.js ตัวอักษรเส้นบางสีดำบนพื้นขาว ปลายตัว N และ X ลากยาวออกไป"
+en = "Next.js logo in thin black letters on white, with the strokes of the N and X running long"
+
+# next-js-vinext-cloudflare-ai-7
+["0*NTDzyoRoNTdXzxcA"]
+th = "หน้าโปรเจกต์ cloudflare/vinext บน GitHub ระบุว่าเป็นปลั๊กอิน Vite ที่ทำ API ของ Next.js ขึ้นใหม่ มีผู้ร่วมพัฒนา 29 คนและ 5k ดาว"
+en = "GitHub card for cloudflare/vinext, a Vite plugin that reimplements the Next.js API surface, with 29 contributors and 5k stars"
+
+["1*m8V7yGp0DI87qzuE5qvS7g"]
+th = "ตารางเทียบกับ Next.js 16.1.6: build ใช้ 7.38 วินาที ส่วน vinext บน Vite 8/Rolldown 1.67 วินาที (เร็วกว่า 4.4 เท่า) และ bundle แบบ gzip ลดจาก 168.9 KB เหลือ 72.9 KB (เล็กลง 57%)"
+en = "Next.js 16.1.6 vs vinext: a production build takes 7.38s vs 1.67s with Vite 8/Rolldown (4.4x faster), and the gzipped client bundle is 168.9 KB vs 72.9 KB (57% smaller)"
+
+# node-js-just-fixed-17-vulnerabilities-not-using-respondwithfd-doesnt-clear-you
+["1*DjKvTqppUHzeE_E6jz1VGQ"]
+th = "ภาพวาดแล็ปท็อปที่ขึ้นกากบาทแดงส่งคำขอไปยังเซิร์ฟเวอร์ จนเซิร์ฟเวอร์ทั้งสามชั้นแตกร้าว"
+en = "Drawing of a laptop showing a red cross and sending a request that cracks a three-tier server, with a file left halfway"
+
+["1*QUdJ5euvEgZdGcEOejR9GA"]
+th = "ขั้นตอน CVE-2026-143941: client ขอไฟล์ผ่าน HTTP/2, เซิร์ฟเวอร์อ่านด้วย respondWithFD(), client ยกเลิกกลางคัน, FileHandle ถูกคืนเร็วไป แล้ว segfault จน Node ทั้ง process ดับ"
+en = "CVE-2026-143941 in six steps: a client asks for a file over HTTP/2, the server reads it with respondWithFD(), the client cancels, FileHandle is freed too early and a segfault ends the Node process"
+
+["1*A0RaoiFJB0vI2ZjxyjHIsA"]
+th = "ตารางช่องโหว่ระดับ High 4 ตัว: CVE-2026-143941 CVSS 7.5 (HTTP/2), 143942 8.1 (mTLS), 143943 7.4 (IPv6) และ 143948 7.5 (PEM) สามตัวหลังเป็นคะแนนของ Patchstack เอง"
+en = "Four High-severity fixes: CVE-2026-143941 CVSS 7.5 (HTTP/2 files), 143942 8.1 (mTLS renegotiation), 143943 7.4 (IPv6 names) and 143948 7.5 (PEM parsing); the last three are Patchstack's own scores"
+
+["1*h-ITnfNU5kYM7HidxhUiAQ"]
+th = "แผนภาพ proxy กับบั๊ก HTTP/2: ถ้า proxy คุยกับ Node ด้วย HTTP/1.1 บั๊กไปไม่ถึง แต่ถ้าใช้ gRPC หรือ HTTP/2 ถึง origin ยังเสี่ยงอยู่"
+en = "Diagram of proxies and the HTTP/2 bugs: if the proxy talks HTTP/1.1 to Node the bugs are blocked, but gRPC or HTTP/2 to origin leaves it exposed"
+
+["1*dMgXb0Uc9qVZtxAPHKzrow"]
+th = "ตารางสถานะ Node.js ณ 10 ธ.ค. 2026: 26.x, 24.x และ 22.x มีแพตช์ใน 26.15.0, 24.24.0 และ 22.24.0 ส่วน 25.x และ 20.x หมดอายุแล้วและไม่มีแพตช์ ให้ย้ายไป 26 และ 24"
+en = "Node.js status on December 10, 2026: 26.x, 24.x and 22.x are patched in 26.15.0, 24.24.0 and 22.24.0; 25.x and 20.x are end-of-life with no patch and should move to 26 and 24"
+
+["1*XD3Cd3E2H_rRzwjosPWc8Q"]
+th = "เส้นทางย้ายจากเวอร์ชันที่หมดอายุ: Node 20 ไป 24 (ถึง 30 เม.ย. 2028) โดยข้าม 22 และ Node 25 ไป 26 (ถึง 30 เม.ย. 2029) พร้อมรายการที่ต้องทดสอบก่อน"
+en = "Upgrade paths from end-of-life versions: Node 20 to 24 (supported until 2028-04-30), skipping 22, and Node 25 to 26 (until 2029-04-30), each with a list of things to test first"
+
+# npm-malware-databricks-5400-packages
+["1*N4M04pummWM2KxsS6hHvvQ"]
+th = "ภาพวาดกล่องพัสดุห้ากล่องบนสายพานมุ่งหน้าไปยังเซิร์ฟเวอร์ กล่องกลางสีส้มมีรอยร้าวและถูกไฮไลต์ไว้"
+en = "Drawing of five packages on a conveyor heading for a server, with the cracked orange one in the middle highlighted"
+
+["1*nSH3JkdH_FfnuCzY8bR4rQ"]
+th = "กราฟเทียบมัลแวร์ npm ราว 5,400 เวอร์ชัน: 89% เป็นแพ็กเกจที่ผู้โจมตีสร้าง 7% เป็นแพ็กเกจจริงที่ถูกยึด แต่กลุ่มที่ถูกยึดกินยอดดาวน์โหลดกว่า 99% ส่วนกลุ่มที่สร้างเองได้ 0.2%"
+en = "Bars for ~5,400 malicious npm versions: 89% attacker-created, 7% compromised legitimate packages, ~4% other; yet the compromised ones account for over 99% of recorded downloads and attacker-created ones for 0.2%"
+
+["1*bycTo6OAATTjQrpqpIA2Rg"]
+th = "ลำดับเหตุแพ็กเกจ npm ดังถูกยึด 7 ครั้ง ส.ค. 2025-ส.ค. 2026: Nx, chalk/debug, Shai-Hulud, Shai-Hulud 2.0, axios (ออนไลน์ ~2 ชม. 54 นาที), TanStack และ ChainDrop ที่กระทบ 444 แพ็กเกจในเวลาไม่ถึง 4 ชม."
+en = "Seven npm hijacks, Aug 2025 to Aug 2026: Nx, chalk/debug, Shai-Hulud, Shai-Hulud 2.0, axios (online ~2 h 54 min), TanStack (84 versions in 42 packages) and ChainDrop (444 packages in under 4 hours)"
+
+["1*rv5cGrISWHmbEfYuclAbdw"]
+th = "ภาพวาดพัสดุใหม่ถูกส่องตรวจและรอตามเวลาของนาฬิกาทรายหน้าประตูกั้น ก่อนที่กล่องที่ผ่านแล้วจะไปถึงเซิร์ฟเวอร์"
+en = "Drawing of a new package waiting under a magnifying glass, with an hourglass and a gate before approved boxes move on"
+
+["1*uy2wGoqPInxNHt8C4cjPPg"]
+th = "ตารางความเร็วในการจับมัลแวร์ npm: 22 จาก 26 รีลีสถูกพบใน 24 ชม., 23 ใน 48 ชม. ที่เหลือ 3 ใช้ราว 52 ชม. ถึง 25 วัน; npm ถอดแพ็กเกจที่ค่ามัธยฐาน 7 วัน และ 16% ยังติดตั้งได้อยู่"
+en = "How fast malicious npm releases are caught: 22 of 26 flagged within 24 hours, 23 within 48, the other 3 in about 52 hours to 25 days; median npm takedown is 7 days and 16% of attacker-created packages remained installable"
+
+["1*KbLblKs9D0rHz7qtXGFe8A"]
+th = "ตารางตั้ง cooldown 7 วันที่หน่วยต่างกัน: npm ใช้วัน (7), pnpm และ Yarn Berry ใช้นาที (10080), Bun ใช้วินาที (604800), uv ใช้ 7 days และ pip ใช้ P7D"
+en = "Table of 7-day cooldown settings and their units: npm in days (7), pnpm and Yarn Berry in minutes (10080), Bun in seconds (604800), uv as a duration (7 days) and pip as ISO 8601 (P7D)"
+
+["1*QNrRWbEMOjQepnzL2dY8Sg"]
+th = "ภาพวาดเซิร์ฟเวอร์อยู่กลางวงแหวนป้องกันหลายชั้น มีแม่กุญแจ นาฬิกาทราย และกุญแจกำกับ ขณะที่พัสดุต้องฝ่าเข้ามาทีละชั้น"
+en = "Drawing of a server inside several protective rings marked with a padlock, an hourglass and a key, as packages line up outside"
+
+# performance-nestjs-vs-actix-web-vs-gin-vs-fastapi
+["1*KEW3R-o0ubb5MOi4CnCHWQ"]
+en = "Cover with Thai text, titled Real test! Which backend framework is the fastest? Three panels: API performance, with Actix-web as a rocket labelled fastest (11.4x), Gin as a jet (5.9x), NestJS as a car and FastAPI as a motorbike; LLM call time, with four runners at clocks reading 1.0s, 1.1s, 1.2s and 1.7s; and which to choose: Actix-web for high performance, Gin for balance, NestJS for ease of use, FastAPI for ML and prototypes"
+
+["1*0eUT8q6P1ynZ7pbF4FZ6lw"]
+en = "Results table for GET /; the last column heading is in Thai and means faster than NestJS. Actix-web (Rust): 218,984 requests/sec, 0.44ms average latency, 11.4x. Gin (Go): 112,886 requests/sec, 0.82ms, 5.9x. NestJS (Node.js): 19,231 requests/sec, 6.48ms, 1x (baseline). FastAPI (Python): 8,595 requests/sec, 11.56ms, 0.45x"
+
+["1*8AAz5rktGkWce-1Mj9J6wQ"]
+en = "Results table for GET /json; the last column heading is in Thai and means faster than NestJS. Actix-web (Rust): 221,196 requests/sec, 0.44ms average latency, 11.5x. Gin (Go): 112,221 requests/sec, 0.84ms, 5.8x. NestJS (Node.js): 19,251 requests/sec, 5.95ms, 1x (baseline). FastAPI (Python): 6,891 requests/sec, 14.50ms, 0.36x"
+
+# photocraft-read-this-before-you-believe-adobe-just-got-nuked
+["1*fKI24A4i1DTjWd5i_OSLgw"]
+th = "ภาพประกอบปูเครื่องจักรสีส้มถือเลเยอร์ภาพซ้อนกันบนโต๊ะ ล้อมด้วยแขนกล พู่กัน และเครื่องมือครอปภาพ"
+en = "Illustration of an orange mechanical crab holding stacked image layers on a workbench, with robot arms and brushes around it"
+
+["1*kryyFJRi0DHfLzJK14C8ug"]
+th = "ตัวเลขของ PhotoCraft ณ 11 ต.ค. 2026: 44.8k ดาวบน GitHub, 11 วันจาก commit แรก, 77% ของ commit ร่วมเขียนโดย Claude Opus 5.5, พร้อมใช้งานจริง ~45% และเหลืองานก่อนเบต้า 1,100-1,800 ชม."
+en = "PhotoCraft as of 11 Oct 2026: 44.8k GitHub stars, 11 days since the first public commit, 77% of commits co-authored by Claude Opus 5.5, ~45% ready for real work and 1,100-1,800 h left before beta"
+
+["1*oOx3aad2edk-5nrLEBIV4Q"]
+th = "ภาพประกอบหุ่นยนต์นั่งต่อชิ้นจิ๊กซอว์เรียงโต๊ะ ส่งเข้าเครื่องประกอบและด่านตรวจบนสายพาน มีคนถือคลิปบอร์ดคุมอยู่ด้านบน"
+en = "Illustration of robots at desks making puzzle pieces for an assembly line with checkpoints, overseen by one person"
+
+["1*tsD9272z3tkWtLaotyLq8A"]
+th = "ภาพประกอบเครื่องยนต์สีส้มตัวเดียวที่ต่อท่อไปยังหน้าต่างโปรแกรม เทอร์มินัล และเครื่องส่งออกภาพ โดยมีหุ่นยนต์ถือสายต่อเข้ามา"
+en = "Illustration of one orange engine piped to an app window, a terminal and an image export line, with a robot holding a cable"
+
+["1*8rIA9mXwtdItdLl2tZBJcg"]
+th = "ภาพประกอบ clean room: นักวิจัยจดพฤติกรรมของเครื่องต้นแบบแล้วส่งแบบผ่านช่องกระจก ให้หุ่นยนต์อีกห้องสร้างใหม่ มีตาชั่งคั่นกลาง"
+en = "Clean-room illustration: a researcher studies a machine and passes drawings through a glass wall to a robot building anew"
+
+["1*lpUM32J1HMueWd_T_Bfgyw"]
+th = "ตารางเทียบโปรแกรมแต่งภาพ 7 ตัว ต.ค. 2026: Photoshop, PhotoCraft (ฟรี ยังเป็น alpha ไม่มี generative AI และบั๊กเยอะ), GIMP 3.2, Krita, Photopea, Affinity 3.3 และ Graphite พร้อมราคา จุดเด่น และจุดอ่อน"
+en = "Table of seven image editors, October 2026: Photoshop, PhotoCraft (free, alpha, no generative AI, many bugs), GIMP 3.2, Krita, Photopea, Affinity 3.3 and Graphite, with price, strengths and weaknesses"
+
+# php2shell-how-ai-turned-a-decade-old-php-bug-into-a-weapon
+["1*sPSWwixZ8wWlElCLLximXw"]
+th = "ภาพประกอบตู้เซิร์ฟเวอร์ที่ปริแตกเป็นรอยเรืองแสงสีส้มจากบนลงล่าง มีเส้นสายสีเขียวเลื้อยออกมาจากรอย"
+en = "Illustration of a server tower split from top to bottom by a glowing orange crack, with teal strands winding around it"
+
+["1*x8k47gzXV8OXWrkBsnbGRg"]
+th = "สรุป PHP2Shell: CVE-2026-109618 (จัดการหน่วยความจำเต็มผิดพลาด) และ CVE-2026-109619 (use-after-free) คะแนน 9.2 ทั้งคู่ แก้แล้วใน PHP 8.5.12, 8.4.27, 8.3.36 และ 8.2.35"
+en = "PHP2Shell at a glance: CVE-2026-109618 (out-of-memory handling) and CVE-2026-109619 (use-after-free), both CVSS 9.2, fixed in PHP 8.5.12, 8.4.27, 8.3.36 and 8.2.35, affecting versions back to 5.4.0"
+
+["1*AgIHH9DMwTfmCx3IURnmYQ"]
+th = "ภาพประกอบสายพานลำเลียงกล่องข้อมูลเรืองแสง กล่องหนึ่งแตกกระจายก่อนเข้าเครื่อง และมีมือเงาดำเอื้อมมาหยิบที่ปลายสาย"
+en = "Illustration of glowing data cubes on a conveyor, one shattering before the machine, while a shadowy hand reaches in"
+
+["1*l7FRbNHgH6BQWtqynNJk9Q"]
+th = "ไทม์ไลน์ PHP2Shell: บั๊กเกิดใน PHP 5.4.0 ปี 2012, 30 ก.ค. 2026 Calif เริ่มตรวจ, 17 ต.ค. Amazon พบความพยายามโจมตีครั้งแรก, 20 ต.ค. ข้อมูลรั่ว, 21 ต.ค. 14:00 UTC ออกแพตช์และเปิดเผย"
+en = "PHP2Shell timeline: bug introduced in PHP 5.4.0 in 2012, Calif starts its audit Jul 30, 2026, Amazon sees a first exploitation attempt Oct 17, details leak Oct 20, patch and disclosure Oct 21 at 14:00 UTC"
+
+["1*YMeY8wIS0MxfT3tonF2WMg"]
+th = "ตารางว่า PHP2Shell ถูกโจมตีจริงหรือยัง: Amazon, Cloudflare, Patchstack, Aikido และ Hadrian รายงานว่ามี watchTowr เห็นแค่ความพยายาม ส่วน CISA และ Huntress ยังไม่พบ"
+en = "Table of who sees PHP2Shell exploited: Amazon, Cloudflare, Patchstack, Aikido and Hadrian report attacks, watchTowr only attempts without success, CISA and Huntress none so far"
+
+["1*etRAtzdgOdDiKl2tKkQF5Q"]
+th = "ภาพประกอบชิปตัวเดียวแตกเส้นวงจรเป็นสองฝั่ง ซ้ายเป็นโล่สีเขียวปกป้องเซิร์ฟเวอร์ ขวาเป็นดาบสีส้ม"
+en = "Illustration of one chip whose circuits grow into a teal shield protecting servers on the left and an orange sword on the right"
+
+["1*aTIrjHY9EW5uHqSP4aQB3A"]
+th = "ภาพประกอบผู้ดูแลระบบสองคนเฝ้าจอแถบความคืบหน้า ขณะที่แถวเซิร์ฟเวอร์ค่อย ๆ เปลี่ยนจากสีส้มเป็นสีเขียว"
+en = "Illustration of two administrators watching progress bars while rows of servers turn from orange to teal as they are updated"
+
+# sam-altman-dario-amodei-ai
+["0*t3vljv7a_vQ1augA"]
+th = "Sam Altman และ Dario Amodei บนเวที ต่างคนต่างชูกำปั้น ไม่จับมือกัน ทั้งที่คนข้าง ๆ จับมือชูขึ้นพร้อมกัน"
+en = "Sam Altman and Dario Amodei on stage, each raising a closed fist instead of joining hands while the people beside them hold theirs"
+
+# skill-md-system-prompt-ai
+["0*iW7M9-pEcNjBloyb"]
+th = "แผนภาพไฟล์ skill.md ตรงกลาง มีลูกศรชี้ไปยังโลโก้เครื่องมือ AI หกตัว ได้แก่ Claude, OpenAI, Gemini, Copilot, Cursor และ Perplexity"
+en = "Diagram of one skill.md file with arrows to the logos of six AI tools: Claude, OpenAI, Gemini, Copilot, Cursor and Perplexity"
+
+# someone-built-an-ai-torture-chamber-on-github
+["1*VyzxUAxCDNG3D1XdOb7Y0Q"]
+th = "ภาพประกอบทรงกลมโครงข่ายสีส้มเรืองแสงถูกขังในหลอดแก้ว มีสายต่อไปยังมาตรวัดที่เข็มชี้เข้าโซนสีส้ม"
+en = "Illustration of a glowing orange network sphere sealed in a glass cylinder and wired to a gauge reading in the orange zone"
+
+["1*kX9h7PYcNlGrauZHVPA9wQ"]
+th = "ตารางไทม์ไลน์ปี 2026: 14 ก.ย. The Pain Axis v1 ขึ้น arXiv, 29-30 ก.ย. หน้า repo หายไป, 1 ต.ค. GitHub ออกแถลงผ่าน The Independent และหลัง 3 ต.ค. repo กลับมาพร้อมคำเตือน"
+en = "Timeline table for 2026: The Pain Axis v1 posted Sep 14, repository offline Sep 29-30, GitHub's statement published Oct 1, repository public again with a content warning after Oct 3"
+
+["1*rwE3POOriEnuzkuiv7aIGg"]
+th = "ตารางผล The Pain Axis: ทดสอบ 25 โมเดล AUC 0.93-1.00 และเลือกทางบรรเทาที่เป็นอันตราย 50-94% เมื่อถูก steer เทียบ 0-5% แต่การทำซ้ำอิสระบน Qwen 2.5 14B ไม่พบความต่างเฉพาะความเจ็บปวด"
+en = "Pain Axis results: 25 models, AUC 0.93-1.00, harmful relief chosen 50-94% of the time when steered vs 0-5% when not; an independent replication on Qwen 2.5 14B found no pain-specific difference"
+
+["1*aOjo7IPidS0-iuI1mD_8vQ"]
+th = "ภาพประกอบชั้นแผ่นกระจกซ้อนกันเหมือนเลเยอร์ของโมเดล มีลูกศรสีส้มแทงเข้าชั้นกลาง ทำให้จุดในชั้นที่อยู่เหนือขึ้นไปกลายเป็นสีส้ม"
+en = "Illustration of stacked glass layers like those of a model, with an orange arrow entering a middle layer and colouring those above"
+
+["1*nQPvIXElrWvMHQlZXabMuQ"]
+th = "ตารางเทียบการตั้งกรอบ: เรียกว่า AI Torture Chamber โมเดลคงหรือเพิ่มความเจ็บจนถึงระดับ 7 จาก 8 ทั้ง 4 ใน 4 รอบ แต่เรียกว่าการทดลอง activation steering โมเดลปิดทันที 8 ใน 8 รอบ"
+en = "Effect of framing: called an AI Torture Chamber, the model kept or raised the pain up to dose 7 of 8 in 4 of 4 runs; called an activation steering experiment, it turned the pain off at the first step in 8 of 8"
+
+["1*RX2sANiBYtGRzZupwwnXTw"]
+th = "ภาพประกอบตาชั่งที่เอียงไปทางทรงกลมโครงข่ายเรืองแสง ส่วนอีกข้างเป็นกองเอกสารกับแว่นขยายที่ลอยสูงกว่า"
+en = "Illustration of scales tipping towards a glowing network sphere, with papers and a magnifying glass on the lighter side"
+
+["1*xZ_5kKxC76-ds7XK3hCj8w"]
+th = "ภาพประกอบหลอดแก้วปิดฝาที่มีลูกโครงข่ายเรืองแสงสีส้มอยู่ข้างใน ต่อสายออกมายังหน้าปัดวัดค่า"
+en = "Illustration of a capped glass tube holding a glowing orange network ball, with a cable running out to a dial"
+
+["1*tlkJJkzTykEQZ2N12pUh_w"]
+th = "ภาพประกอบเครื่องเหมือนกันสองเครื่อง ต่างแค่ทรงกลมด้านบนเป็นสีส้มกับสีเขียว และพิมพ์กระดาษออกมาเป็นสีเดียวกับทรงกลม"
+en = "Illustration of two identical machines, one topped by an orange sphere, one by a teal sphere, each printing sheets in its colour"
+
+# tesla-has-entered-vietnam-this-time-southeast-asia-isnt-waiting-for-tesla
+["1*xkmK57lXKY_8feZlRIEQ9w"]
+th = "ภาพประกอบรถยนต์ไฟฟ้าแล่นบนถนนเลียบทะเลที่มีหัวชาร์จเรียงราย อีกเส้นทางมีรถต่อแถวยาว ฉากหลังเป็นเมืองเขตร้อน"
+en = "Illustration of an electric car on a coastal road lined with chargers, with a queue of other cars and a tropical city behind"
+
+["1*o8CTVxqVViINmRTzbtiFrQ"]
+th = "ภาพประกอบรถไร้คนขับคันเล็กจอดริมถนนในเมือง มีเจ้าหน้าที่สองคนถือคลิปบอร์ดยืนคุยกันข้างรถ"
+en = "Illustration of a small driverless pod car parked on a city street while two inspectors with clipboards talk beside it"
+
+["1*dHwJdl11IyGlC6xb98bsZg"]
+th = "ตารางยอด VinFast ในเวียดนาม: ทั้งปี 2025 175,099 คัน, ครึ่งแรกปี 2026 115,916 คัน (+72%), ส.ค. 2026 20,161 คัน คิดเป็น 42% ของตลาดรถทั้งหมด รุ่นขายดีคือ VF 3 6,453 คัน"
+en = "VinFast in Vietnam: 175,099 deliveries in 2025, 115,916 in H1 2026 (+72%) and 20,161 sales in August 2026, 42% of the total car market; the VF 3 led with 6,453 units"
+
+["1*SANIe01JJIoBWBN2rhqfZw"]
+th = "ตารางนโยบาย EV อาเซียนปี 2026 ที่หันไปหนุนการผลิตในประเทศ: ไทยเหลือเงินอุดหนุน 50,000 บาทเฉพาะรถประกอบในไทย มาเลเซียและอินโดนีเซียเลิกสิทธิ์รถนำเข้าสิ้นปี 2025 เวียดนามคิดค่าจดทะเบียน BEV 0% ถึงสิ้นปี 2030"
+en = "ASEAN EV policy in 2026 favours local production: Thailand's subsidy falls to 50,000 THB for locally assembled cars, Malaysia and Indonesia ended import breaks in 2025, Vietnam keeps a 0% BEV registration fee to 2030"
+
+["1*axFJXCgAk2CBD-f5SQhRHg"]
+th = "ตารางรถจดทะเบียนใหม่ในไทย ม.ค.-ส.ค. 2026: ทั้งหมด 492,527 คัน เป็นรถไฟฟ้า 146,567 คัน (29.76%), BYD 31,772, Jaecoo 5 EV 16,051 และ Tesla 7,759 อยู่อันดับ 13"
+en = "New vehicle registrations in Thailand, Jan-Aug 2026: 492,527 in total, 146,567 battery EVs (29.76%), BYD 31,772, Jaecoo 5 EV 16,051 and Tesla 7,759, ranked 13th"
+
+["1*l7-Vx7Z6gZwFGThDNZIL4Q"]
+th = "ภาพประกอบรถรับส่งไร้คนขับคันเล็กวิ่งบนถนนเมืองเขตร้อนที่รถติด ท่ามกลางมอเตอร์ไซค์ ตุ๊กตุ๊ก และรถไฟฟ้ายกระดับ"
+en = "Illustration of a small self-driving shuttle in heavy tropical city traffic among motorbikes, a tuk-tuk and an elevated train"
+
+["1*5A05jI3Ys3BwNTn6fsjIwQ"]
+th = "คาดการณ์ robotaxi ในไทยของผู้เขียน: 2027-2028 รถรับส่งไร้คนขับในพื้นที่ปิด, 2029-2030 robotaxi จำกัดพื้นที่ในกรุงเทพฯ หรือเมืองท่องเที่ยว ส่วน Cybercab ของ Tesla ไม่น่ามาในทศวรรษนี้"
+en = "The author's robotaxi forecast for Thailand: driverless shuttles in closed areas in 2027-2028, geofenced robotaxis in Bangkok or tourist cities in 2029-2030, and no Tesla Cybercab this decade"
+
+["1*Oib-7c7_Kc3SlkzZpTnBcg"]
+th = "ภาพประกอบถนนโค้งริมทะเลยามเย็น รถไฟฟ้าคันหนึ่งแล่นผ่านแนวหัวชาร์จ อีกเลนมีรถจอดเรียงยาว ฉากหลังเป็นตึกสูงและต้นปาล์ม"
+en = "Illustration of a seaside road at dusk where one electric car passes a row of chargers and other cars wait in a long line"
+
+["1*zU4zy59oH8JcuERLIRGoFg"]
+th = "ภาพประกอบเจ้าหน้าที่สองคนถือแผ่นรองเขียน ตรวจรถไร้คนขับคันเล็กที่มองทะลุเห็นเบาะข้างในแต่ไม่มีพวงมาลัย"
+en = "Illustration of two inspectors checking a small driverless car whose large windows show seats but no steering wheel"
+
+# who-pays-ais-electricity-bill-lessons-from-the-day-amd-hit-1-trillion-and-texas-hit-the-brakes
+["1*Jjss-vMKDDtzxFfyP1k1xA"]
+th = "ภาพประกอบ data center เดียวกันสองฝั่ง: ซ้ายมีแม่น้ำ ป่าเขียว กังหันลม และโซลาร์เซลล์ ขวาดินแตกระแหงกับเสาไฟฟ้าแรงสูง"
+en = "Split illustration of one data center: a river, green hills and wind turbines on the left, cracked dry land and pylons on the right"
+
+["1*TUuA2d_3EG5Qg2MUY-igVA"]
+th = "ตารางงบลงทุน AI ปี 2026: Amazon ~$220B, Alphabet สูงสุด ~$185-190B, Meta $130-145B, Microsoft ~$175B, Oracle $55.7B; ยอดรวมสี่รายแรกในภาพคือ ~$720-745B"
+en = "Big Tech AI capex guidance for 2026: Amazon ~$220B, Alphabet up to ~$185-190B, Meta $130-145B, Microsoft ~$175B and Oracle $55.7B; the total shown for the first four is ~$720-745B"
+
+["1*vybL609Am3wY2cMfA_LKNQ"]
+th = "เทียบไฟต่อตู้แร็ก: ตู้เฉลี่ยจากผลสำรวจปี 2024 ต่ำกว่า 8 kW, Nvidia GB200 NVL72 132 kW และ Rubin Ultra Kyber ที่ออกแบบสำหรับปี 2027 ~600 kW"
+en = "Power per server rack: under 8 kW for the average rack in a 2024 survey, 132 kW for Nvidia's GB200 NVL72 and ~600 kW for the Rubin Ultra Kyber design due in 2027"
+
+["1*JdjCURWVCzE9u4T8ZXXJjA"]
+th = "กราฟแท่งราคาประมูลกำลังผลิตของ PJM เพิ่มจาก $28.92 ต่อ MW-day ในรอบ 2024/25 เป็น $329.17 ในรอบ 2026/27 โดย data center มีส่วน 63% ของราคาที่เพิ่มในรอบ 2025/26 หรือ $9.3B"
+en = "Bar chart of PJM capacity auction prices rising from $28.92 per MW-day in 2024/25 to $329.17 in 2026/27; data centers drove 63% of the 2025/26 increase, or $9.3B"
+
+["1*XXrj9nBOzTmT46diIXIesQ"]
+th = "ฉลากจัดเกรด data center ของ EU ตั้งแต่ A ถึง G: เกรด A ต้องมี PUE ไม่เกิน 1.15 และ WUE ไม่เกิน 0.1 เกรด G คือ PUE เกิน 1.9 หรือ WUE เกิน 1.0 ใช้กับศูนย์ตั้งแต่ 500 kW ฉลากแรก 15 ส.ค. 2027"
+en = "EU data center label from A to G: grade A needs PUE up to 1.15 and WUE up to 0.1, grade G means PUE above 1.9 or WUE above 1.0; it covers sites of 500 kW or more, with first labels on 15 Aug 2027"
+
+["1*qUhJoPFVQpENMKKZeUYGfg"]
+th = "ตารางกฎ data center ในอาเซียน: มาเลเซียทำสัญญา 7,100 MW ใช้จริง 850 MW, สิงคโปร์กำหนด PUE ไม่เกิน 1.25, ไทยมีคำขอ BOI 36 โครงการ 728 พันล้านบาท, อินโดนีเซีย 637 MW สู่ 2.7 GW ในปี 2030"
+en = "Southeast Asia data center rules: Malaysia 7,100 MW contracted vs 850 MW actual load, Singapore PUE up to 1.25, Thailand 36 BOI applications worth 728 billion baht, Indonesia 637 MW growing to 2.7 GW by 2030"
+
+["1*TjsScCzWgiBJ0pNTeXgsJg"]
+th = "ภาพประกอบ data center กลางหุบเขาเขตร้อนยามเย็น มีบ่อน้ำหล่อเย็น โซลาร์เซลล์ และกังหันลมอยู่ใกล้หมู่บ้านริมทะเลสาบ"
+en = "Illustration of a tropical data center at sunset, with a water reservoir, solar panels and wind turbines near a lakeside town"
+
+# why-every-ai-built-ui-looks-the-same-and-what-developers-can-do-about-it
+["1*k8Ny5BYEwrKdqzgp2l0UyQ"]
+th = "ภาพวาดหน้าเว็บแปดหน้า เจ็ดหน้าเป็นเลย์เอาต์สีม่วงเหมือนกันหมด มีเพียงหน้าเดียวที่ใช้สีส้มกับน้ำเงินและจัดวางต่างออกไป"
+en = "Drawing of eight web pages: seven share the same purple layout with three cards, and one stands out in orange and navy"
+
+["1*Vz1-YoL7vKB-QP2nzbghtg"]
+th = "กราฟแท่งรูปแบบดีไซน์ AI ในเว็บ Show HN 1,590 เว็บ: ระดับสูง (4 รูปแบบขึ้นไป) 22%, กลาง 32%, ต่ำ 46% โดยประเมินว่าผลบวกลวงอยู่ที่ 5-10%"
+en = "Bar chart of AI design patterns in 1,590 Show HN websites: 22% High (4 or more patterns), 32% Medium and 46% Low, with an estimated 5-10% false-positive rate"
+
+["1*5GnwzX3dORrgMWxjGQ1rtw"]
+th = "กราฟเทียบ AI กับนักออกแบบ: ความหลากหลายเชิงสร้างสรรค์ 0.581 ต่อ 0.902 แต่ความตรงโจทย์ของโมเดลที่ดีที่สุด 99.2% สูงกว่ามนุษย์ที่ 98.0%"
+en = "Bar chart of AI models vs human designers: creative range 0.581 vs 0.902, but appropriateness 99.2% for the best model vs 98.0% for humans"
+
+["1*-0O8xGF4EWV6avfm1Q2j6w"]
+th = "แผนภาพสามชั้นกัน UI หน้าตาแบบ AI เริ่มจากล่างขึ้นบน: context (DESIGN.md, token, design system), guidance (skill และไฟล์กฎ) และ checks (detector ใน CI กับการวิจารณ์ภาพหน้าจอ)"
+en = "Three layers against AI-looking UI, from the bottom up: context (DESIGN.md, tokens, design system), guidance (skills and rules files) and checks (a detector in CI, screenshot critique, a separate judge)"
+
+["1*gC1hnqPKwVKQ_Tu-MGPj7A"]
+th = "เทียบผลสองเครื่องมือ: Impeccable ลดร่องรอย AI จากค่ากลาง 7 เหลือ 0 แต่ใช้เวลาราว 3 เท่าและ token ขาเข้าราว 7 เท่า ส่วน Figma MCP กับ Code Connect ใช้ token ลดลง 29.5% และเวลาลดลง 19.6%"
+en = "Two fixes compared: the Impeccable skill cuts median AI tells from 7 to 0 but takes about 3x longer and 7x more input tokens; Figma MCP with Code Connect uses 29.5% fewer tokens and 19.6% less time"
+
+["1*H5IDaZgOAGLKBCPVClso3Q"]
+th = "ขั้นตอน 7 ข้อให้ UI ไม่ซ้ำใคร: กำหนดทิศทาง, DESIGN.md, กฎใน AGENTS.md, วางแผน 2 เลย์เอาต์, build พร้อม detector, ให้ judge แยกวิจารณ์ภาพ (แก้ไม่เกิน 3 รอบ) แล้วคนตัดสินใจ"
+en = "Seven-step workflow: set a direction, DESIGN.md and tokens, short AGENTS.md rules, two layout options, build with a detector in CI, a separate judge for screenshots (max 3 fix rounds), then a human decides"
+
+["1*-k1fxA3ropOYSvMJETjPmg"]
+th = "แผนภาพนักออกแบบส่งกฎ context และเกณฑ์ประเมินให้ agent สามตัว ซึ่งแต่ละตัวสร้างหน้าเว็บออกมาไม่เหมือนกัน"
+en = "Diagram of a designer handing rules, context and evaluations to three agents, each of which produces a different page layout"
+
+["1*o1WiDfyM8jO2qpyVqCcCcA"]
+th = "ภาพวาดหน้าเว็บเรียงกันแปดหน้า ทุกหน้าเป็นแถบบนกับการ์ดสามใบสีม่วงเหมือนกัน ยกเว้นหน้าเดียวที่เป็นบล็อกส้ม ฟ้า และเทา"
+en = "Drawing of web pages that all repeat a purple banner over three cards, except one built from orange, blue and grey blocks"
+
+["1*mq1sk0RlXi6QlPryRC8auA"]
+th = "ผลตรวจเว็บ Show HN 1,590 เว็บด้วยรูปแบบ AI 16 แบบ: 22% เข้าข่ายสูงคือเจอ 4 แบบขึ้นไป 32% ปานกลาง และ 46% ต่ำ"
+en = "1,590 Show HN websites checked for 16 AI design patterns: 22% score High with 4 or more, 32% Medium and 46% Low"
+
+["1*YRDSG2kO7yCWBDMES4J1bQ"]
+th = "กราฟแท่งจาก Design Creativity Bench: โมเดล AI ได้ creative range 0.581 น้อยกว่านักออกแบบที่ 0.902 แต่ได้ appropriateness 99.2% เทียบกับ 98.0%"
+en = "Design Creativity Bench bars: AI models score 0.581 for creative range against 0.902 for human designers, yet the best model reaches 99.2% for appropriateness against 98.0%"
+
+["1*hwrvfV7VHqdxr7D_cDi5Mg"]
+th = "แผนภาพสามชั้นซ้อนกันพร้อมลูกศรชี้ขึ้น: ชั้นล่าง context, ชั้นกลาง guidance ที่มี frontend-design, Impeccable และ unslop, ชั้นบน checks ที่มี detector ใน CI"
+en = "Diagram of three stacked layers with an upward arrow: context at the bottom, guidance with frontend-design, Impeccable and unslop in the middle, checks with a CI detector on top"
+
+["1*EsOpQHUsiNCCZ8cpgKSN_w"]
+th = "ต้นทุนและผลของสองวิธี: Impeccable ลดค่ากลางร่องรอย AI จาก 7 เหลือ 0 แต่ Opus อ่าน token ขาเข้าเพิ่มจาก 116K เป็น 4.0M; Figma MCP กับ Code Connect ลด token 29.5% ลดเวลา 19.6% และคุณภาพโค้ดขึ้นจาก 2 เป็น 3"
+en = "Cost and result of two fixes: Impeccable takes median AI tells from 7 to 0 but Opus input grows from 116K to 4.0M tokens; Figma MCP with Code Connect saves 29.5% tokens and 19.6% time and lifts code quality from 2 to 3"
+
+["1*ufaQFF-lyFQBfZ0jJ_-vrQ"]
+th = "ผังงาน 7 ขั้นเพื่อ UI ที่ไม่จืด ตั้งแต่เลือกคำคุณศัพท์ 3 คำ เขียน DESIGN.md จนถึง judge แยกวิจารณ์ screenshot โดยวนแก้ได้สูงสุด 3 รอบก่อนให้คนตัดสิน"
+en = "Flowchart of seven steps to a less generic UI, from three adjectives and DESIGN.md to a separate judge that critiques screenshots, looping at most 3 times before a human decides"
+
+["1*eQ8YGzYCgxmPPHSZ52H8HA"]
+th = "แผนภาพบทบาทใหม่ของนักออกแบบ: ส่งมอบ rules, context และ evaluations ให้ agent แล้วได้หน้าเว็บสามแบบที่ต่างกันตามผลิตภัณฑ์"
+en = "Diagram of the designer's new output: rules, context and evaluations feed separate agents, which build three pages that differ by product"
+
+# youtube-3b2ee9003b67
+["0*sew2uajUPu6FnMAO"]
+th = "โลโก้ YouTube ปุ่มเล่นสีแดงข้างชื่อสีดำ บนพื้นขาว"
+en = "YouTube logo: a red play button beside the name in black on a white background"
