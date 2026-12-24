@@ -54,7 +54,7 @@ line-break:auto;text-rendering:optimizeLegibility;-webkit-font-smoothing:antiali
 main{flex:1 0 auto}
 [lang="th"]{font-synthesis-style:none;text-underline-offset:.3em;hyphens:manual}
 [lang="en"]{hyphens:manual}
-h1,h2,h3{text-wrap:balance}
+h1,h2,h3{text-wrap:balance;overflow-wrap:anywhere}
 ::selection{background:var(--c-selection)}
 a{color:inherit}
 img{max-width:100%;height:auto}
@@ -163,7 +163,7 @@ padding:8px 12px;border-radius:4px;text-decoration:none}
 .arch{list-style:none;margin:0;padding:0}
 .arch li{display:flex;gap:16px;padding:10px 0;border-bottom:1px solid var(--c-border);font:16px/1.5 var(--font-sans)}
 .arch time{flex:none;width:6.5em;color:var(--c-text-muted);font-size:14px;line-height:1.72;font-variant-numeric:tabular-nums}
-.arch a{text-decoration:none}.arch a:hover{text-decoration:underline 1px var(--c-link-line);text-underline-offset:.18em}
+.arch a{min-width:0;overflow-wrap:anywhere;text-decoration:none}.arch a:hover{text-decoration:underline 1px var(--c-link-line);text-underline-offset:.18em}
 /* fixed grid cells: pill widths change on font swap, so a wrapping flex row would reflow (CLS) */
 .tags.tag-cloud{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin-top:32px}
 .tags.tag-cloud .tag{display:flex;justify-content:space-between;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px}
@@ -274,7 +274,9 @@ max-height:calc(100vh - 64px);overflow-y:auto;overscroll-behavior:contain;scroll
 .prose figure img{display:block;width:calc(100% + 2*var(--gutter));max-width:none;margin-inline:calc(-1*var(--gutter));height:auto;background:var(--c-surface)}
 @media (min-width:728px){.prose figure img{width:100%;margin-inline:0}}
 .prose figcaption{margin-top:12px;text-align:center;font:14px/var(--lh-caption) var(--font-sans);color:var(--c-text-muted)}
-.zoom{display:block;width:100%;padding:0;margin:0;border:0;background:none;cursor:zoom-in}
+.zoom-box{position:relative}
+.zoom{position:absolute;top:0;left:calc(-1*var(--gutter));width:calc(100% + 2*var(--gutter));height:100%;padding:0;margin:0;border:0;background:none;cursor:zoom-in}
+@media (min-width:728px){.zoom{left:0;width:100%}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .prose figure img{outline:1px solid var(--c-border);outline-offset:-1px}}
 [data-theme="dark"] .prose figure img{outline:1px solid var(--c-border);outline-offset:-1px}
 .prose blockquote{margin-inline:0;border-left:3px solid var(--c-text);padding-left:20px}
@@ -327,7 +329,7 @@ padding:16px 24px;white-space:pre;overflow-x:auto;overscroll-behavior-x:contain;
 .prevnext a:hover span{text-decoration:underline 1px var(--c-link-line);text-underline-offset:.18em}
 .prevnext .nx{text-align:right}
 .prevnext small{display:block;font:14px/1.5 var(--font-sans);color:var(--c-text-muted)}
-.prevnext span{display:block;font:600 16px/1.45 var(--font-sans);margin-top:4px}
+.prevnext span{display:block;overflow-wrap:anywhere;font:600 16px/1.45 var(--font-sans);margin-top:4px}
 .nl{margin-top:32px;padding:24px;background:var(--c-surface);border-radius:var(--r);font-family:var(--font-sans)}
 .nl h2{margin:0;font:600 18px/1.4 var(--font-sans)}
 .nl p{margin:4px 0 0;font-size:14px;line-height:1.6;color:var(--c-text-muted)}
