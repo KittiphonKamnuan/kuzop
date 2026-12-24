@@ -127,6 +127,9 @@
     if (!btn || !pre) return;
     btn.hidden = false;
     var ico = ic("copy", "i-s"), lab = d.createElement("span");
+    var scrolls = function () { if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0; else pre.removeAttribute("tabindex"); };
+    scrolls();
+    if (w.ResizeObserver) new ResizeObserver(scrolls).observe(pre);
     lab.textContent = btn.textContent; btn.textContent = ""; btn.appendChild(ico); btn.appendChild(lab);
     var use = $("use", ico), back;
     btn.addEventListener("click", function () {
@@ -141,10 +144,12 @@
   if (prose && w.HTMLDialogElement) {
     var dlg, big, cap;
     $$("figure img", prose).forEach(function (img) {
-      var b = d.createElement("button");
-      b.type = "button"; b.className = "zoom"; b.setAttribute("aria-label", L.zoom);
-      img.parentNode.insertBefore(b, img);
-      b.appendChild(img);
+      /* the button lies over the picture, not around it: reader modes drop buttons with their content */
+      var b = d.createElement("button"), box = d.createElement("div");
+      b.type = "button"; b.className = "zoom"; b.setAttribute("aria-label", img.alt ? L.zoom + ": " + img.alt : L.zoom);
+      box.className = "zoom-box";
+      img.parentNode.insertBefore(box, img);
+      box.appendChild(img); box.appendChild(b);
       b.addEventListener("click", function () {
         if (!dlg) {
           dlg = d.createElement("dialog");
