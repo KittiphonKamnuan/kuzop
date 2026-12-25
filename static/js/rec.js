@@ -145,7 +145,7 @@
      until the reader asks for it. */
   var tab = d.querySelector('[data-sort="foryou"]'), box = d.getElementById("foryou"), front = d.getElementById("front"), feed = d.getElementById("feed");
   if (!tab || !box || !front || !feed || !w.kzTab) return;
-  var built = [[].slice.call(front.children), [].slice.call(feed.children)], SHOW = 14, turn = 0, tm, held, from, say, byKey;
+  var built = [[].slice.call(front.children), [].slice.call(feed.children)], SHOW = 14, turn = 0, tm, held, from, say, busy;
   /* Outside the tab panel, so it stays in the page: says the new note after a button in the panel. */
   var live = el("p", "sr-only");
   live.setAttribute("role", "status"); box.parentNode.appendChild(live);
@@ -226,19 +226,20 @@
     var b = el("button", "btn-ghost", text);
     b.type = "button";
     b.addEventListener("click", function (e) {
-      byKey = e.detail === 0; say = true; live.textContent = "";  /* before disabling drops the focus */
+      say = true; live.textContent = "";
+      if (e.detail === 0) tab.focus();  /* keyboard: now, because disabling the button drops the focus in Chromium */
       b.disabled = true; fn();
     });
     return b;
   }
   function foot(text, buttons) {
-    var a = d.activeElement, had = box.contains(a) || (byKey && !box.hidden && (!a || a === d.body));
+    var had = box.contains(d.activeElement);
     box.textContent = "";
     box.appendChild(note(text));
     if (buttons.length) { var c = el("div", "ctl"); buttons.forEach(function (b) { c.appendChild(b); }); box.appendChild(c); }
     if (had) tab.focus();
     if (say && !box.hidden) live.textContent = text;
-    say = byKey = false;
+    say = false;
   }
   function failed(again) { return function () { ready(); foot(L.fail, [button(L.retry, again)]); }; }
   /* Applies a change on the server first (signed in), so a failure never looks like success.
@@ -248,46 +249,50 @@
     if (!signedIn()) return done();
     call(method, path, body).then(done, function (e) { if (e.status === 401) done(); else failed(retry)(); });
   }
-  /* What a list is built from: another tab can change any of it (sign-out, clearing, turning off). */
-  function state() { return [get(KEY), get("kz-user"), get("kz-rec")].join("\n"); }
+  /* What a list is built from: another tab can change any of it (sign-out, clearing, turning off). "kz-at": see kzUser.mark in site.js. */
+  function state() { return [get(KEY), get("kz-user"), get("kz-rec"), get("kz-at")].join("\n"); }
   function visible() { return tab.getAttribute("aria-selected") === "true" && !front.hidden && getComputedStyle(front).visibility === "visible"; }
   function showHeld() { var f = held; held = null; f(); }
   function showOff() {
-    turn++; held = null; from = state(); latest();
-    foot(L.off, [button(L.start, function () { change("PATCH", "/me", { personalize: true }, function () { put("kz-rec", null); reload(); }); })]);
+    turn++; held = null; busy = false; from = state(); latest();
+    foot(L.off, [button(L.start, function () { change("PATCH", "/me", { personalize: true }, function () { put("kz-rec", null); w.kzUser.mark(); reload(); }); })]);
   }
   /* A load the reader started: hide the list again for a moment, as on the first one (theme.js). */
-  function reload() {
+  function wait() {
     d.documentElement.classList.add("fy-wait");
     clearTimeout(tm); tm = setTimeout(ready, 2500);
-    load();
   }
+  function reload() { wait(); load(); }
   function load() {
-    held = null; from = state();
+    held = null; busy = false; from = state();
     if (off()) return showOff();
     if (!hist().length && !signedIn()) { turn++; latest(); return foot(L.none, []); }
     var me = ++turn;
+    busy = true;
     Promise.all([ask({ limit: 12 }), fetch("/stories.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })]).then(function (a) {
       if (me !== turn) return;
+      busy = false;
       var j = a[0];
       if (!j.on) { put("kz-rec", "off"); put(KEY, null); return showOff(); }
-      var stop = button(L.stop, function () { change("PATCH", "/me", { personalize: false }, function () { put("kz-rec", "off"); put(KEY, null); showOff(); }); });
+      var stop = button(L.stop, function () { change("PATCH", "/me", { personalize: false }, function () { put("kz-rec", "off"); put(KEY, null); w.kzUser.mark(); showOff(); }); });
       if (!j.items.length) { latest(); return foot(L.none, [stop]); }
       var apply = function () {
         personal(mine(j.items, a[1].stories));
         foot(j.signed_in ? L.acct : L.local, [
-          button(L.clear, function () { change("DELETE", "/me/reads", null, function () { put(KEY, null); latest(); reload(); }); }), stop]);
+          button(L.clear, function () { change("DELETE", "/me/reads", null, function () { put(KEY, null); w.kzUser.mark(); latest(); box.textContent = ""; reload(); }); }), stop]);
       };
       if (!visible()) return apply();
       /* The reader can already see the latest stories: nothing moves until they ask. */
       held = apply; ready();
       foot(L.held, [button(L.show, function () { showHeld(); tab.scrollIntoView(); })]);
-    }).catch(function () { if (me === turn) failed(reload)(); });
+    }).catch(function () { if (me === turn) { busy = false; failed(reload)(); } });
   }
   tab.addEventListener("click", function () {
+    var seen = visible();
     w.kzTab("foryou");
     if (state() !== from) { latest(); box.textContent = ""; reload(); }
     else if (held) showHeld();
+    else if (busy) { if (!seen && !d.documentElement.classList.contains("fy-wait")) wait(); }  /* the answer is on its way */
     else if (!w.kzOwn) reload();
   });
   tm = setTimeout(ready, 2500);

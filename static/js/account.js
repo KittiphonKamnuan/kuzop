@@ -78,7 +78,7 @@
       if (code.length !== 6) return fault(f2.code, L.digits);
       sending = true; busy(f2, true);
       call("POST", "/auth/verify", { email: email, code: code }).then(function (j) {
-        kzUser.set(j.user); location.replace(dest());
+        kzUser.set(j.user); kzUser.mark(); location.replace(dest());
       }).catch(function (x) { sending = false; busy(f2, false); f2.code.value = ""; fault(f2.code, x.text || L.fail); });
     });
     f2.code.addEventListener("input", function () {
@@ -121,6 +121,7 @@
       var body = { display_name: f.display_name.value, avatar_color: f.avatar_color.value, personalize: f.personalize.checked }, path = "/me";
       if (f.newsletter.value !== user.newsletter) { body.newsletter = f.newsletter.value; path += "?newsletter_was=" + user.newsletter; }
       call("PATCH", path, body).then(function (j) {
+        if (j.user.personalize !== user.personalize) kzUser.mark();
         if (j.user.personalize) try { localStorage.removeItem("kz-rec"); } catch (e) {}
         show(j.user); saved.textContent = L.saved;
       }).catch(function (x) {
@@ -134,6 +135,7 @@
       b.disabled = true; m.textContent = "";
       call("DELETE", "/me/reads").then(function () {
         try { localStorage.removeItem("kz-hist"); } catch (e) {}
+        kzUser.mark();
         m.textContent = L.cleared;
       }).catch(function (x) { if (x.status === 401) return gone(); m.textContent = x.text || L.fail; }).then(function () { b.disabled = false; });
     });

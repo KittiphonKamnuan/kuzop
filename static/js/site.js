@@ -237,6 +237,8 @@
     initial: function (u) { var n = u.display_name || u.email; return (n.match(/[\u0E01-\u0E2Ea-z0-9]/i) || Array.from(n))[0].toUpperCase(); },
     paint: function (el, u) { el.textContent = this.initial(u); el.setAttribute("data-c", u.avatar_color); },
     set: function (u) { store.set("kz-user", JSON.stringify({ i: this.initial(u), c: u.avatar_color })); if (u.personalize === false) { store.set("kz-rec", "off"); try { localStorage.removeItem("kz-hist"); } catch (e) {} } header(); },
+    /* The account or its history changed, which "kz-user" and "kz-hist" may not show: rec.js in another tab looks at this. */
+    mark: function () { store.set("kz-at", String(Date.now())); },
     /* Signing out also forgets this browser's reading history, so the next account here does not inherit it. */
     clear: function () { try { if (store.get("kz-user")) localStorage.removeItem("kz-hist"); localStorage.removeItem("kz-user"); } catch (e) {} header(); }
   };
