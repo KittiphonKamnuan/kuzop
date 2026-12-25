@@ -474,8 +474,8 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hi
 .cl-h a{color:var(--c-accent);text-decoration:none}
 .cl-h a:hover{text-decoration:underline 1px;text-underline-offset:.25em}
 .fc-cluster ul,.quick,.pop ol{list-style:none;margin:4px 0 0;padding:0}
-.fc-cluster li,.quick li{padding:12px 0;border-top:1px solid var(--c-border)}
-.fc-cluster li:first-child,.quick li:first-child{border-top:0}
+.fc-cluster li,.quick li{padding:12px 0}
+.fc-cluster li:not([hidden])~li,.quick li:not([hidden])~li{border-top:1px solid var(--c-border)}
 .fc-cluster li a,.quick li a{display:block;font:600 16px/var(--lh-card-title) var(--font-sans);text-decoration:none}
 .fc-cluster .meta,.quick .meta{display:block;margin-top:2px}
 .home-side{padding-bottom:16px}

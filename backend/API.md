@@ -273,6 +273,7 @@ kuzop-api migrate                               # apply migrations and exit
 kuzop-api healthcheck                           # container HEALTHCHECK probe
 ```
 
+`send-newsletter` skips (and does not mark as sent) subscribers in a language the story has no version in.
 Each confirmed subscriber gets an issue in their language, with a per-subscriber unsubscribe link and
 `List-Unsubscribe` / `List-Unsubscribe-Post` headers. Sends are recorded per (story, subscriber), so
 re-running only retries the ones that failed. Whoever unsubscribes or deletes the account before their
