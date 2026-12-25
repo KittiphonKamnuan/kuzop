@@ -8,14 +8,14 @@
   if (!api) return;
   var KEY = "kz-hist", MAX = 80, BYTES = 3400, NEED = 10;
   var L = lang === "th" ? {
-    because: "เพราะคุณอ่าน ", more: "เรื่องอื่นที่น่าสนใจ", min: function (n) { return "อ่าน " + n + " นาที"; }, loading: "กำลังเลือกบทความ",
+    min: function (n) { return "อ่าน " + n + " นาที"; },
     local: "เลือกจากบทความที่คุณอ่านในเบราว์เซอร์นี้ เราไม่เก็บประวัตินี้ไว้ในระบบ", acct: "เลือกจากบทความที่คุณอ่าน ประวัติเก็บไว้กับบัญชีของคุณ",
-    none: "ยังไม่มีบทความแนะนำ อ่านบทความสักเรื่องแล้วกลับมาดูอีกครั้ง", off: "ปิดการแนะนำอยู่ เราไม่เก็บประวัติการอ่านของคุณ",
+    none: "ตอนนี้แสดงเรื่องล่าสุด อ่านบทความสักเรื่อง แล้วรายการนี้จะเปลี่ยนตามเรื่องที่คุณสนใจ", off: "ปิดการแนะนำอยู่ จึงแสดงเรื่องล่าสุด เราไม่เก็บประวัติการอ่านของคุณ",
     clear: "ล้างประวัติการอ่าน", stop: "ปิดการแนะนำ", start: "เปิดการแนะนำ", fail: "โหลดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", retry: "ลองใหม่"
   } : {
-    because: "Because you read ", more: "More for you", min: function (n) { return n + " min read"; }, loading: "Choosing stories",
+    min: function (n) { return n + " min read"; },
     local: "Based on what you read in this browser. We do not store this history.", acct: "Based on what you read. The history is kept with your account.",
-    none: "No recommendations yet. Read a story, then come back.", off: "Recommendations are off. We do not keep your reading history.",
+    none: "These are the latest stories. Read one, and this list will follow your interests.", off: "Recommendations are off, so these are the latest stories. We do not keep your reading history.",
     clear: "Clear reading history", stop: "Turn off", start: "Turn on", fail: "Could not load. Please try again.", retry: "Try again"
   };
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -79,23 +79,6 @@
     items.forEach(function (s) { if (s.url && s.title) ul.appendChild(card(s, h)); });
     return ul;
   }
-  /* One heading per reason, instead of repeating the same reason on every story. */
-  function groups(items) {
-    var out = [], by = {};
-    items.forEach(function (s) {
-      var k = s.because ? s.because.url : "";
-      if (!by[k]) out.push(by[k] = { why: s.because, items: [] });
-      by[k].items.push(s);
-    });
-    out.sort(function (a, b) { return !a.why - !b.why; });
-    return out.map(function (g) {
-      var sec = el("section", "why"), h = el("h2", "because", g.why ? L.because : L.more);
-      if (g.why) h.appendChild(link(g.why.url, g.why.title));
-      sec.appendChild(h); sec.appendChild(cards(g.items, "h3"));
-      return sec;
-    });
-  }
-
   /* ---- article: record reading, then personalize the related stories ---- */
   var art = d.querySelector("article.art[data-story]"), prose = d.querySelector(".prose");
   if (art && prose) {
@@ -153,9 +136,73 @@
     }
   }
 
-  /* ---- home: "For you" tab ---- */
-  var tab = d.querySelector('[data-sort="foryou"]'), box = d.getElementById("foryou");
-  if (!tab || !w.kzTab) return;
+  /* ---- home: "For you" tab ----
+     The page comes with the latest stories in #front and #feed. A reader with a history gets the same
+     layout with their own stories. The class "fy-wait" (theme.js) hides the latest ones until then,
+     so nothing changes in front of the reader. */
+  var tab = d.querySelector('[data-sort="foryou"]'), box = d.getElementById("foryou"), front = d.getElementById("front"), feed = d.getElementById("feed");
+  if (!tab || !box || !front || !feed || !w.kzTab) return;
+  var built = [[].slice.call(front.children), [].slice.call(feed.children)], SHOW = 14, turn = 0, tm;
+  function fill(a, b) { front.replaceChildren.apply(front, a); feed.replaceChildren.apply(feed, b); }
+  function ready() { clearTimeout(tm); d.documentElement.classList.remove("fy-wait"); }
+  function own(on) {
+    w.kzOwn = on;
+    if (tab.getAttribute("aria-selected") === "true") w.kzTab("foryou");
+  }
+  function latest() { fill(built[0], built[1]); own(false); ready(); }
+  /* Same markup as the "feedcard" component in templates/components.html. */
+  function feedcard(s, kind) {
+    var big = kind === "lead" || kind === "medium", pic = big ? s.cover : s.thumb.slice(0, 2);
+    if (kind === "medium" && !pic.length) { kind = "row"; big = false; }
+    var c = el("article", "fc fc-" + kind + (pic.length ? "" : " no-thumb")), body = el("div", "fc-body");
+    c.setAttribute("data-story", s.id);
+    if (pic.length) {
+      var a = link(s.url, ""), i = el("img");
+      a.className = big ? "fc-img" : "thumb"; a.tabIndex = -1; a.setAttribute("aria-hidden", "true");
+      i.alt = ""; i.decoding = "async"; i.width = big ? 720 : 160; i.height = big ? 405 : 107;
+      if (kind === "lead") i.setAttribute("fetchpriority", "high"); else i.loading = "lazy";
+      i.sizes = kind === "lead" ? "(min-width: 1080px) 660px, 100vw" : big ? "(min-width: 1080px) 380px, (min-width: 728px) 50vw, 100vw" : "(min-width: 552px) 160px, 112px";
+      i.srcset = pic.map(function (u, n) { return u + " " + (big ? [720, 1080] : [160, 320])[n] + "w"; }).join(", "); i.src = pic[big ? 0 : 1];
+      a.appendChild(i); c.appendChild(a);
+    }
+    if (s.topic) { var t = link(s.topic.url, s.topic.name); t.className = "label"; body.appendChild(t); }
+    var h = el("h2", "fc-t"); h.appendChild(link(s.url, s.title)); body.appendChild(h);
+    if (s.desc && kind !== "side") body.appendChild(el("p", "fc-d", s.desc));
+    var meta = el("p", "meta"), time = el("time", "", when(s.date)), mi = el("span", "mi"), st = el("span", "stat");
+    time.dateTime = new Date(s.date * 1000).toISOString().slice(0, 10);
+    meta.appendChild(time);
+    if (s.minutes) {
+      mi.appendChild(w.kzIcon("clock", "i-s")); mi.appendChild(d.createTextNode(L.min(s.minutes)));
+      meta.appendChild(d.createTextNode(" \u00b7 ")); meta.appendChild(mi);
+    }
+    st.setAttribute("data-stat", ""); st.hidden = true; meta.appendChild(st);
+    body.appendChild(meta); c.appendChild(body);
+    return c;
+  }
+  /* The picks, then the latest stories until the page has as many as it was built with. */
+  function mine(picks, all) {
+    var by = {}, out = [];
+    all.forEach(function (s) {
+      if (s.url[lang] && s.title[lang]) by[s.id] = { id: s.id, url: s.url[lang], title: s.title[lang], desc: s.desc[lang], topic: s.topic && s.topic[lang], date: s.date, minutes: s.minutes, thumb: s.thumb, cover: s.cover || [] };
+    });
+    picks.forEach(function (p) { if (by[p.id]) { out.push(by[p.id]); delete by[p.id]; } });
+    var read = {};
+    hist().forEach(function (x) { read[x[0]] = 1; });
+    Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return !!read[a.id] - !!read[b.id] || b.date - a.date; })
+      .forEach(function (s) { if (out.length < SHOW) out.push(s); });
+    return out;
+  }
+  function personal(items) {
+    var side = el("div", "front-side"), rest = [];
+    items.slice(1, 4).forEach(function (s) { side.appendChild(feedcard(s, "side")); });
+    items.slice(4).forEach(function (s, i) {
+      rest.push(feedcard(s, i < 2 || i === 6 || i === 7 ? "medium" : "row"));
+      if (i === 5) built[1].forEach(function (n) { if (n.classList.contains("fc-cluster")) rest.push(n); });
+    });
+    fill([feedcard(items[0], "lead"), side], rest);
+    own(true); ready();
+    if (w.kzStats) w.kzStats([].slice.call(d.querySelectorAll("#front [data-story], #feed .fc[data-story]")));
+  }
   function note(text) { return el("p", "note", text); }
   function button(text, fn) {
     var b = el("button", "btn-ghost", text);
@@ -163,14 +210,14 @@
     b.addEventListener("click", function () { b.disabled = true; fn(); });
     return b;
   }
-  function paint(nodes, buttons) {
+  function foot(text, buttons) {
     var had = box.contains(d.activeElement);
     box.textContent = "";
-    nodes.forEach(function (n) { box.appendChild(n); });
+    box.appendChild(note(text));
     if (buttons.length) { var c = el("div", "ctl"); buttons.forEach(function (b) { c.appendChild(b); }); box.appendChild(c); }
     if (had) tab.focus();
   }
-  function failed(again) { return function () { paint([note(L.fail)], [button(L.retry, again)]); }; }
+  function failed(again) { return function () { ready(); foot(L.fail, [button(L.retry, again)]); }; }
   /* Applies a change on the server first (signed in), so a failure never looks like success.
      401 means the session is gone and only this browser is left to change. */
   function change(method, path, body, done) {
@@ -179,19 +226,25 @@
     call(method, path, body).then(done, function (e) { if (e.status === 401) done(); else failed(retry)(); });
   }
   function showOff() {
-    paint([note(L.off)], [button(L.start, function () { change("PATCH", "/me", { personalize: true }, function () { put("kz-rec", null); load(); }); })]);
+    turn++; latest();
+    foot(L.off, [button(L.start, function () { change("PATCH", "/me", { personalize: true }, function () { put("kz-rec", null); load(); }); })]);
   }
   function load() {
     if (off()) return showOff();
-    if (!box.firstChild) paint([note(L.loading)], []);
-    ask({ limit: 8 }).then(function (j) {
+    if (!hist().length && !signedIn()) { turn++; latest(); return foot(L.none, []); }
+    var me = ++turn;
+    Promise.all([ask({ limit: 12 }), fetch("/stories.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })]).then(function (a) {
+      if (me !== turn) return;
+      var j = a[0];
       if (!j.on) { put("kz-rec", "off"); put(KEY, null); return showOff(); }
       var stop = button(L.stop, function () { change("PATCH", "/me", { personalize: false }, function () { put("kz-rec", "off"); put(KEY, null); showOff(); }); });
-      if (!j.items.length) return paint([note(L.none)], [stop]);
-      paint(groups(j.items).concat(note(j.signed_in ? L.acct : L.local)), [
+      if (!j.items.length) { latest(); return foot(L.none, [stop]); }
+      personal(mine(j.items, a[1].stories));
+      foot(j.signed_in ? L.acct : L.local, [
         button(L.clear, function () { change("DELETE", "/me/reads", null, function () { put(KEY, null); load(); }); }), stop]);
-    }).catch(failed(load));
+    }).catch(function () { if (me === turn) failed(load)(); });
   }
-  tab.hidden = !(hist().length || signedIn() || off());
-  tab.addEventListener("click", function () { w.kzTab("foryou"); load(); });
+  tab.addEventListener("click", function () { w.kzTab("foryou"); if (!w.kzOwn) load(); });
+  tm = setTimeout(ready, 2500);
+  load();
 })();

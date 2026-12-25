@@ -87,13 +87,16 @@
 {%- for t in config.extra.nav_topics %}<a href="{{ home }}tags/{{ t }}/">{{ names?[t] or t }}</a>{% endfor %}<a href="{{ home }}posts/">{{ trans(key="archive", lang=lang) }}</a>
 </nav>
 <div class="tabs" role="tablist" aria-label="{{ trans(key="sort_label", lang=lang) }}">
-<button type="button" role="tab" id="tab-latest" aria-selected="true" aria-controls="{% if pg == 1 %}front {% endif %}feed" data-sort="latest">{{ trans(key="sort_latest", lang=lang) }}</button>
-{%- if pg == 1 %}<button type="button" role="tab" id="tab-foryou" aria-selected="false" aria-controls="foryou" data-sort="foryou" hidden>{{ trans(key="sort_foryou", lang=lang) }}</button>{% endif %}
+{%- if pg == 1 %}
+{#- "For you" is the first tab. The page is built with the latest stories in it; rec.js puts the reader's own stories in the same places. -#}
+<button type="button" role="tab" id="tab-foryou" aria-selected="true" aria-controls="front feed foryou" data-sort="foryou">{{ trans(key="sort_foryou", lang=lang) }}</button>
+{%- endif %}
+<button type="button" role="tab" id="tab-latest" aria-selected="{% if pg == 1 %}false{% else %}true{% endif %}" aria-controls="{% if pg == 1 %}newest{% else %}feed{% endif %}" data-sort="latest">{{ trans(key="sort_latest", lang=lang) }}</button>
 <button type="button" role="tab" id="tab-popular" aria-selected="false" aria-controls="pop" data-sort="popular" hidden>{{ trans(key="sort_popular", lang=lang) }}</button>
 </div>
 {%- set_global shown = [p.path for p in paginator.pages] -%}
 {%- if pg == 1 %}
-<div class="front" id="front" role="tabpanel" aria-labelledby="tab-latest">
+<div class="front" id="front" role="tabpanel" aria-labelledby="tab-foryou" data-fy>
 {%- for p in paginator.pages[:1] %}
 {{<feedcard p={p} kind="lead" lang={lang} months={months} offset={off} rta={rta} rtb={rtb} base={base} names={names} eager={true} />}}
 {%- endfor %}
@@ -106,7 +109,7 @@
 {%- endif %}
 <div class="home-cols">
 <div class="home-main">
-<div class="feed" id="feed" role="tabpanel" aria-labelledby="tab-latest">
+<div class="feed" id="feed" role="tabpanel" aria-labelledby="{% if pg == 1 %}tab-foryou" data-fy{% else %}tab-latest"{% endif %}>
 {%- for p in paginator.pages[rest_from:] -%}
 {%- set i = loop.index0 -%}
 {%- set kind = "medium" if pg == 1 and (i < 2 or i == 6 or i == 7) else "row" -%}
@@ -127,11 +130,20 @@
 {%- endif -%}
 {%- endfor %}
 </div>
-{% if pg == 1 %}<div class="foryou" id="foryou" role="tabpanel" aria-labelledby="tab-foryou" hidden></div>{% endif %}
+{%- if pg == 1 %}
+<div class="foryou" id="foryou" role="tabpanel" aria-labelledby="tab-foryou"></div>
+<div class="newest" id="newest" role="tabpanel" aria-labelledby="tab-latest" hidden>
+<ul class="cards">
+{%- for p in paginator.pages %}
+{{<card p={p} lang={lang} months={months} offset={off} rta={rta} rtb={rtb} />}}
+{%- endfor %}
+</ul>
+</div>
+{%- endif %}
 <div class="pop" id="pop" role="tabpanel" aria-labelledby="tab-popular" hidden></div>
 {%- if paginator.number_pagers > 1 %}
 <nav class="pager" aria-label="{{ trans(key="pagination", lang=lang) }}">
-{% if paginator.previous %}<a href="{{ paginator.previous | replace(from=base, to="") }}" rel="prev"><svg class="i i-s" aria-hidden="true"><use href="#i-arrow-left"/></svg>{{ trans(key="newer", lang=lang) }}</a>{% else %}<span></span>{% endif %}
+{% if paginator.previous %}<a href="{{ paginator.previous | replace(from=base, to="") }}{% if pg == 2 %}#latest{% endif %}" rel="prev"><svg class="i i-s" aria-hidden="true"><use href="#i-arrow-left"/></svg>{{ trans(key="newer", lang=lang) }}</a>{% else %}<span></span>{% endif %}
 <span class="cur">{{ pg }} / {{ paginator.number_pagers }}</span>
 {% if paginator.next %}<a href="{{ paginator.next | replace(from=base, to="") }}" rel="next">{{ trans(key="older", lang=lang) }}<svg class="i i-s" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>{% else %}<span></span>{% endif %}
 </nav>
