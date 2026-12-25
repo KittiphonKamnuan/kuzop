@@ -294,10 +294,10 @@
       return m;
     };
 
-    if (ids.length) {
-      req("/stats?ids=" + ids.map(encodeURIComponent).join(","), { credentials: "same-origin" }).then(function (j) {
+    var stats = function (ids, cards) {
+      return req("/stats?ids=" + ids.map(encodeURIComponent).join(","), { credentials: "same-origin" }).then(function (j) {
         var m = norm(j);
-        $$("[data-story]").forEach(function (c) {
+        cards.forEach(function (c) {
           var s = m[c.getAttribute("data-story")], el = $("[data-stat]", c);
           if (!s || !el) return;
           if (s.views > 0) {
@@ -307,6 +307,13 @@
             el.appendChild(d.createTextNode(fmt(s.views))); el.appendChild(sr(L.vs(+s.views))); el.hidden = false;
           }
         });
+        return m;
+      });
+    };
+    /* View counts for cards that rec.js adds later. */
+    w.kzStats = function (cards) { stats(cards.map(function (c) { return c.getAttribute("data-story"); }), cards).catch(function () {}); };
+    if (ids.length) {
+      stats(ids, $$("[data-story]")).then(function (m) {
         if (sid) totals(m[sid] || { views: 0, claps: 0 });
         $$("[data-nl]").forEach(function (n) { n.hidden = false; });
       }).catch(function () {});
@@ -328,12 +335,14 @@
           b.setAttribute("aria-selected", on);
           b.getAttribute("aria-controls").split(" ").forEach(function (id) { d.getElementById(id).hidden = !on; });
         });
-        $$(".pager").forEach(function (x) { x.hidden = name !== "latest"; });
+        /* The pages go on from the latest stories, so not under the reader's own list. */
+        $$(".pager").forEach(function (x) { x.hidden = name === "popular" || (name === "foryou" && !!w.kzOwn); });
       };
       req("/stats/popular?lang=" + lang + "&window=30d&limit=20").then(function (j) {
         if (Array.isArray(j) && j.length >= 3) { top = j; popTab.hidden = false; }
       }).catch(function () {});
       latTab.addEventListener("click", function () { show("latest"); });
+      if (location.hash === "#latest" && $("#newest")) show("latest");
       popTab.addEventListener("click", function () {
         show("popular");
         if (built) return;
@@ -358,7 +367,7 @@
             ol.appendChild(li);
           });
           pop.textContent = ""; pop.appendChild(ol);
-        }).catch(function () { built = 0; show("latest"); popTab.hidden = true; });
+        }).catch(function () { built = 0; show($("#tab-foryou") ? "foryou" : "latest"); popTab.hidden = true; });
       });
     }
 

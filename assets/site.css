@@ -496,10 +496,10 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hi
 .pop .meta{grid-column:2;margin-top:4px}
 .pop-th{grid-column:3;grid-row:1/3;width:96px;height:64px;margin-left:20px;object-fit:cover;border-radius:var(--r);outline:1px solid var(--ring);outline-offset:-1px}
 .pop p{font:14px/1.6 var(--font-sans);color:var(--c-text-muted)}
-.foryou .because{margin:0;padding:28px 0 0;font:400 16px/1.6 var(--font-sans);color:var(--c-text-muted)}
-.foryou .because a{color:var(--c-text);font-weight:600;text-decoration:underline 1px var(--c-link-line);text-underline-offset:.25em}
-.foryou .why .card:last-child{border-bottom:1px solid var(--c-border)}
-.foryou .card>div{min-width:0}
+/* A reader with a history: the built-in stories stay hidden until rec.js has theirs (class set in theme.js);
+   the animation shows them again if rec.js never runs. */
+.fy-wait [data-fy]{visibility:hidden;animation:fy-show 0s 3s forwards}
+@keyframes fy-show{to{visibility:visible}}
 .foryou .note{margin:24px 0 0;font:14px/1.6 var(--font-sans);color:var(--c-text-muted)}
 .foryou .ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .feed-th{margin-top:8px}
