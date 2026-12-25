@@ -232,6 +232,10 @@ async fn send_newsletter(
     let mailer = Mailer::from_config(&cfg)?;
     let pool = connect_and_migrate(&cfg).await?;
     for lang in ["th", "en"] {
+        if !kuzop_api::popular::available_in(&story, lang) {
+            println!("[{lang}] no version of this story: subscribers skipped");
+            continue;
+        }
         println!(
             "[{lang}] subject: {}\n[{lang}] url:     {}",
             newsletter::story_title(&story, lang),

@@ -968,6 +968,48 @@ async fn send_newsletter_requires_autosend() {
     assert!(err.contains("NEWSLETTER_AUTOSEND"), "{err}");
 }
 
+#[tokio::test]
+async fn newsletter_skips_languages_the_story_does_not_exist_in() {
+    let c = setup_with(&[("NEWSLETTER_AUTOSEND", "true")], false).await;
+    confirmed_subscriber(&c.pool, "th@example.com", "th").await;
+    confirmed_subscriber(&c.pool, "en@example.com", "en").await;
+    let story = kuzop_api::stories::StoryMeta {
+        id: "thai-only".into(),
+        title_th: Some("เรื่องภาษาไทย".into()),
+        url_th: Some("/posts/thai-only/".into()),
+        ..Default::default()
+    };
+    let outbox = Arc::new(Mutex::new(Vec::new()));
+    let mailer = Mailer::Memory(outbox.clone());
+    let send = async |dry_run| {
+        newsletter::send(
+            &c.pool,
+            &c.state.cfg,
+            &mailer,
+            &story,
+            dry_run,
+            Duration::ZERO,
+        )
+        .await
+        .unwrap()
+    };
+    let s = send(true).await;
+    assert_eq!((s.recipients, s.th, s.en), (1, 1, 0));
+    let s = send(false).await;
+    assert_eq!((s.recipients, s.sent, s.failed), (1, 1, 0));
+    {
+        let mails = outbox.lock().unwrap();
+        assert_eq!(mails.len(), 1);
+        assert_eq!(mails[0].to, "th@example.com");
+    }
+    // Not marked as sent, so the English version can still be sent to them.
+    let pending = db::pending_recipients(&c.pool, &story.id).await.unwrap();
+    assert_eq!(
+        pending.iter().map(|r| r.lang.as_str()).collect::<Vec<_>>(),
+        ["en"]
+    );
+}
+
 type MockSeen = Arc<Mutex<Vec<Value>>>;
 
 async fn resend_mock() -> (String, MockSeen) {

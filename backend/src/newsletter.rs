@@ -73,9 +73,13 @@ pub async fn send(
     dry_run: bool,
     pause: Duration,
 ) -> Result<Summary, String> {
-    let recipients = db::pending_recipients(pool, &story.id)
+    // A language without a version of the story gets nothing: its link would not exist.
+    let recipients: Vec<db::Recipient> = db::pending_recipients(pool, &story.id)
         .await
-        .map_err(|e| format!("database error: {e}"))?;
+        .map_err(|e| format!("database error: {e}"))?
+        .into_iter()
+        .filter(|r| crate::popular::available_in(story, &r.lang))
+        .collect();
     let mut s = Summary {
         recipients: recipients.len(),
         th: recipients.iter().filter(|r| r.lang == "th").count(),
