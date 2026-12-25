@@ -11,12 +11,14 @@
     min: function (n) { return "อ่าน " + n + " นาที"; },
     local: "เลือกจากบทความที่คุณอ่านในเบราว์เซอร์นี้ เราไม่เก็บประวัตินี้ไว้ในระบบ", acct: "เลือกจากบทความที่คุณอ่าน ประวัติเก็บไว้กับบัญชีของคุณ",
     none: "ตอนนี้แสดงเรื่องล่าสุด อ่านบทความสักเรื่อง แล้วรายการนี้จะเปลี่ยนตามเรื่องที่คุณสนใจ", off: "ปิดการแนะนำอยู่ จึงแสดงเรื่องล่าสุด เราไม่เก็บประวัติการอ่านของคุณ",
-    clear: "ล้างประวัติการอ่าน", stop: "ปิดการแนะนำ", start: "เปิดการแนะนำ", fail: "โหลดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", retry: "ลองใหม่"
+    clear: "ล้างประวัติการอ่าน", stop: "ปิดการแนะนำ", start: "เปิดการแนะนำ", fail: "โหลดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", retry: "ลองใหม่",
+    held: "ตอนนี้แสดงเรื่องล่าสุด รายการที่เลือกให้คุณพร้อมแล้ว", show: "แสดงรายการของคุณ"
   } : {
     min: function (n) { return n + " min read"; },
     local: "Based on what you read in this browser. We do not store this history.", acct: "Based on what you read. The history is kept with your account.",
     none: "These are the latest stories. Read one, and this list will follow your interests.", off: "Recommendations are off, so these are the latest stories. We do not keep your reading history.",
-    clear: "Clear reading history", stop: "Turn off", start: "Turn on", fail: "Could not load. Please try again.", retry: "Try again"
+    clear: "Clear reading history", stop: "Turn off", start: "Turn on", fail: "Could not load. Please try again.", retry: "Try again",
+    held: "These are the latest stories. Your own list is ready.", show: "Show my list"
   };
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
@@ -139,17 +141,30 @@
   /* ---- home: "For you" tab ----
      The page comes with the latest stories in #front and #feed. A reader with a history gets the same
      layout with their own stories. The class "fy-wait" (theme.js) hides the latest ones until then,
-     so nothing changes in front of the reader. */
+     so nothing changes in front of the reader. An answer that comes after they are shown again is held
+     until the reader asks for it. */
   var tab = d.querySelector('[data-sort="foryou"]'), box = d.getElementById("foryou"), front = d.getElementById("front"), feed = d.getElementById("feed");
   if (!tab || !box || !front || !feed || !w.kzTab) return;
-  var built = [[].slice.call(front.children), [].slice.call(feed.children)], SHOW = 14, turn = 0, tm;
+  var built = [[].slice.call(front.children), [].slice.call(feed.children)], SHOW = 14, turn = 0, tm, held, from, say, byKey;
+  /* Outside the tab panel, so it stays in the page: says the new note after a button in the panel. */
+  var live = el("p", "sr-only");
+  live.setAttribute("role", "status"); box.parentNode.appendChild(live);
   function fill(a, b) { front.replaceChildren.apply(front, a); feed.replaceChildren.apply(feed, b); }
   function ready() { clearTimeout(tm); d.documentElement.classList.remove("fy-wait"); }
   function own(on) {
     w.kzOwn = on;
     if (tab.getAttribute("aria-selected") === "true") w.kzTab("foryou");
   }
-  function latest() { fill(built[0], built[1]); own(false); ready(); }
+  function latest() { fill(built[0], built[1]); boxes({}); own(false); ready(); }
+  /* Stories in the reader's own list are left out of the boxes built from the latest ones. */
+  function boxes(listed) {
+    [].forEach.call(d.querySelectorAll(".fc-cluster, .home-side .side-box"), function (sec) {
+      var all = sec.querySelectorAll("li[data-story]"), left = 0;
+      if (!all.length) return;
+      [].forEach.call(all, function (li) { li.hidden = !!listed[li.getAttribute("data-story")]; if (!li.hidden) left++; });
+      sec.hidden = !left;
+    });
+  }
   /* Same markup as the "feedcard" component in templates/components.html. */
   function feedcard(s, kind) {
     var big = kind === "lead" || kind === "medium", pic = big ? s.cover : s.thumb.slice(0, 2);
@@ -200,6 +215,9 @@
       if (i === 5) built[1].forEach(function (n) { if (n.classList.contains("fc-cluster")) rest.push(n); });
     });
     fill([feedcard(items[0], "lead"), side], rest);
+    var listed = {};
+    items.forEach(function (s) { listed[s.id] = 1; });
+    boxes(listed);
     own(true); ready();
     if (w.kzStats) w.kzStats([].slice.call(d.querySelectorAll("#front [data-story], #feed .fc[data-story]")));
   }
@@ -207,15 +225,20 @@
   function button(text, fn) {
     var b = el("button", "btn-ghost", text);
     b.type = "button";
-    b.addEventListener("click", function () { b.disabled = true; fn(); });
+    b.addEventListener("click", function (e) {
+      byKey = e.detail === 0; say = true; live.textContent = "";  /* before disabling drops the focus */
+      b.disabled = true; fn();
+    });
     return b;
   }
   function foot(text, buttons) {
-    var had = box.contains(d.activeElement);
+    var a = d.activeElement, had = box.contains(a) || (byKey && !box.hidden && (!a || a === d.body));
     box.textContent = "";
     box.appendChild(note(text));
     if (buttons.length) { var c = el("div", "ctl"); buttons.forEach(function (b) { c.appendChild(b); }); box.appendChild(c); }
     if (had) tab.focus();
+    if (say && !box.hidden) live.textContent = text;
+    say = byKey = false;
   }
   function failed(again) { return function () { ready(); foot(L.fail, [button(L.retry, again)]); }; }
   /* Applies a change on the server first (signed in), so a failure never looks like success.
@@ -225,11 +248,22 @@
     if (!signedIn()) return done();
     call(method, path, body).then(done, function (e) { if (e.status === 401) done(); else failed(retry)(); });
   }
+  /* What a list is built from: another tab can change any of it (sign-out, clearing, turning off). */
+  function state() { return [get(KEY), get("kz-user"), get("kz-rec")].join("\n"); }
+  function visible() { return tab.getAttribute("aria-selected") === "true" && !front.hidden && getComputedStyle(front).visibility === "visible"; }
+  function showHeld() { var f = held; held = null; f(); }
   function showOff() {
-    turn++; latest();
-    foot(L.off, [button(L.start, function () { change("PATCH", "/me", { personalize: true }, function () { put("kz-rec", null); load(); }); })]);
+    turn++; held = null; from = state(); latest();
+    foot(L.off, [button(L.start, function () { change("PATCH", "/me", { personalize: true }, function () { put("kz-rec", null); reload(); }); })]);
+  }
+  /* A load the reader started: hide the list again for a moment, as on the first one (theme.js). */
+  function reload() {
+    d.documentElement.classList.add("fy-wait");
+    clearTimeout(tm); tm = setTimeout(ready, 2500);
+    load();
   }
   function load() {
+    held = null; from = state();
     if (off()) return showOff();
     if (!hist().length && !signedIn()) { turn++; latest(); return foot(L.none, []); }
     var me = ++turn;
@@ -239,12 +273,23 @@
       if (!j.on) { put("kz-rec", "off"); put(KEY, null); return showOff(); }
       var stop = button(L.stop, function () { change("PATCH", "/me", { personalize: false }, function () { put("kz-rec", "off"); put(KEY, null); showOff(); }); });
       if (!j.items.length) { latest(); return foot(L.none, [stop]); }
-      personal(mine(j.items, a[1].stories));
-      foot(j.signed_in ? L.acct : L.local, [
-        button(L.clear, function () { change("DELETE", "/me/reads", null, function () { put(KEY, null); load(); }); }), stop]);
-    }).catch(function () { if (me === turn) failed(load)(); });
+      var apply = function () {
+        personal(mine(j.items, a[1].stories));
+        foot(j.signed_in ? L.acct : L.local, [
+          button(L.clear, function () { change("DELETE", "/me/reads", null, function () { put(KEY, null); latest(); reload(); }); }), stop]);
+      };
+      if (!visible()) return apply();
+      /* The reader can already see the latest stories: nothing moves until they ask. */
+      held = apply; ready();
+      foot(L.held, [button(L.show, function () { showHeld(); tab.scrollIntoView(); })]);
+    }).catch(function () { if (me === turn) failed(reload)(); });
   }
-  tab.addEventListener("click", function () { w.kzTab("foryou"); if (!w.kzOwn) load(); });
+  tab.addEventListener("click", function () {
+    w.kzTab("foryou");
+    if (state() !== from) { latest(); box.textContent = ""; reload(); }
+    else if (held) showHeld();
+    else if (!w.kzOwn) reload();
+  });
   tm = setTimeout(ready, 2500);
   load();
 })();

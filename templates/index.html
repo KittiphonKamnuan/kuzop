@@ -64,6 +64,9 @@
 <script type="application/ld+json">{{ ld_person | json_encode | safe }}</script>
 {%- endif %}
 
+{#- Without JavaScript the tabs cannot switch: the page is simply the latest stories. -#}
+<noscript><style>.tabs{display:none}</style></noscript>
+
 {% include "partials/top.html" %}
 
 {%- set base = config.base_url -%}
@@ -165,7 +168,7 @@
 <aside class="home-side" aria-label="{{ trans(key="about", lang=lang) }}">
 {%- set quick = [q for q in sec.pages if q.extra.reading_minutes and q.extra.reading_minutes <= config.extra.home_quick_max and q.path not in shown][:5] -%}
 {%- if quick | length > 0 %}
-<section class="side-box">
+<section class="side-box"{% if pg == 1 %} data-fy{% endif %}>
 <h2>{{ trans(key="quick_reads", lang=lang) }}</h2>
 <ol class="quick">
 {%- for q in quick %}<li data-story="{{ q.slug }}"><a href="{{ q.path }}">{{ q.extra.headline or q.title }}</a><span class="meta"><span class="mi"><svg class="i i-s" aria-hidden="true"><use href="#i-clock"/></svg>{{ rta }}{{ q.extra.reading_minutes }}{{ rtb }}</span><span class="stat" data-stat hidden></span></span></li>{% endfor %}
