@@ -11,7 +11,7 @@ const RESERVED: &[&str] = &[
     "i-check", "i-clap", "i-clock", "i-copy", "i-ellipsis", "i-eye", "i-languages", "i-link",
     "i-list", "i-log-in", "i-log-out", "i-mail", "i-message-circle", "i-moon", "i-search",
     "i-share", "i-sun", "i-sun-moon", "i-trash-2", "i-user", "i-x", "kbd-help-h", "main",
-    "more-in-thai", "nl-email", "nl-h", "pn-h", "pop", "q0", "related-h", "share-h", "share-pop",
+    "more-in-thai", "newest", "nl-email", "nl-h", "pn-h", "pop", "q0", "related-h", "share-h", "share-pop",
     "short-h", "st-day", "tab-foryou", "tab-latest", "tab-popular",
 ];
 
