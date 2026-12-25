@@ -227,7 +227,9 @@
     b.type = "button";
     b.addEventListener("click", function (e) {
       say = true; live.textContent = "";
-      if (e.detail === 0) tab.focus();  /* keyboard: now, because disabling the button drops the focus in Chromium */
+      /* Keyboard: now, because disabling the button drops the focus in Chromium. WebKit does not scroll to it by itself. */
+      if (e.detail === 0) { tab.focus(); tab.scrollIntoView({ block: "nearest" }); }
+      if (from.indexOf(who()) !== 0) return tab.click();  /* another account by now: this button was for the old one */
       b.disabled = true; fn();
     });
     return b;
@@ -250,7 +252,8 @@
     call(method, path, body).then(done, function (e) { if (e.status === 401) done(); else failed(retry)(); });
   }
   /* What a list is built from: another tab can change any of it (sign-out, clearing, turning off). "kz-at": see kzUser.mark in site.js. */
-  function state() { return [get(KEY), get("kz-user"), get("kz-rec"), get("kz-at")].join("\n"); }
+  function who() { return signedIn() + " " + get("kz-at") + "\n"; }
+  function state() { return who() + get("kz-rec") + "\n" + get(KEY); }
   function visible() { return tab.getAttribute("aria-selected") === "true" && !front.hidden && getComputedStyle(front).visibility === "visible"; }
   function showHeld() { var f = held; held = null; f(); }
   function showOff() {
