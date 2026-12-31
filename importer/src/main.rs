@@ -340,6 +340,8 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
     // ---- RSS source
     let mut rss_items: Vec<Item> = Vec::new();
     let mut bad_items: Vec<BadItem> = Vec::new();
+    // feed items without a body: they never become or replace a page
+    let mut no_body: Vec<Item> = Vec::new();
     let mut rss_total = 0usize;
     let mut filtered = 0usize;
     if !args.no_rss {
@@ -364,7 +366,8 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
                 html: r.html.clone(),
             };
             match to_item(r) {
-                Ok(i) => rss_items.push(i),
+                Ok(i) if has_body(&i.html) => rss_items.push(i),
+                Ok(i) => no_body.push(i),
                 Err(e) => {
                     report.problems.push(Problem::new(
                         &bad.post_id,
@@ -380,7 +383,7 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
         }
         println!(
             "rss: {rss_total} items, {} kept, {filtered} skipped by author filter",
-            rss_items.len()
+            rss_items.len() + no_body.len()
         );
     }
 
@@ -514,6 +517,32 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
         .flat_map(|m| m.keys().cloned())
         .chain(on_disk.keys().map(|k| k.to_string()))
         .collect();
+
+    // ---- feed items without a body: nothing to do when the story is already here in full
+    for r in no_body {
+        let changed = r.updated.unwrap_or(r.published);
+        let exported = items.iter_mut().find(|i| i.post_id == r.post_id);
+        let have = match on_disk.get(r.post_id.as_str()) {
+            Some(p) => plan::updated(&p.fm),
+            None => exported.as_ref().map(|e| e.published),
+        };
+        if have.is_none_or(|have| changed > have) {
+            report.problems.push(Problem::new(
+                &r.post_id,
+                "feed-item",
+                format!(
+                    "\"{}\": the feed has no full text of this story (a member-only story?); \
+                     what the site has was kept",
+                    r.title
+                ),
+            ));
+        } else if let Some(e) = exported {
+            // metadata only the feed has
+            e.updated = r.updated;
+            e.tags = r.tags;
+            e.source = "export+rss";
+        }
+    }
 
     // ---- stories
     if let Some(old) = &old_pairs {
@@ -938,6 +967,19 @@ fn to_item(r: RawItem) -> Res<Item> {
         subtitle: None,
         source: "rss",
     })
+}
+
+/// Text, a picture or an embed. The feed may give only a description (no content:encoded), which
+/// must not become an empty page.
+fn has_body(html: &str) -> bool {
+    let (_dom, root, _) = markup::clean_dom(html);
+    let mut pixels = Vec::new();
+    collect_pixels(&root, &mut pixels);
+    for (p, c) in pixels {
+        remove_child(&p, &c);
+    }
+    !text_of(&root).trim().is_empty()
+        || find_first(&root, &|n| matches!(el_name(n), Some("img" | "iframe"))).is_some()
 }
 
 /// Least share of Thai and basic Latin (a-z) letters in a story. The published stories have at

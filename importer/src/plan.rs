@@ -146,7 +146,7 @@ fn without_alts(body: &str) -> String {
     out
 }
 
-fn updated(fm: &FrontMatter) -> Option<DateTime<Utc>> {
+pub fn updated(fm: &FrontMatter) -> Option<DateTime<Utc>> {
     fm.updated
         .as_ref()
         .unwrap_or(&fm.date)

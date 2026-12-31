@@ -921,3 +921,54 @@ note = "404"
     right(&s);
     assert!(s.read(page).contains("One more line."));
 }
+
+/// The feed item of a member-only story: a description, but no content:encoded.
+fn without_body(xml: &str) -> String {
+    let (head, rest) = xml.split_once("<content:encoded>").unwrap();
+    let (_, tail) = rest.split_once("</content:encoded>").unwrap();
+    format!("{head}<description><![CDATA[<p>The first few words&#8230;</p>]]></description>{tail}")
+}
+
+#[test]
+fn a_feed_item_without_a_body_never_becomes_or_replaces_a_page() {
+    let mut s = Site::new("nobody");
+    let mut free = post(
+        "a00000000001",
+        "A story that was free",
+        "a-story-that-was-free",
+        EN,
+        1,
+    );
+    let new = post(
+        "a00000000002",
+        "A members only story",
+        "a-members-only-story",
+        EN,
+        2,
+    );
+    let other = post(
+        "a00000000003",
+        "Another good story",
+        "another-good-story-here",
+        EN,
+        3,
+    );
+    let rc = s.import_xml(&without_body(&feed(&[&new])));
+    assert_eq!(rc, 3);
+    assert!(!s.has("content/posts/a-members-only-story"));
+    assert_eq!(s.report["problems"][0]["transient"], false);
+    assert_eq!(s.import(&[&free, &other]), 0);
+    let before = s.files();
+    // the same version without its text: the page is all there is to know
+    assert_eq!(s.import_xml(&without_body(&feed(&[&free]))), 0);
+    assert_eq!(s.files(), before);
+    // edited since, and the feed has only the description
+    free.updated_day = 9;
+    assert_eq!(s.import_xml(&without_body(&feed(&[&free]))), 3);
+    assert_eq!(s.report["problems"][0]["id"], "a00000000001");
+    assert_eq!(s.files(), before);
+    // a tracking pixel alone is no body either
+    free.html = r#"<img src="https://medium.com/_/stat?event=post.clientViewed" width="1">"#.into();
+    assert_eq!(s.import(&[&free]), 3);
+    assert_eq!(s.files(), before);
+}
