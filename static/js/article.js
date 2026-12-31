@@ -134,15 +134,20 @@
   }
   var list = load(), mine = null;
   for (var i = 0; i < list.length; i++) if (list[i].id === sid && list[i].lang === lang) mine = list[i];
+  /* After a sign-out, a clearing or another account (see rec.js), only a scroll from then on is saved. */
+  function who() { return !!get("kz-user") + " " + get("kz-at"); }
+  var was = who(), moved = true;
+  function check() { var n = who(); if (n !== was) { was = n; moved = false; } }
   function save() {
+    check();
     var p = Math.round(pct());
-    if (p < 5) return;
+    if (!moved || p < 5) return;
     var h = headAt(), a = load().filter(function (x) { return !(x.id === sid && x.lang === lang); });
     a.unshift({ id: sid, lang: lang, p: p > 95 ? 100 : p, h: h ? h.id : "", ht: h ? h.textContent.replace(/^#/, "").trim() : "", ts: Date.now(), url: url, title: title });
     put(KEY, JSON.stringify(a.slice(0, MAX)));
   }
   var saveT = 0;
-  w.addEventListener("scroll", function () { if (!saveT) saveT = setTimeout(function () { saveT = 0; save(); }, 2000); }, { passive: true });
+  w.addEventListener("scroll", function () { check(); moved = true; if (!saveT) saveT = setTimeout(function () { saveT = 0; save(); }, 2000); }, { passive: true });
   w.addEventListener("pagehide", save);
   d.addEventListener("visibilitychange", function () { if (d.visibilityState === "hidden") save(); });
   w.kuzopReading = {

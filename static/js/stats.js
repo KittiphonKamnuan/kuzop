@@ -79,7 +79,8 @@
     chart(j.daily);
     var g = $("[data-groups]"), box = el("div", "st-groups"); g.textContent = "";
     ["search", "ai", "social"].forEach(function (k) {
-      var n = j.sources.reduce(function (a, s) { return a + (s.key.indexOf(k + ":") === 0 ? s.visitors : 0); }, 0), s = el("span", "", L[k] + " ");
+      /* "groups" counts every source; an older API sends only the listed rows */
+      var n = j.groups ? j.groups[k] : j.sources.reduce(function (a, s) { return a + (s.key.indexOf(k + ":") === 0 ? s.visitors : 0); }, 0), s = el("span", "", L[k] + " ");
       s.appendChild(el("b", "", nf.format(n))); box.appendChild(s);
     });
     g.appendChild(box);
@@ -97,5 +98,8 @@
     }).catch(function (e) { if (my !== seq) return; msg.hidden = false; body.hidden = true; msg.textContent = e.message === L.denied ? L.denied : L.fail; });
   }
   root.querySelectorAll("[data-days]").forEach(function (b) { b.addEventListener("click", function () { load(+b.getAttribute("data-days")); }); });
+  /* Back from the back/forward cache: the reader may have signed out since, so ask again. */
+  window.addEventListener("pagehide", function () { body.hidden = true; });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { body.hidden = true; location.reload(); } });
   load(30);
 })();
