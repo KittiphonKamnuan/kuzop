@@ -339,6 +339,15 @@
     if (!e.persisted || from.indexOf(mode()) === 0) return;
     latest(); box.textContent = ""; reload();
   });
+  /* Keyboard: nothing focused stays under the bar (WebKit ignores scroll-padding here). */
+  d.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (box.hidden || !box.classList.contains("held") || box.contains(t)) return;
+    setTimeout(function () {
+      var over = t.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+      if (over > 0 && d.activeElement === t && box.classList.contains("held")) w.scrollBy(0, over + 8);
+    }, 0);
+  });
   tm = setTimeout(ready, 2500);
   load();
 })();
