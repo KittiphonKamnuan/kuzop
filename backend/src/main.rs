@@ -243,6 +243,12 @@ async fn send_newsletter(
         );
     }
     let s = newsletter::send(&pool, &cfg, &mailer, &story, dry_run, pause).await?;
+    if s.in_digest > 0 {
+        println!(
+            "left out: {} who already got this story in a digest",
+            s.in_digest
+        );
+    }
     if s.dry_run {
         println!(
             "DRY RUN: would email {} confirmed subscribers (th: {}, en: {}). Re-run with --send to send.",
@@ -312,9 +318,10 @@ async fn newsletter_send_draft(
     dry_run: bool,
     pause: Duration,
 ) -> Result<(), String> {
+    let stories = StoryStore::load(&cfg.stories_file)?;
     let mailer = Mailer::from_config(&cfg)?;
     let pool = connect_and_migrate(&cfg).await?;
-    let s = newsletter::send_draft(&pool, &cfg, &mailer, id, dry_run, pause).await?;
+    let s = newsletter::send_draft(&pool, &cfg, &mailer, &stories, id, dry_run, pause).await?;
     if s.dry_run {
         println!(
             "DRY RUN: draft {id} would go to {} confirmed subscribers (th: {}, en: {}). \

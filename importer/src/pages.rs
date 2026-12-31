@@ -109,6 +109,10 @@ pub struct Imported {
     /// "<slug>/index.md" -> "<hash of the page> <hash of the Medium source, when known>"
     #[serde(default)]
     pub pages: BTreeMap<String, String>,
+    /// hand translations: Thai post id -> "<hash of the Thai text> <hash of the English text>" as
+    /// they were when the two last matched (translation::follow)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub translations: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -289,4 +293,50 @@ pub fn update_redirects(root: &Path, moves: &[Move], report: &mut Report) -> Res
         report.written.push(rel);
     }
     Ok(())
+}
+
+/// source/moved.json { "<old slug>": "<slug now>" }: the newsletter knows stories by their slug, and
+/// one that moved (paired by hand) is not a new story. An old slug that has a page again is dropped.
+pub fn update_moved(root: &Path, moves: &[Move], report: &mut Report) -> Res<()> {
+    let has_page = |slug: &str| {
+        [Lang::Th, Lang::En]
+            .iter()
+            .any(|l| root.join(page_rel(slug, *l)).exists())
+    };
+    let old: Option<BTreeMap<String, String>> = read_json(&root.join("source/moved.json"))?;
+    let mut map = old.clone().unwrap_or_default();
+    if old.is_none() {
+        // the moves made before this file existed are in the redirect pages
+        for lang in [Lang::Th, Lang::En] {
+            let prefix = format!("url={}/", address(lang, "").trim_end_matches('/'));
+            for slug in dir_names(&root.join(redirect_dir(lang))) {
+                let file = root.join(redirect_dir(lang)).join(&slug).join("index.html");
+                let page = fs::read_to_string(file).unwrap_or_default();
+                if let Some((_, rest)) = page.split_once(&prefix)
+                    && let Some((to, _)) = rest.split_once("/\"")
+                {
+                    map.insert(slug, to.to_string());
+                }
+            }
+        }
+    }
+    for (_, from, to, _) in moves.iter().filter(|m| m.1 != m.2) {
+        map.insert(from.clone(), to.clone());
+    }
+    map.retain(|from, _| !has_page(from));
+    // always the slug the story has now, also after it moved twice
+    let steps = map.clone();
+    for to in map.values_mut() {
+        for _ in 0..steps.len() {
+            match steps.get(to.as_str()) {
+                Some(next) => to.clone_from(next),
+                None => break,
+            }
+        }
+    }
+    map.retain(|from, to| from != to);
+    if old.is_none() && map.is_empty() {
+        return Ok(());
+    }
+    save_json(root, "source/moved.json", old.as_ref(), &map, report)
 }

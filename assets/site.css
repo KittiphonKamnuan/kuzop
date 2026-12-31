@@ -502,6 +502,12 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hi
 @keyframes fy-show{to{visibility:visible}}
 .foryou .note{margin:24px 0 0;font:14px/1.6 var(--font-sans);color:var(--c-text-muted)}
 .foryou .ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.foryou.held:not([hidden]){position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px;
+  padding:12px var(--gutter) calc(12px + env(safe-area-inset-bottom));background:var(--c-bg);border-top:1px solid var(--c-border);box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.foryou.held .note,.foryou.held .ctl{margin:0}
+/* room under the last content, and for a focused element to scroll clear of the bar */
+html:has(.foryou.held:not([hidden])){scroll-padding-bottom:160px}
+html:has(.foryou.held:not([hidden])) body{padding-bottom:160px}
 .feed-th{margin-top:8px}
 /* a small label with a leading icon: contents, twin card, previous / next, comments */
 .ih,.twin-card small.ih,.prevnext small.ih{display:flex;align-items:center;gap:8px}

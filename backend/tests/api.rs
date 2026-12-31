@@ -1003,9 +1003,14 @@ async fn newsletter_skips_languages_the_story_does_not_exist_in() {
         assert_eq!(mails[0].to, "th@example.com");
     }
     // Not marked as sent, so the English version can still be sent to them.
-    let pending = db::pending_recipients(&c.pool, &story.id).await.unwrap();
+    let pending = db::pending_recipients(&c.pool, std::slice::from_ref(&story.id), &[], &[])
+        .await
+        .unwrap();
     assert_eq!(
-        pending.iter().map(|r| r.lang.as_str()).collect::<Vec<_>>(),
+        pending
+            .iter()
+            .map(|r| r.0.lang.as_str())
+            .collect::<Vec<_>>(),
         ["en"]
     );
 }
@@ -1125,16 +1130,32 @@ async fn digest_drafts_only_new_stories_and_sends_only_when_enabled() {
     .unwrap();
 
     // Dry run (default) and NEWSLETTER_AUTOSEND=false never reach the provider.
-    let s = newsletter::send_draft(&pool, &cfg_off, &mailer, d2.id, true, Duration::ZERO)
-        .await
-        .unwrap();
+    let s = newsletter::send_draft(
+        &pool,
+        &cfg_off,
+        &mailer,
+        &store,
+        d2.id,
+        true,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap();
     assert_eq!((s.recipients, s.th, s.en, s.sent), (2, 1, 1, 0));
-    let err = newsletter::send_draft(&pool, &cfg_off, &mailer, d2.id, false, Duration::ZERO)
-        .await
-        .unwrap_err();
+    let err = newsletter::send_draft(
+        &pool,
+        &cfg_off,
+        &mailer,
+        &store,
+        d2.id,
+        false,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap_err();
     assert!(err.contains("NEWSLETTER_AUTOSEND"));
     assert!(
-        newsletter::send_draft(&pool, &cfg_off, &mailer, d.id, true, Duration::ZERO)
+        newsletter::send_draft(&pool, &cfg_off, &mailer, &store, d.id, true, Duration::ZERO)
             .await
             .is_err(),
         "superseded drafts cannot be sent"
@@ -1142,9 +1163,17 @@ async fn digest_drafts_only_new_stories_and_sends_only_when_enabled() {
     assert!(seen.lock().unwrap().is_empty());
 
     let cfg_on = config(&url, &[("NEWSLETTER_AUTOSEND", "true")]);
-    let s = newsletter::send_draft(&pool, &cfg_on, &mailer, d2.id, false, Duration::ZERO)
-        .await
-        .unwrap();
+    let s = newsletter::send_draft(
+        &pool,
+        &cfg_on,
+        &mailer,
+        &store,
+        d2.id,
+        false,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap();
     assert_eq!((s.sent, s.failed), (2, 0));
     let sent = seen.lock().unwrap().clone();
     assert_eq!(sent.len(), 2);
@@ -1182,9 +1211,17 @@ async fn digest_drafts_only_new_stories_and_sends_only_when_enabled() {
         None
     );
     assert!(
-        newsletter::send_draft(&pool, &cfg_on, &mailer, d2.id, false, Duration::ZERO)
-            .await
-            .is_err()
+        newsletter::send_draft(
+            &pool,
+            &cfg_on,
+            &mailer,
+            &store,
+            d2.id,
+            false,
+            Duration::ZERO
+        )
+        .await
+        .is_err()
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1224,10 +1261,15 @@ async fn sign_in(c: &Ctx, email: &str) -> String {
     set_cookie(&r)
 }
 
+/// The user object, without `ref` (see `account_ref`).
 async fn me(c: &Ctx, cookie: &str) -> Value {
     let r = call(&c.app, Req::new("GET", "/api/me").header("cookie", cookie)).await;
     assert_eq!(r.status, StatusCode::OK);
-    r.body["user"].clone()
+    let mut user = r.body["user"].clone();
+    if let Some(u) = user.as_object_mut() {
+        u.remove("ref");
+    }
+    user
 }
 
 fn wrong(code: &str) -> &'static str {
@@ -1450,8 +1492,10 @@ async fn profile_settings() {
     )
     .await;
     assert_eq!(r.status, StatusCode::OK);
+    let mut user = r.body["user"].clone();
+    user.as_object_mut().unwrap().remove("ref");
     assert_eq!(
-        r.body["user"],
+        user,
         json!({"email": "a@example.com", "display_name": "สมชาย <b>",
                "avatar_color": "teal", "newsletter": "en", "personalize": true, "owner": false})
     );
@@ -2364,7 +2408,7 @@ async fn deleting_an_account_does_not_stop_a_running_send() {
         .await;
         let (pool, cfg) = (&c.pool, &c.state.cfg);
         let s = if digest {
-            newsletter::send_draft(pool, cfg, &mailer, draft.id, false, Duration::ZERO).await
+            newsletter::send_draft(pool, cfg, &mailer, store, draft.id, false, Duration::ZERO).await
         } else {
             let story = store.get("story-b").unwrap();
             newsletter::send(pool, cfg, &mailer, &story, false, Duration::ZERO).await
@@ -2408,8 +2452,17 @@ async fn stories_sent_on_their_own_stay_out_of_digests() {
         .await
         .unwrap();
     // The draft made earlier would repeat it.
-    let send =
-        |id| newsletter::send_draft(&c.pool, cfg, &c.state.mailer, id, false, Duration::ZERO);
+    let send = |id| {
+        newsletter::send_draft(
+            &c.pool,
+            cfg,
+            &c.state.mailer,
+            store,
+            id,
+            false,
+            Duration::ZERO,
+        )
+    };
     let err = send(before.id).await.unwrap_err();
     assert!(err.contains("story-b"), "{err}");
     let after = draft(vec![]).await;
@@ -2487,4 +2540,368 @@ async fn campaign_names_count_as_their_source() {
             .await
             .unwrap();
     assert_eq!(keys, ["newsletter", "other", "social:Facebook"]);
+}
+
+// ---- newsletter: digests, renamed stories, per-address limit ----
+
+/// A store of stories in both languages; `former` pairs an id with the one it had before.
+fn site(stories: &[(&str, &str)], langs: &[(&str, bool, bool)]) -> StoryStore {
+    let map = langs
+        .iter()
+        .map(|(id, th, en)| {
+            let former = stories
+                .iter()
+                .filter(|(now, _)| now == id)
+                .map(|(_, old)| old.to_string())
+                .collect();
+            let m = kuzop_api::stories::StoryMeta {
+                id: id.to_string(),
+                url_th: th.then(|| format!("/posts/{id}/")),
+                url_en: en.then(|| format!("/en/posts/{id}/")),
+                former,
+                ..Default::default()
+            };
+            (id.to_string(), m)
+        })
+        .collect();
+    StoryStore::from_stories(map)
+}
+
+#[tokio::test]
+async fn a_story_sent_in_a_digest_is_not_sent_again_on_its_own() {
+    let c = setup_with(&[("NEWSLETTER_AUTOSEND", "true")], true).await;
+    let cfg = &c.state.cfg;
+    db::sync_catalog(&c.pool, &["base".into()]).await.unwrap();
+    confirmed_subscriber(&c.pool, "th@example.com", "th").await;
+    confirmed_subscriber(&c.pool, "en@example.com", "en").await;
+    // In the digest "x" is in Thai only: the English reader got the digest, but not "x".
+    let before = site(&[], &[("x", true, false), ("y", true, true)]);
+    let d = newsletter::create_digest_draft(&c.pool, cfg, &before, &[])
+        .await
+        .unwrap()
+        .unwrap();
+    let s = newsletter::send_draft(
+        &c.pool,
+        cfg,
+        &c.state.mailer,
+        &before,
+        d.id,
+        false,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap();
+    assert_eq!(s.sent, 2);
+    let after = site(&[], &[("x", true, true), ("y", true, true)]);
+    let x = after.get("x").unwrap();
+    let s = newsletter::send(&c.pool, cfg, &c.state.mailer, &x, true, Duration::ZERO)
+        .await
+        .unwrap();
+    assert_eq!((s.th, s.en, s.in_digest), (0, 1, 1));
+    // Under a new address it is still the story they got.
+    let renamed = site(&[("x2", "x")], &[("x2", true, true)]);
+    let x2 = renamed.get("x2").unwrap();
+    let s = newsletter::send(&c.pool, cfg, &c.state.mailer, &x2, false, Duration::ZERO)
+        .await
+        .unwrap();
+    assert_eq!((s.sent, s.th, s.en, s.in_digest), (1, 0, 1, 1));
+    assert_eq!(
+        c.outbox
+            .as_ref()
+            .unwrap()
+            .lock()
+            .unwrap()
+            .last()
+            .unwrap()
+            .to,
+        "en@example.com"
+    );
+}
+
+#[tokio::test]
+async fn a_renamed_story_is_not_a_new_one() {
+    let c = setup_with(&[("NEWSLETTER_AUTOSEND", "true")], true).await;
+    let (cfg, mailer) = (&c.state.cfg, &c.state.mailer);
+    db::sync_catalog(&c.pool, &["base".into()]).await.unwrap();
+    confirmed_subscriber(&c.pool, "th@example.com", "th").await;
+    let draft = async |store: &StoryStore| {
+        newsletter::create_digest_draft(&c.pool, cfg, store, &[])
+            .await
+            .unwrap()
+    };
+    let old = site(&[], &[("digested", true, true), ("alone", true, true)]);
+    let first = draft(&old).await.unwrap();
+    assert_eq!(first.story_ids, ["alone", "digested"]);
+    // "alone" goes out by itself after the draft was made and is renamed: the draft would repeat it.
+    let alone = old.get("alone").unwrap();
+    newsletter::send(&c.pool, cfg, mailer, &alone, false, Duration::ZERO)
+        .await
+        .unwrap();
+    let renamed = site(
+        &[("alone-2", "alone")],
+        &[("digested", true, true), ("alone-2", true, true)],
+    );
+    let err = newsletter::send_draft(
+        &c.pool,
+        cfg,
+        mailer,
+        &renamed,
+        first.id,
+        false,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap_err();
+    assert!(err.contains("alone"), "{err}");
+    let second = draft(&renamed).await.unwrap();
+    assert_eq!(second.story_ids, ["digested"]);
+    newsletter::send_draft(
+        &c.pool,
+        cfg,
+        mailer,
+        &renamed,
+        second.id,
+        false,
+        Duration::ZERO,
+    )
+    .await
+    .unwrap();
+    let all = site(
+        &[
+            ("alone-2", "alone"),
+            ("digested-2", "digested"),
+            ("base-2", "base"),
+        ],
+        &[
+            ("digested-2", true, true),
+            ("alone-2", true, true),
+            ("base-2", true, true),
+        ],
+    );
+    assert_eq!(draft(&all).await, None);
+}
+
+/// Each request from its own address, so only the limit of the email address is in play.
+fn sign_up_from(email: &str, n: usize) -> Req {
+    const PEERS: [&str; 8] = [
+        "198.51.100.1:1",
+        "198.51.100.2:1",
+        "198.51.100.3:1",
+        "198.51.100.4:1",
+        "198.51.100.5:1",
+        "198.51.100.6:1",
+        "198.51.100.7:1",
+        "198.51.100.8:1",
+    ];
+    sign_up(email).peer(PEERS[n % PEERS.len()])
+}
+
+async fn cooldown_over(pool: &PgPool) {
+    sqlx::query("UPDATE subscribers SET confirm_sent_at = now() - interval '11 minutes'")
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn one_address_gets_at_most_five_confirmations_a_day() {
+    let c = setup_with(
+        &[("MAIL_MAX_PER_HOUR", "1000"), ("MAIL_MAX_PER_DAY", "1000")],
+        true,
+    )
+    .await;
+    confirmed_subscriber(&c.pool, "member@example.com", "th").await;
+    confirmed_subscriber(&c.pool, "left@example.com", "th").await;
+    sqlx::query("UPDATE subscribers SET status = 'unsubscribed' WHERE email_norm LIKE 'left%'")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    let mut seen = vec![];
+    for email in ["new@example.com", "member@example.com", "left@example.com"] {
+        let mut answers = vec![];
+        for n in 0..7 {
+            cooldown_over(&c.pool).await;
+            let r = call(&c.app, sign_up_from(email, n)).await;
+            answers.push((r.status.as_u16(), r.body));
+        }
+        seen.push(answers);
+    }
+    let codes: Vec<u16> = seen[0].iter().map(|a| a.0).collect();
+    assert_eq!(codes, [202, 202, 202, 202, 202, 429, 429]);
+    assert_eq!(seen[0][5].1, json!({"error": "rate_limited"}));
+    assert_eq!(
+        seen[0], seen[1],
+        "the answers tell nothing about the address"
+    );
+    assert_eq!(seen[0], seen[2]);
+    assert_eq!(c.outbox.as_ref().unwrap().lock().unwrap().len(), 15);
+    // Another spelling of the same address shares the limit; another address does not.
+    let r = call(&c.app, sign_up_from("NEW@Example.com", 0)).await;
+    assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
+    let r = call(&c.app, sign_up_from("else@example.com", 0)).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED);
+}
+
+#[tokio::test]
+async fn a_failed_confirmation_does_not_count_against_the_address() {
+    let c = setup().await;
+    // Six refused deliveries, then the provider works again.
+    let (mailer, seen) = provider(|n| async move {
+        if n <= 6 {
+            StatusCode::UNPROCESSABLE_ENTITY
+        } else {
+            StatusCode::OK
+        }
+    })
+    .await;
+    let mut state = c.state.clone();
+    state.mailer = mailer;
+    let app = routes::router(state);
+    let mut codes = vec![];
+    for n in 0..13 {
+        cooldown_over(&c.pool).await;
+        let r = call(&app, sign_up_from("a@example.com", n)).await;
+        codes.push(r.status.as_u16());
+    }
+    assert_eq!(codes[..6], [503; 6]);
+    assert_eq!(codes[6..], [202, 202, 202, 202, 202, 429, 429]);
+    assert_eq!(seen.lock().unwrap().len(), 11);
+}
+
+#[tokio::test]
+async fn whoever_unsubscribed_may_sign_up_again_at_once() {
+    let c = setup_with(&[], true).await;
+    let sent = || c.outbox.as_ref().unwrap().lock().unwrap().len();
+    call(&c.app, sign_up("a@example.com")).await;
+    call(&c.app, sign_up("a@example.com")).await;
+    assert_eq!(sent(), 1, "a pending address waits");
+    sqlx::query("UPDATE subscribers SET status = 'unsubscribed', confirm_token_hash = NULL")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    let r = call(&c.app, sign_up("a@example.com")).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED);
+    assert_eq!(sent(), 2);
+    assert_eq!(
+        subscriber_status(&c.pool, "a@example.com").await.as_deref(),
+        Some("pending")
+    );
+    call(&c.app, sign_up("a@example.com")).await;
+    assert_eq!(sent(), 2, "and then waits like anyone");
+}
+
+// ---- accounts: session use and the account a page shows ----
+
+#[tokio::test]
+async fn reading_extends_the_session() {
+    let c = setup_with(&[], true).await;
+    let cookie = sign_in(&c, "a@example.com").await;
+    let reqs = || {
+        [
+            recommend(json!({"lang": "th"})),
+            Req::post("/api/me/reads").json(json!({"reads": []})),
+        ]
+    };
+    for (first, again) in reqs().into_iter().zip(reqs()) {
+        sqlx::query(
+            "UPDATE sessions SET last_seen_at = now() - interval '2 days',
+                                 expires_at = now() + interval '5 days'",
+        )
+        .execute(&c.pool)
+        .await
+        .unwrap();
+        let r = call(&c.app, first.header("cookie", cookie.clone())).await;
+        assert!(r.status.is_success());
+        assert_eq!(set_cookie(&r), cookie);
+        let days: i64 = sqlx::query_scalar(
+            "SELECT round(extract(epoch FROM expires_at - now()) / 86400)::bigint FROM sessions",
+        )
+        .fetch_one(&c.pool)
+        .await
+        .unwrap();
+        assert_eq!(days, 60);
+        let r = call(&c.app, again.header("cookie", cookie.clone())).await;
+        assert!(!r.headers.contains_key(header::SET_COOKIE), "once a day");
+    }
+}
+
+#[tokio::test]
+async fn a_page_showing_another_account_changes_nothing() {
+    let c = setup_with(&[], true).await;
+    let a = sign_in(&c, "a@example.com").await;
+    let b = sign_in(&c, "b@example.com").await;
+    let shown = async |cookie: &str| {
+        let r = call(&c.app, Req::new("GET", "/api/me").header("cookie", cookie)).await;
+        r.body["user"]["ref"].as_str().unwrap().to_string()
+    };
+    let (ra, rb) = (shown(&a).await, shown(&b).await);
+    assert!(ra.len() == 16 && ra.bytes().all(|x| x.is_ascii_hexdigit()));
+    assert_ne!(ra, rb);
+    assert_eq!(ra, shown(&a).await);
+    let read = Req::post("/api/me/reads").json(json!({"reads": [["story-a", 1, 5]]}));
+    call(&c.app, read.header("cookie", b.clone())).await;
+    // B is signed in; the page still shows A.
+    let patch = |r: &str| {
+        Req::new("PATCH", format!("/api/me?for={r}"))
+            .header("origin", ORIGIN)
+            .header("cookie", b.clone())
+            .json(json!({"display_name": "Alice", "personalize": false}))
+    };
+    let clear = |r: &str| {
+        Req::new("DELETE", format!("/api/me/reads?for={r}"))
+            .header("origin", ORIGIN)
+            .header("cookie", b.clone())
+    };
+    let everywhere = |r: &str| {
+        Req::post(format!("/api/auth/logout?for={r}"))
+            .header("cookie", b.clone())
+            .json(json!({"all": true}))
+    };
+    for req in [patch(&ra), clear(&ra), everywhere(&ra)] {
+        let r = call(&c.app, req).await;
+        assert_eq!(r.status, StatusCode::CONFLICT);
+        assert_eq!(r.body, json!({"error": "account_changed"}));
+        assert!(!r.headers.contains_key(header::SET_COOKIE));
+    }
+    assert_eq!(me(&c, &b).await["display_name"], Value::Null);
+    assert_eq!(me(&c, &b).await["personalize"], true);
+    assert_eq!(stored_reads(&c).await, 1);
+    assert_eq!(call(&c.app, patch(&rb)).await.status, StatusCode::OK);
+    assert_eq!(
+        call(&c.app, clear(&rb)).await.status,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(call(&c.app, everywhere(&rb)).await.status, StatusCode::OK);
+    assert_eq!(me(&c, &b).await, Value::Null);
+    assert_ne!(me(&c, &a).await, Value::Null);
+}
+
+#[tokio::test]
+async fn source_groups_count_every_source() {
+    let c = setup_with(&[], true).await;
+    let cookie = sign_in(&c, "boss@example.com").await;
+    kuzop_api::traffic::add_owner(&c.pool, "boss@example.com")
+        .await
+        .unwrap();
+    // 30 sites ahead of the three groups, so those fall outside the listed rows.
+    sqlx::query(
+        "INSERT INTO traffic_daily (day, kind, key, visitors, views)
+         SELECT (now() AT TIME ZONE 'Asia/Bangkok')::date, 'source', s.key, s.n, s.n FROM (
+           SELECT 'site' || i || '.example.com' AS key, 40 AS n FROM generate_series(1, 30) i
+           UNION ALL VALUES ('search:Google', 20), ('search:Bing', 1), ('social:X', 10),
+                            ('ai:ChatGPT', 5), ('newsletter', 3)) s",
+    )
+    .execute(&c.pool)
+    .await
+    .unwrap();
+    let r = call(
+        &c.app,
+        Req::new("GET", "/api/owner/stats?days=7").header("cookie", cookie),
+    )
+    .await;
+    assert_eq!(r.body["sources"].as_array().unwrap().len(), 25);
+    assert_eq!(
+        r.body["groups"],
+        json!({"search": 21, "ai": 5, "social": 10})
+    );
 }

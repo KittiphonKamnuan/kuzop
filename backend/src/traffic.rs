@@ -346,6 +346,16 @@ async fn stats(
     .bind(TOP)
     .fetch_all(&st.db)
     .await?;
+    // Over every source, not only the listed ones.
+    let groups: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT split_part(key, ':', 1), sum(visitors)::bigint FROM traffic_daily
+          WHERE kind = 'source' AND key LIKE '%:%' AND day > DATE '1970-01-01' + $1::int
+          GROUP BY 1",
+    )
+    .bind(today - days)
+    .fetch_all(&st.db)
+    .await?;
+    let group = |name: &str| groups.iter().find(|g| g.0 == name).map_or(0, |g| g.1);
     let cat = st.stories.catalog();
     let title = |path: &str| {
         cat.stories.values().find_map(|m| {
@@ -385,6 +395,7 @@ async fn stats(
         "daily": daily.iter().map(|d| json!({"day": d.0, "visitors": d.1, "views": d.2})).collect::<Vec<_>>(),
         "pages": pick("page"), "sources": pick("source"),
         "countries": pick("country"), "devices": pick("device"),
+        "groups": {"search": group("search"), "ai": group("ai"), "social": group("social")},
         "accounts": accounts, "subscribers": subscribers, "claps": claps,
     })))
 }

@@ -34,6 +34,7 @@ mod layers;
 mod markup;
 mod pages;
 mod pairing;
+mod pictures;
 mod plan;
 mod translation;
 
@@ -264,6 +265,11 @@ struct Report {
     fatal: Option<Problem>,
     /// stories left as they are
     problems: Vec<Problem>,
+    /// post and story ids that need no alert any more: on a page, in the feed or the export (also
+    /// when held back), or taken down. sync.sh keeps the alert of any other story it had one for.
+    settled: std::collections::BTreeSet<String>,
+    /// slugs of hand translations whose Thai original changed
+    outdated_translations: Vec<String>,
     written: Vec<String>,
     removed: Vec<String>,
     unchanged: usize,
@@ -340,6 +346,8 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
     // ---- RSS source
     let mut rss_items: Vec<Item> = Vec::new();
     let mut bad_items: Vec<BadItem> = Vec::new();
+    // feed items without a body: they never become or replace a page
+    let mut no_body: Vec<Item> = Vec::new();
     let mut rss_total = 0usize;
     let mut filtered = 0usize;
     if !args.no_rss {
@@ -364,7 +372,8 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
                 html: r.html.clone(),
             };
             match to_item(r) {
-                Ok(i) => rss_items.push(i),
+                Ok(i) if has_body(&i.html) => rss_items.push(i),
+                Ok(i) => no_body.push(i),
                 Err(e) => {
                     report.problems.push(Problem::new(
                         &bad.post_id,
@@ -380,7 +389,7 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
         }
         println!(
             "rss: {rss_total} items, {} kept, {filtered} skipped by author filter",
-            rss_items.len()
+            rss_items.len() + no_body.len()
         );
     }
 
@@ -515,9 +524,56 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
         .chain(on_disk.keys().map(|k| k.to_string()))
         .collect();
 
+    // ---- stories taken down by hand: they stay down until --force or the record is deleted
+    let taken = if args.force {
+        BTreeMap::new()
+    } else {
+        taken_down(
+            root,
+            &imported,
+            old_slugs.as_ref(),
+            old_pairs.as_ref(),
+            &on_disk,
+        )
+    };
+    items.retain(|i| !taken.contains_key(&i.post_id));
+    no_body.retain(|i| !taken.contains_key(&i.post_id));
+    for (id, key) in &taken {
+        report.notes.push(format!(
+            "{id}: taken down (content/posts/{key} was removed), not imported; to bring it back, \
+             delete its line in source/imported.json or run with --force"
+        ));
+    }
+
+    // ---- feed items without a body: nothing to do when the story is already here in full
+    for r in no_body {
+        let changed = r.updated.unwrap_or(r.published);
+        let exported = items.iter_mut().find(|i| i.post_id == r.post_id);
+        let have = match on_disk.get(r.post_id.as_str()) {
+            Some(p) => plan::updated(&p.fm),
+            None => exported.as_ref().map(|e| e.published),
+        };
+        if have.is_none_or(|have| changed > have) {
+            report.problems.push(Problem::new(
+                &r.post_id,
+                "feed-item",
+                format!(
+                    "\"{}\": the feed has no full text of this story (a member-only story?); \
+                     what the site has was kept",
+                    r.title
+                ),
+            ));
+        } else if let Some(e) = exported {
+            // metadata only the feed has
+            e.updated = r.updated;
+            e.tags = r.tags;
+            e.source = "export+rss";
+        }
+    }
+
     // ---- stories
     if let Some(old) = &old_pairs {
-        check_pairs(old, &items, &on_disk)?;
+        check_pairs(old, &items, &on_disk, &taken)?;
     }
     let pairs = resolve_pairs(old_pairs.as_ref(), &items, &known);
     for p in pairs.values() {
@@ -614,6 +670,24 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
     let mut new_imported = imported.clone();
     let moves = plan::apply(root, &plans, &mut new_imported, report)?;
     pages::update_redirects(root, &moves, report)?;
+    pages::update_moved(root, &moves, report)?;
+
+    let now_pages = load_pages(root)?.0;
+    report.settled = now_pages
+        .iter()
+        .flat_map(|p| [&p.fm.extra.post_id, &p.fm.extra.story_id])
+        .chain(items.iter().map(|i| &i.post_id))
+        .chain(taken.keys())
+        .cloned()
+        .collect();
+    report.outdated_translations =
+        translation::follow(&mut new_imported, &disk, &now_pages, !broken.is_empty());
+    for slug in &report.outdated_translations {
+        report.notes.push(format!(
+            "check the hand translation {}: its Thai original changed",
+            pages::page_rel(slug, Lang::En)
+        ));
+    }
 
     // slugs and pairs: only what belongs to stories that are really there
     let done: HashSet<&String> = plans.iter().map(|(sid, _)| sid).collect();
@@ -656,7 +730,9 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
         new_imported.alts = layers.used_alts(&used);
     }
     let same = old_imported.is_some_and(|o| {
-        o.alts == new_imported.alts && o.page_hashes() == new_imported.page_hashes()
+        o.alts == new_imported.alts
+            && o.page_hashes() == new_imported.page_hashes()
+            && o.translations == new_imported.translations
     });
     let worth_saving = !same || !report.written.is_empty();
     if worth_saving && Imported::load(root)?.as_ref() != Some(&new_imported) {
@@ -940,6 +1016,19 @@ fn to_item(r: RawItem) -> Res<Item> {
     })
 }
 
+/// Text, a picture or an embed. The feed may give only a description (no content:encoded), which
+/// must not become an empty page.
+fn has_body(html: &str) -> bool {
+    let (_dom, root, _) = markup::clean_dom(html);
+    let mut pixels = Vec::new();
+    collect_pixels(&root, &mut pixels);
+    for (p, c) in pixels {
+        remove_child(&p, &c);
+    }
+    !text_of(&root).trim().is_empty()
+        || find_first(&root, &|n| matches!(el_name(n), Some("img" | "iframe"))).is_some()
+}
+
 /// Least share of Thai and basic Latin (a-z) letters in a story. The published stories have at
 /// least 99.9%; Japanese with many English terms has about half, Vietnamese about 70%.
 const MIN_KNOWN_LETTERS: f64 = 0.8;
@@ -1070,11 +1159,44 @@ fn toml_dt(d: &DateTime<Utc>) -> Res<toml::value::Datetime> {
 
 // ---------------- stories ----------------
 
+/// Posts whose page the importer wrote (it is in source/imported.json) but which is gone, and which
+/// are on no other page: somebody removed them. post id -> the removed file under content/posts/.
+/// The record only has the path, so slugs.json and pairs.json say which post it was.
+fn taken_down(
+    root: &Path,
+    imported: &Imported,
+    slugs: Option<&BTreeMap<String, String>>,
+    pairs: Option<&BTreeMap<String, Pair>>,
+    on_disk: &HashMap<&str, &pages::DiskPage>,
+) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for key in imported.pages.keys() {
+        let Some((slug, file)) = key.split_once('/') else {
+            continue;
+        };
+        if root.join("content/posts").join(key).exists() {
+            continue;
+        }
+        for (sid, _) in slugs.into_iter().flatten().filter(|(_, s)| *s == slug) {
+            let id = match pairs.and_then(|p| p.get(sid)) {
+                Some(p) if file == "index.md" => &p.th,
+                Some(p) => &p.en,
+                None => sid,
+            };
+            if !on_disk.contains_key(id.as_str()) {
+                out.insert(id.clone(), key.clone());
+            }
+        }
+    }
+    out
+}
+
 /// source/pairs.json is written by hand too: say what is wrong with it before using it.
 fn check_pairs(
     pairs: &BTreeMap<String, Pair>,
     items: &[Item],
     on_disk: &HashMap<&str, &pages::DiskPage>,
+    taken: &BTreeMap<String, String>,
 ) -> Res<()> {
     let fail = |m: String| Err(Problem::new("", "pairs", format!("source/pairs.json: {m}")).into());
     let mut seen = HashSet::new();
@@ -1092,7 +1214,7 @@ fn check_pairs(
             return fail(format!("en {} and th {} are swapped", p.en, p.th));
         }
         for id in [&p.en, &p.th] {
-            if lang(id).is_none() {
+            if lang(id).is_none() && !taken.contains_key(id) {
                 println!("WARNING: source/pairs.json: post {id} is not known (a typing error?)");
             }
         }
@@ -1992,6 +2114,16 @@ struct Image {
     bytes: Option<Vec<u8>>,
 }
 
+/// Width and height of a picture that is whole, and its new bytes when it had to be converted.
+fn check_image(bytes: &[u8]) -> Res<(u32, u32, Option<Vec<u8>>)> {
+    let size = imagesize::blob_size(bytes)?;
+    Ok((
+        size.width as u32,
+        size.height as u32,
+        pictures::check(bytes)?,
+    ))
+}
+
 /// An image of a story: from its folder (`dirs[0]`), another folder of the same story, the
 /// download cache, or Medium.
 fn find_image(
@@ -2020,13 +2152,22 @@ fn find_image(
                 continue;
             };
             let bytes = fs::read(dir.join(&file))?;
-            let sz = imagesize::blob_size(&bytes).map_err(|e| format!("{file}: {e}"))?;
+            let (width, height, converted) = match check_image(&bytes) {
+                Ok(ok) => ok,
+                Err(e) => {
+                    println!("downloading again: {}: {e}", dir.join(&file).display());
+                    if Some(dir) == cache {
+                        fs::remove_file(dir.join(&file))?;
+                    }
+                    continue;
+                }
+            };
             return Ok(Image {
                 file,
-                width: sz.width as u32,
-                height: sz.height as u32,
+                width,
+                height,
                 origin: Origin::Kept,
-                bytes: (i > 0).then_some(bytes),
+                bytes: converted.or_else(|| (i > 0).then_some(bytes)),
             });
         }
     }
@@ -2043,15 +2184,23 @@ fn find_image(
         sleep(IMAGE_DELAY);
         match fetch_image(agent, u) {
             Ok((bytes, ct)) => {
-                let sz = imagesize::blob_size(&bytes).map_err(|e| format!("{u}: {e}"))?;
+                // a broken download does not get into the cache
+                let (width, height, converted) = match check_image(&bytes) {
+                    Ok(ok) => ok,
+                    Err(e) => {
+                        errors.push(format!("{u}: {e}"));
+                        continue;
+                    }
+                };
+                let bytes = converted.unwrap_or(bytes);
                 let file = format!("{stem}.{}", ext_for(r, &ct));
                 if let Some(dir) = cache {
                     write_file(&dir.join(&file), &bytes)?;
                 }
                 return Ok(Image {
                     file,
-                    width: sz.width as u32,
-                    height: sz.height as u32,
+                    width,
+                    height,
                     origin: Origin::Downloaded,
                     bytes: Some(bytes),
                 });

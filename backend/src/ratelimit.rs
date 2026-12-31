@@ -12,6 +12,9 @@ const MIN: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(3600);
 const DAY: Duration = Duration::from_secs(86_400);
 
+/// So that nobody can keep filling a stranger's inbox through the sign-up form.
+pub const MAX_CONFIRMATIONS_PER_DAY: u32 = 5;
+
 #[derive(Clone, Copy)]
 struct Window {
     start: Instant,
@@ -261,6 +264,8 @@ pub struct Limits {
     /// Codes one network may request for one address per day.
     pub login_code_network: RateLimiter,
     pub login_guesses: LoginGuesses,
+    /// Confirmation emails to one address per day.
+    pub confirm_address: RateLimiter,
     pub mail: MailBudget,
 }
 
@@ -278,6 +283,7 @@ impl Limits {
             recommend: Policy::new(60, 240, MIN),
             login_code_network: RateLimiter::new(MAX_CODES_PER_NETWORK, DAY),
             login_guesses: LoginGuesses::default(),
+            confirm_address: RateLimiter::new(MAX_CONFIRMATIONS_PER_DAY, DAY),
             mail: MailBudget::new(mails_per_hour, mails_per_day),
         }
     }
@@ -298,6 +304,7 @@ impl Limits {
         }
         self.login_code_network.sweep(Instant::now());
         self.login_guesses.sweep(Instant::now());
+        self.confirm_address.sweep(Instant::now());
         self.mail.sweep();
     }
 }

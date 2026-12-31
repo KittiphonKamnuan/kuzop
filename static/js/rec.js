@@ -1,7 +1,8 @@
 /* Recommendations (API: backend/src/recommend.rs). Home page "For you" tab, and the related stories
    under an article. Reading history: localStorage["kz-hist"] = [[story id, interest, unix seconds]],
    newest first. It is sent with each request; the server stores it only for signed-in readers.
-   localStorage["kz-rec"] = "off" stops both recording and recommending in this browser. */
+   localStorage["kz-rec"] = "off" stops both recording and recommending in this browser; "kz-rec-by" = "acct"
+   when the account asked for that. */
 (function () {
   "use strict";
   var d = document, w = window, api = d.body.getAttribute("data-api"), lang = d.documentElement.lang;
@@ -35,11 +36,27 @@
     var a = off() ? [] : hist(), n = 0;
     return a.map(age).filter(function (x) { n += JSON.stringify(x).length + 1; return n < BYTES; });
   }
+  /* What a list or a reading measurement is built from: another tab can change any of it (sign-out, clearing, turning off). "kz-at": see kzUser.mark in site.js. */
+  function who() { return signedIn() + " " + get("kz-at") + "\n"; }
+  function mode() { return who() + get("kz-rec") + "\n"; }
+  function state() { return mode() + get(KEY); }
+  function setOff(acct) { put("kz-rec", "off"); put("kz-rec-by", acct ? "acct" : null); put(KEY, null); }
+  function setOn() { put("kz-rec", null); put("kz-rec-by", null); }
   function call(method, path, body) {
+    var was = who();
+    /* The session ended somewhere else. Not when the account changed since the request left: an old answer must not sign out a newer login. */
+    function ended() { if (signedIn() && who() === was && w.kzUser) w.kzUser.clear(); }
     return fetch(api + path, { method: method, credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
-      if (!r.ok) { var e = new Error(r.status); e.status = r.status; throw e; }
-      return r.status === 204 ? null : r.json();
+      if (!r.ok) { if (r.status === 401) ended(); var e = new Error(r.status); e.status = r.status; throw e; }
+      return r.status === 204 ? null : r.json().then(function (j) { if (j.signed_in === false) ended(); return j; });
     });
+  }
+  /* Off because the account said so: it may say otherwise by now. */
+  function askAccount(on) {
+    if (!off() || !signedIn() || get("kz-rec-by") !== "acct") return;
+    call("POST", "/recommend", { lang: lang, reads: [] }).then(function (j) {
+      if (j.signed_in && j.on && get("kz-rec-by") === "acct") { setOn(); on(); }
+    }).catch(function () {});
   }
   function ask(extra) {
     var b = { lang: lang, reads: toSend() };
@@ -87,13 +104,19 @@
     var sid = art.getAttribute("data-story");
     /* Scrolling to the end in seconds is not reading: depth counts only as fast as a quarter of the reading time. */
     var full = Math.max(NEED, (+art.getAttribute("data-min") || 1) * 60 * 0.25);
-    var secs = 0, depth = 0, active = Date.now(), sent = 0;
-    var look = function () {
-      active = Date.now();
+    var secs = 0, depth = 0, active = Date.now(), sent = 0, was = mode();
+    var measure = function () {
       var r = prose.getBoundingClientRect(), total = r.height - w.innerHeight * 0.5;
       depth = Math.max(depth, total > 0 ? Math.min(1, Math.max(0, (w.innerHeight * 0.5 - r.top) / total)) : 1);
     };
+    /* After a sign-out, a clearing, another account or turning it off, what was measured before is dropped. */
+    var fresh = function () {
+      if (mode() === was) return;
+      was = mode(); secs = depth = sent = 0; measure();
+    };
+    var look = function () { active = Date.now(); fresh(); measure(); };
     var record = function () {
+      fresh();
       if (off() || secs < NEED) return;
       var v = Math.min(depth, secs / full);
       if (+get("kz-c-" + sid) > 0) v += 0.5;
@@ -111,6 +134,7 @@
     };
     setInterval(function () {
       if (d.visibilityState !== "visible" || Date.now() - active > 60000) return;
+      fresh();
       secs++;
       if (secs % 10 === 0) record();
     }, 1000);
@@ -119,16 +143,27 @@
     w.addEventListener("pagehide", leave);
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "hidden") leave(); });
     look();
+    askAccount(function () {});
 
     var rel = d.querySelector("[data-related]");
     if (rel && "IntersectionObserver" in w) {
+      var built = null;
+      /* Back from the back/forward cache: a list picked for the former reader goes. */
+      w.addEventListener("pageshow", function (e) {
+        if (!e.persisted || !built || built.mode === mode()) return;
+        rel.querySelector("ul").replaceWith(built.list);
+        rel.querySelector("h2").textContent = built.head;
+        built = null;
+      });
       var io = new IntersectionObserver(function (es) {
         if (!es.some(function (e) { return e.isIntersecting; })) return;
         io.disconnect();
         record();
+        var asked = mode();
         ask({ current: sid, limit: 6 }).then(function (j) {
-          /* Keep the built-in list when there is less to offer, or when it is already on screen. */
-          if (j.items.length < 6 || rel.getBoundingClientRect().top < w.innerHeight) return;
+          /* Keep the built-in list when there is less to offer, when it is already on screen, or when the reader changed meanwhile. */
+          if (j.items.length < 6 || rel.getBoundingClientRect().top < w.innerHeight || mode() !== asked) return;
+          built = { mode: asked, list: rel.querySelector("ul"), head: rel.querySelector("h2").textContent };
           rel.querySelector("ul").replaceWith(cards(j.items, "h3", " tiles"));
           var others = j.signed_in || toSend().some(function (x) { return x[0] !== sid; });
           if (j.on && !off() && others) rel.querySelector("h2").textContent = rel.getAttribute("data-related");
@@ -237,6 +272,8 @@
   function foot(text, buttons) {
     var had = box.contains(d.activeElement);
     box.textContent = "";
+    /* a list held back is offered at the bottom of the screen, wherever the reader is */
+    box.classList.toggle("held", !!held);
     box.appendChild(note(text));
     if (buttons.length) { var c = el("div", "ctl"); buttons.forEach(function (b) { c.appendChild(b); }); box.appendChild(c); }
     if (had) tab.focus();
@@ -251,14 +288,11 @@
     if (!signedIn()) return done();
     call(method, path, body).then(done, function (e) { if (e.status === 401) done(); else failed(retry)(); });
   }
-  /* What a list is built from: another tab can change any of it (sign-out, clearing, turning off). "kz-at": see kzUser.mark in site.js. */
-  function who() { return signedIn() + " " + get("kz-at") + "\n"; }
-  function state() { return who() + get("kz-rec") + "\n" + get(KEY); }
   function visible() { return tab.getAttribute("aria-selected") === "true" && !front.hidden && getComputedStyle(front).visibility === "visible"; }
   function showHeld() { var f = held; held = null; f(); }
   function showOff() {
     turn++; held = null; busy = false; from = state(); latest();
-    foot(L.off, [button(L.start, function () { change("PATCH", "/me", { personalize: true }, function () { put("kz-rec", null); w.kzUser.mark(); reload(); }); })]);
+    foot(L.off, [button(L.start, function () { change("PATCH", "/me", { personalize: true }, function () { setOn(); w.kzUser.mark(); reload(); }); })]);
   }
   /* A load the reader started: hide the list again for a moment, as on the first one (theme.js). */
   function wait() {
@@ -267,26 +301,28 @@
   }
   function reload() { wait(); load(); }
   function load() {
-    held = null; busy = false; from = state();
-    if (off()) return showOff();
+    held = null; busy = false; from = state(); box.classList.remove("held");
+    if (off()) { showOff(); return askAccount(load); }
     if (!hist().length && !signedIn()) { turn++; latest(); return foot(L.none, []); }
-    var me = ++turn;
+    var me = ++turn, asked = mode();
     busy = true;
     Promise.all([ask({ limit: 12 }), fetch("/stories.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })]).then(function (a) {
       if (me !== turn) return;
       busy = false;
       var j = a[0];
-      if (!j.on) { put("kz-rec", "off"); put(KEY, null); return showOff(); }
-      var stop = button(L.stop, function () { change("PATCH", "/me", { personalize: false }, function () { put("kz-rec", "off"); put(KEY, null); w.kzUser.mark(); showOff(); }); });
+      /* Signed out, switched or turned off since the request left (also by this answer itself): start over. */
+      if (mode() !== asked) return load();
+      if (!j.on) { setOff(true); return showOff(); }
+      var stop = button(L.stop, function () { change("PATCH", "/me", { personalize: false }, function () { setOff(signedIn()); w.kzUser.mark(); showOff(); }); });
       if (!j.items.length) { latest(); return foot(L.none, [stop]); }
       var apply = function () {
         personal(mine(j.items, a[1].stories));
         foot(j.signed_in ? L.acct : L.local, [
-          button(L.clear, function () { change("DELETE", "/me/reads", null, function () { put(KEY, null); w.kzUser.mark(); latest(); box.textContent = ""; reload(); }); }), stop]);
+          button(L.clear, function () { change("DELETE", "/me/reads", null, function () { put(KEY, null); put("kz-progress", null); w.kzUser.mark(); latest(); box.textContent = ""; reload(); }); }), stop]);
       };
       if (!visible()) return apply();
       /* The reader can already see the latest stories: nothing moves until they ask. */
-      held = apply; ready();
+      held = apply; ready(); say = true;
       foot(L.held, [button(L.show, function () { showHeld(); tab.scrollIntoView(); })]);
     }).catch(function () { if (me === turn) { busy = false; failed(reload)(); } });
   }
@@ -297,6 +333,20 @@
     else if (held) showHeld();
     else if (busy) { if (!seen && !d.documentElement.classList.contains("fy-wait")) wait(); }  /* the answer is on its way */
     else if (!w.kzOwn) reload();
+  });
+  /* Back from the back/forward cache: the list may belong to someone who has signed out since. */
+  w.addEventListener("pageshow", function (e) {
+    if (!e.persisted || from.indexOf(mode()) === 0) return;
+    latest(); box.textContent = ""; reload();
+  });
+  /* Keyboard: nothing focused stays under the bar (WebKit ignores scroll-padding here). */
+  d.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (box.hidden || !box.classList.contains("held") || box.contains(t)) return;
+    setTimeout(function () {
+      var over = t.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+      if (over > 0 && d.activeElement === t && box.classList.contains("held")) w.scrollBy(0, over + 8);
+    }, 0);
   });
   tm = setTimeout(ready, 2500);
   load();
