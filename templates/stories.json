@@ -3,6 +3,8 @@
 {%- set en = get_section(path="posts/_index.md", lang="en") -%}
 {%- set names = config.extra.tag_names -%}
 {%- set sums = load_data(path="data/summaries.toml") -%}
+{#- "former": slugs the story had before it moved (source/moved.json, written by the importer) -#}
+{%- set moved = load_data(path="source/moved.json", format="json", required=false) or {} -%}
 {%- set_global out = [] -%}
 {%- for p in th.pages -%}
 {%- set_global titles = {"th": p.extra.headline or p.title} -%}
@@ -33,7 +35,11 @@
 {%- set c2 = resize_image(path=src, width=1080, height=608, op="fill", format="webp", quality=78) -%}
 {%- set_global cover = [c1.url | replace(from=config.base_url, to=""), c2.url | replace(from=config.base_url, to="")] -%}
 {%- endif -%}
-{%- set_global out = [...out, {"id": p.slug, "title": titles, "url": urls, "desc": descs, "tags": tags, "date": p.date | date(format="%s") | int, "minutes": p.extra.reading_minutes | default(value=1), "thumb": thumb, "cover": cover, "topic": topics}] -%}
+{%- set_global story = {"id": p.slug, "title": titles, "url": urls, "desc": descs, "tags": tags, "date": p.date | date(format="%s") | int, "minutes": p.extra.reading_minutes | default(value=1), "thumb": thumb, "cover": cover, "topic": topics} -%}
+{%- set_global former = [] -%}
+{%- for old, new in moved %}{% if new == p.slug %}{% set_global former = [...former, old] %}{% endif %}{% endfor -%}
+{%- if former | length > 0 %}{% set_global story = {...story, "former": former} %}{% endif -%}
+{%- set_global out = [...out, story] -%}
 {%- endfor -%}
 {%- for q in en.pages -%}{%- if q.translations | length < 2 -%}
 {%- set_global topics = {} -%}
@@ -51,6 +57,10 @@
 {%- set c2 = resize_image(path=src, width=1080, height=608, op="fill", format="webp", quality=78) -%}
 {%- set_global cover = [c1.url | replace(from=config.base_url, to=""), c2.url | replace(from=config.base_url, to="")] -%}
 {%- endif -%}
-{%- set_global out = [...out, {"id": q.slug, "title": {"en": q.extra.headline or q.title}, "url": {"en": q.path}, "desc": {"en": q.description or sums?[q.colocated_path | split(pat="/") | nth(n=1)]?["en"] or ""}, "tags": q.taxonomies?.tags or [], "date": q.date | date(format="%s") | int, "minutes": q.extra.reading_minutes | default(value=1), "thumb": thumb, "cover": cover, "topic": topics}] -%}
+{%- set_global story = {"id": q.slug, "title": {"en": q.extra.headline or q.title}, "url": {"en": q.path}, "desc": {"en": q.description or sums?[q.colocated_path | split(pat="/") | nth(n=1)]?["en"] or ""}, "tags": q.taxonomies?.tags or [], "date": q.date | date(format="%s") | int, "minutes": q.extra.reading_minutes | default(value=1), "thumb": thumb, "cover": cover, "topic": topics} -%}
+{%- set_global former = [] -%}
+{%- for old, new in moved %}{% if new == q.slug %}{% set_global former = [...former, old] %}{% endif %}{% endfor -%}
+{%- if former | length > 0 %}{% set_global story = {...story, "former": former} %}{% endif -%}
+{%- set_global out = [...out, story] -%}
 {%- endif -%}{%- endfor -%}
 {{ {"stories": out} | json_encode | safe }}

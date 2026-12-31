@@ -7,12 +7,12 @@
   var L = th ? {
     email: "กรุณากรอกอีเมลให้ถูกต้อง", code: "รหัสไม่ถูกต้องหรือหมดอายุแล้ว ลองอีกครั้งหรือขอรหัสใหม่", digits: "กรุณากรอกรหัสให้ครบ 6 หลัก",
     limit: "ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่", mail: "ส่งอีเมลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", fail: "เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
-    name: "ชื่อนี้ใช้ไม่ได้ กรุณาใช้ไม่เกิน 50 ตัวอักษร", saved: "บันทึกแล้ว", cleared: "ล้างประวัติแล้ว", mismatch: "อีเมลไม่ตรงกับบัญชีนี้", stale: "การรับบทความทางอีเมลถูกเปลี่ยนจากที่อื่นแล้ว กรุณาตรวจสอบแล้วบันทึกอีกครั้ง",
+    name: "ชื่อนี้ใช้ไม่ได้ กรุณาใช้ไม่เกิน 50 ตัวอักษร", saved: "บันทึกแล้ว", cleared: "ล้างประวัติแล้ว", mismatch: "อีเมลไม่ตรงกับบัญชีนี้", stale: "การรับบทความทางอีเมลถูกเปลี่ยนจากที่อื่นแล้ว กรุณาตรวจสอบแล้วบันทึกอีกครั้ง", other: "ตอนนี้เข้าสู่ระบบด้วยบัญชีอื่น หน้านี้แสดงบัญชีปัจจุบันแล้ว ยังไม่มีอะไรถูกเปลี่ยน",
     resend: "ส่งรหัสอีกครั้ง", wait: function (s) { return "ส่งรหัสอีกครั้งได้ใน " + s + " วินาที"; }
   } : {
     email: "Enter a valid email address.", code: "That code is wrong or has expired. Try again or request a new one.", digits: "Enter all 6 digits.",
     limit: "Too many attempts. Wait a while and try again.", mail: "We could not send the email. Please try again.", fail: "Could not connect. Please try again.",
-    name: "This name cannot be used. Keep it to 50 characters or fewer.", saved: "Saved", cleared: "History cleared", mismatch: "That is not this account's email.", stale: "Your email setting was changed somewhere else. Check it and save again.",
+    name: "This name cannot be used. Keep it to 50 characters or fewer.", saved: "Saved", cleared: "History cleared", mismatch: "That is not this account's email.", stale: "Your email setting was changed somewhere else. Check it and save again.", other: "Another account is signed in now. This page shows it; nothing was changed.",
     resend: "Send a new code", wait: function (s) { return "Send a new code in " + s + "s"; }
   };
   var errs = { invalid_email: L.email, invalid_code: L.code, rate_limited: L.limit, email_unavailable: L.mail, invalid_name: L.name, email_mismatch: L.mismatch, newsletter_changed: L.stale };
@@ -99,14 +99,23 @@
 
   function settings(root) {
     var $ = function (s) { return root.querySelector(s); };
-    var f = $("[data-profile]"), del = $("[data-delete]"), saved = $("[data-saved]"), user;
+    var f = $("[data-profile]"), del = $("[data-delete]"), saved = $("[data-saved]"), user, shown;
     function gone() { kzUser.clear(); location.replace(root.getAttribute("data-login-url") + "?next=" + encodeURIComponent(location.pathname)); }
     function head(name, color) { kzUser.paint($("[data-avatar]"), { display_name: name, email: user.email, avatar_color: color }); $("[data-name]").textContent = name || user.email.split("@")[0]; }
     function show(u) {
       user = u; kzUser.set(u);
       head(u.display_name, u.avatar_color);
       $("[data-email]").textContent = u.email;
-      f.display_name.value = u.display_name || ""; f.avatar_color.value = u.avatar_color; f.newsletter.value = u.newsletter; f.personalize.checked = u.personalize; $("[data-owner]").hidden = !u.owner;
+      f.display_name.value = u.display_name || ""; f.avatar_color.value = u.avatar_color; f.newsletter.value = u.newsletter; $("[data-owner]").hidden = !u.owner;
+      /* ticked: on for the account and not turned off in this browser */
+      var rec; try { rec = localStorage.getItem("kz-rec"); } catch (e) {}
+      f.personalize.checked = u.personalize && rec !== "off";
+      shown = { display_name: f.display_name.value, avatar_color: f.avatar_color.value, personalize: f.personalize.checked };
+    }
+    /* Says which account this page shows, so a change is not written to another one signed in meanwhile. */
+    function mine(path) { return user.ref ? path + (path.indexOf("?") < 0 ? "?" : "&") + "for=" + user.ref : path; }
+    function other(out) {
+      return call("GET", "/me").then(function (j) { if (!j.user) return gone(); show(j.user); out.textContent = L.other; }, function (x) { out.textContent = x.text || L.fail; });
     }
     call("GET", "/me").then(function (j) {
       if (!j.user) return gone();
@@ -117,36 +126,46 @@
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       fault(f.display_name); saved.textContent = ""; busy(f, true);
-      /* The newsletter only when changed here, with what this page showed: it may have changed since, by a link in an email. */
-      var body = { display_name: f.display_name.value, avatar_color: f.avatar_color.value, personalize: f.personalize.checked }, path = "/me";
+      /* Only what was changed here, so a page left open cannot undo a change made elsewhere. The newsletter
+         with what this page showed: it may have changed since, by a link in an email. */
+      var body = {}, path = "/me";
+      if (f.display_name.value !== shown.display_name) body.display_name = f.display_name.value;
+      if (f.avatar_color.value !== shown.avatar_color) body.avatar_color = f.avatar_color.value;
+      if (f.personalize.checked !== shown.personalize) body.personalize = f.personalize.checked;
       if (f.newsletter.value !== user.newsletter) { body.newsletter = f.newsletter.value; path += "?newsletter_was=" + user.newsletter; }
-      call("PATCH", path, body).then(function (j) {
-        if (j.user.personalize !== user.personalize) kzUser.mark();
-        if (j.user.personalize) try { localStorage.removeItem("kz-rec"); } catch (e) {}
+      call("PATCH", mine(path), body).then(function (j) {
+        if (body.personalize !== undefined || j.user.personalize !== user.personalize) kzUser.mark();
+        if (body.personalize === true) try { localStorage.removeItem("kz-rec"); localStorage.removeItem("kz-rec-by"); } catch (e) {}
         show(j.user); saved.textContent = L.saved;
       }).catch(function (x) {
         if (x.status === 401) return gone();
-        if (x.message === "newsletter_changed") call("GET", "/me").then(function (j) { if (!j.user) return gone(); user = j.user; f.newsletter.value = user.newsletter; }, function () {});
+        if (x.message === "account_changed") return other(saved);
+        if (x.message === "newsletter_changed") call("GET", "/me").then(function (j) { if (!j.user) return gone(); if (j.user.ref !== user.ref) { show(j.user); saved.textContent = L.other; return; } user = j.user; f.newsletter.value = user.newsletter; }, function () {});
         if (x.message === "invalid_name") fault(f.display_name, x.text); else saved.textContent = x.text || L.fail;
       }).then(function () { busy(f, false); });
     });
     $("[data-clear-reads]").addEventListener("click", function () {
       var b = this, m = $("[data-cleared]");
       b.disabled = true; m.textContent = "";
-      call("DELETE", "/me/reads").then(function () {
-        try { localStorage.removeItem("kz-hist"); } catch (e) {}
+      call("DELETE", mine("/me/reads")).then(function () {
+        try { localStorage.removeItem("kz-hist"); localStorage.removeItem("kz-progress"); } catch (e) {}
         kzUser.mark();
         m.textContent = L.cleared;
-      }).catch(function (x) { if (x.status === 401) return gone(); m.textContent = x.text || L.fail; }).then(function () { b.disabled = false; });
+      }).catch(function (x) { if (x.status === 401) return gone(); if (x.message === "account_changed") return other(m); m.textContent = x.text || L.fail; }).then(function () { b.disabled = false; });
     });
     root.querySelectorAll("[data-logout]").forEach(function (b) {
       b.addEventListener("click", function () {
-        b.disabled = true;
-        call("POST", "/auth/logout", { all: b.getAttribute("data-logout") === "all" }).then(function () {
+        var all = b.getAttribute("data-logout") === "all", err = $("[data-logout-err]");
+        b.disabled = true; err.textContent = "";
+        call("POST", all ? mine("/auth/logout") : "/auth/logout", { all: all }).then(function () {
           kzUser.clear(); location.replace(root.getAttribute("data-home"));
-        }, function (x) { b.disabled = false; $("[data-logout-err]").textContent = x.text || L.fail; });
+        }, function (x) { b.disabled = false; if (x.message === "account_changed") return other(err); err.textContent = x.text || L.fail; });
       });
     });
+    /* Back from the back/forward cache: the reader may have signed out since, so hide and ask again. */
+    function hide() { $("[data-ready]").hidden = true; $("[data-loading]").hidden = false; }
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { hide(); location.reload(); } });
     del.addEventListener("submit", function (e) {
       e.preventDefault();
       fault(del.email); busy(del, true);

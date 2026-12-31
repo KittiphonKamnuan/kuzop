@@ -137,7 +137,7 @@ impl Draft {
 }
 
 /// A new alt text does not make a translation outdated.
-fn without_alts(body: &str) -> String {
+pub fn without_alts(body: &str) -> String {
     let mut parts = body.split(" alt=\"");
     let mut out = parts.next().unwrap_or("").to_string();
     for p in parts {
@@ -146,7 +146,7 @@ fn without_alts(body: &str) -> String {
     out
 }
 
-fn updated(fm: &FrontMatter) -> Option<DateTime<Utc>> {
+pub fn updated(fm: &FrontMatter) -> Option<DateTime<Utc>> {
     fm.updated
         .as_ref()
         .unwrap_or(&fm.date)
@@ -205,23 +205,11 @@ impl Ctx<'_> {
                 }
                 None => (String::new(), String::new()),
             };
-            let new_text = self
-                .plan_page(story, half, slug, &twin, &mut plan)
+            self.plan_page(story, half, slug, &twin, &mut plan)
                 .map_err(|e| match e.downcast::<Problem>() {
                     Ok(p) => *p,
                     Err(e) => fail(e),
                 })?;
-            if let Some(p) = half.page
-                && translation.is_some()
-                && half.lang == Lang::Th
-                && without_alts(&new_text.body) != without_alts(&p.body)
-                && story.en.is_none()
-            {
-                plan.notes.push(format!(
-                    "check the hand translation {}: its Thai original changed",
-                    page_rel(slug, Lang::En)
-                ));
-            }
         }
 
         if let (Some(tr), Some(th)) = (translation, &story.th) {

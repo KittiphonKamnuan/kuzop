@@ -1,7 +1,7 @@
 //! HTTP handlers and router.
 
 use std::collections::BTreeMap;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
@@ -394,6 +394,7 @@ const SUBSCRIBE_ACCEPTED: &str =
 async fn send_confirmation(
     st: &AppState,
     keys: &RateKeys,
+    address: &[u8; 32],
     msg: &mailer::OutgoingEmail,
     token_hash: &[u8; 32],
 ) -> bool {
@@ -419,6 +420,7 @@ async fn send_confirmation(
         st.limits
             .mail
             .give_back(MailKind::Confirmation, keys.network());
+        st.limits.confirm_address.give_back(address);
     }
     if let Err(e) = db::confirmation_not_sent(&st.db, token_hash).await {
         tracing::error!(error = %e, "database error");
@@ -448,9 +450,19 @@ async fn subscribe(
 
     // Every address gets the same treatment, confirmed ones included, so the reader can be told
     // when the email failed without the answer or its timing revealing who is subscribed.
-    st.limits
-        .mail
-        .take(MailKind::Confirmation, keys.network())?;
+    // The daily limit per address is checked before the address is looked up, so a refusal says
+    // nothing about it either. In memory: a restart starts over.
+    let address = crypto::hmac_parts(
+        &st.cfg.hash_secret,
+        &[b"confirm-address-v1", email_norm.as_bytes()],
+    );
+    if !st.limits.confirm_address.check(&address, Instant::now()) {
+        return Err(ApiError::TooManyRequests);
+    }
+    if let Err(e) = st.limits.mail.take(MailKind::Confirmation, keys.network()) {
+        st.limits.confirm_address.give_back(&address);
+        return Err(e.into());
+    }
     let token = crypto::random_token();
     let token_hash = crypto::token_hash(&token);
     let action = db::subscribe(
@@ -470,8 +482,9 @@ async fn subscribe(
         );
         let msg = mailer::confirmation_email(&email, lang, &url);
         // A task of its own, so a reader who leaves meanwhile cannot interrupt the bookkeeping.
-        let sent =
-            tokio::spawn(async move { send_confirmation(&st, &keys, &msg, &token_hash).await });
+        let sent = tokio::spawn(async move {
+            send_confirmation(&st, &keys, &address, &msg, &token_hash).await
+        });
         if !sent.await.unwrap_or(false) {
             return Err(ApiError::Unavailable("email_unavailable"));
         }
@@ -479,6 +492,7 @@ async fn subscribe(
         st.limits
             .mail
             .give_back(MailKind::Confirmation, keys.network());
+        st.limits.confirm_address.give_back(&address);
     }
 
     Ok((

@@ -21,6 +21,8 @@ pub struct Summary {
     pub failed: usize,
     /// Unsubscribed or deleted their account while the send was running.
     pub skipped: usize,
+    /// Left out: a digest they got already had the story.
+    pub in_digest: usize,
     pub dry_run: bool,
 }
 
@@ -73,14 +75,40 @@ pub async fn send(
     dry_run: bool,
     pause: Duration,
 ) -> Result<Summary, String> {
-    // A language without a version of the story gets nothing: its link would not exist.
-    let recipients: Vec<db::Recipient> = db::pending_recipients(pool, &story.id)
+    let ids: Vec<String> = std::iter::once(&story.id)
+        .chain(&story.former)
+        .cloned()
+        .collect();
+    // The story's addresses as digests showed them, now and under its former ids.
+    let urls = |lang: &str| -> Vec<String> {
+        let former = story.former.iter().map(|id| {
+            let old = StoryMeta {
+                id: id.clone(),
+                ..Default::default()
+            };
+            story_url(cfg, &old, lang)
+        });
+        std::iter::once(story_url(cfg, story, lang))
+            .chain(former)
+            .collect()
+    };
+    let (mut recipients, mut in_digest) = (Vec::new(), 0);
+    for (r, had) in db::pending_recipients(pool, &ids, &urls("th"), &urls("en"))
         .await
         .map_err(|e| format!("database error: {e}"))?
-        .into_iter()
-        .filter(|r| crate::popular::available_in(story, &r.lang))
-        .collect();
+    {
+        // A language without a version of the story gets nothing: its link would not exist.
+        if !crate::popular::available_in(story, &r.lang) {
+            continue;
+        }
+        if had {
+            in_digest += 1;
+        } else {
+            recipients.push(r);
+        }
+    }
     let mut s = Summary {
+        in_digest,
         recipients: recipients.len(),
         th: recipients.iter().filter(|r| r.lang == "th").count(),
         en: recipients.iter().filter(|r| r.lang == "en").count(),
@@ -180,7 +208,13 @@ pub async fn create_digest_draft(
 ) -> Result<Option<DraftOutcome>, String> {
     let dbe = |e: sqlx::Error| format!("database error: {e}");
     db::sync_catalog(pool, &store.ids()).await.map_err(dbe)?;
-    let mut ids = db::unsent_new_stories(pool).await.map_err(dbe)?;
+    let catalog = store.catalog();
+    let former: Vec<(String, String)> = catalog
+        .stories
+        .values()
+        .flat_map(|m| m.former.iter().map(|old| (m.id.clone(), old.clone())))
+        .collect();
+    let mut ids = db::unsent_new_stories(pool, &former).await.map_err(dbe)?;
     for id in include {
         if store.get(id).is_none() {
             return Err(format!("unknown story id '{id}' (not in STORIES_FILE)"));
@@ -239,6 +273,7 @@ pub async fn send_draft(
     pool: &PgPool,
     cfg: &Config,
     mailer: &Mailer,
+    store: &crate::StoryStore,
     draft_id: i64,
     dry_run: bool,
     pause: Duration,
@@ -254,7 +289,10 @@ pub async fn send_draft(
             draft.status
         ));
     }
-    let already = db::sent_since_draft(pool, draft_id).await.map_err(dbe)?;
+    let ids = store.with_former(&draft.story_ids);
+    let already = db::sent_since_draft(pool, draft_id, &ids)
+        .await
+        .map_err(dbe)?;
     if !already.is_empty() {
         return Err(format!(
             "already sent with send-newsletter since draft {draft_id} was made: {}; create a new draft",

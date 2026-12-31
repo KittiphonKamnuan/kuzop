@@ -69,6 +69,9 @@ docker run --rm ... -v "$PWD/out":/out kuzop-api:dev newsletter-draft --out-dir 
 docker run --rm ... kuzop-api:dev newsletter-send-draft --id <id>   # dry run แสดงจำนวนผู้รับ
 ```
 
+`send-newsletter` ไม่ส่งซ้ำให้คนที่ได้เรื่องนั้นในสรุป (digest) แล้ว และบอกจำนวนที่ข้ามไปใน dry run
+บทความที่เปลี่ยน slug ให้ระบุ id เดิมใน `"former"` ของ stories.json จะไม่นับเป็นบทความใหม่
+
 การส่งจริงทุกแบบถูกปิดไว้จนกว่าจะตั้ง `NEWSLETTER_AUTOSEND=true` (ค่าเริ่มต้น `false`) รายละเอียดใน [API.md](API.md)
 
 ## ทดสอบ / lint

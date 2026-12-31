@@ -26,6 +26,8 @@ pub struct StoryMeta {
     pub minutes: Option<u32>,
     /// Cover thumbnails, 160, 320 and 640 px wide.
     pub thumb: Vec<String>,
+    /// Ids this story had before (its slug changed), so it is not emailed as a new one.
+    pub former: Vec<String>,
 }
 
 /// The stories and the similarity model built from them, always replaced together.
@@ -80,6 +82,8 @@ enum Item {
         minutes: Option<u32>,
         #[serde(default)]
         thumb: Vec<String>,
+        #[serde(default)]
+        former: Vec<String>,
     },
 }
 
@@ -114,6 +118,7 @@ pub fn parse(json: &str) -> Result<HashMap<String, StoryMeta>, String> {
                 date,
                 minutes,
                 thumb,
+                former,
             } => {
                 let (title_th, title_en) = title.map(Localized::split).unwrap_or_default();
                 let (url_th, url_en) = url.map(Localized::split).unwrap_or_default();
@@ -130,6 +135,7 @@ pub fn parse(json: &str) -> Result<HashMap<String, StoryMeta>, String> {
                     date,
                     minutes,
                     thumb,
+                    former,
                 }
             }
         };
@@ -205,6 +211,21 @@ impl StoryStore {
 
     pub fn get(&self, id: &str) -> Option<StoryMeta> {
         self.catalog().stories.get(id).cloned()
+    }
+
+    /// `ids` and every other id their stories have or had.
+    pub fn with_former(&self, ids: &[String]) -> Vec<String> {
+        let cat = self.catalog();
+        let mut out = ids.to_vec();
+        for m in cat.stories.values() {
+            let mut all = std::iter::once(&m.id).chain(&m.former);
+            if all.any(|x| ids.contains(x)) {
+                out.extend(std::iter::once(&m.id).chain(&m.former).cloned());
+            }
+        }
+        out.sort();
+        out.dedup();
+        out
     }
 
     /// All known story ids, sorted.
@@ -313,6 +334,12 @@ mod tests {
         assert_eq!(m["y"].title_en.as_deref(), Some("Same"));
         assert!(parse("{").is_err());
         assert!(parse(r#"{"nope":1}"#).is_err());
+        let m = parse(r#"[{"id":"new","former":["old"]},{"id":"x"}]"#).unwrap();
+        assert_eq!(m["new"].former, ["old"]);
+        assert!(m["x"].former.is_empty());
+        let s = StoryStore::from_stories(m);
+        assert_eq!(s.with_former(&["old".into()]), ["new", "old"]);
+        assert_eq!(s.with_former(&["new".into()]), ["new", "old"]);
     }
 
     #[test]

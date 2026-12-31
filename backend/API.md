@@ -107,7 +107,10 @@ Body: `{"email": "reader@example.com", "lang": "th" | "en"}` (`lang` defaults to
 
 Always `202 {"ok":true,"message":"If this address can receive email, a confirmation link is on its way."}`
 for a valid request, whether the address is new, pending, confirmed or unsubscribed (no enumeration).
-The confirmation email (double opt-in) goes to every address, at most every 10 minutes each. That
+The confirmation email (double opt-in) goes to every address, at most every 10 minutes each (an
+unsubscribed address does not wait) and at most 5 times in 24 hours; after that `429 rate_limited`, whatever
+the status of the address, so the answer says nothing about who subscribes. A failed send does not count.
+This count is kept in memory: a restart forgets it. Confirmations go to every status, and that
 includes confirmed subscribers, whose status and language stay as they are; skipping them would let the
 answer or its timing show who is subscribed.
 
@@ -138,16 +141,22 @@ for a bad token.
 
 Passwordless: the reader enters an email address, receives a 6-digit code, and entering it creates
 the account (first time) and a session. The session token is only in the cookie
-`__Host-kuzop_session` (`HttpOnly; Secure; SameSite=Lax`, 60 days, extended when used); the database
+`__Host-kuzop_session` (`HttpOnly; Secure; SameSite=Lax`, 60 days, extended when used: `GET /api/me`,
+`POST /api/recommend` and `POST /api/me/reads` extend it and send the cookie again, at most once a day); the database
 holds its SHA-256. Codes are stored as a keyed HMAC. When `SITE_URL` is `http://` (local dev) the
 cookie is `kuzop_session` without `Secure`.
 
 The user object:
 
 ```json
-{"email": "reader@example.com", "display_name": null, "avatar_color": "clay", "newsletter": "off",
- "personalize": true, "owner": false}
+{"ref": "3f9a1c07b2d4e8a1", "email": "reader@example.com", "display_name": null, "avatar_color": "clay",
+ "newsletter": "off", "personalize": true, "owner": false}
 ```
+
+`ref` names the account without its address (a keyed HMAC of the user id). A page that shows an account may
+send it back as `?for=<ref>` with `PATCH /api/me`, `DELETE /api/me/reads` and `POST /api/auth/logout` with
+`"all": true`. If another account is signed in by then, the answer is `409 {"error":"account_changed"}` and
+nothing changes. Without `for` there is no such check.
 
 ### `POST /api/auth/code`
 
@@ -190,7 +199,10 @@ showed before. If the subscription changed meanwhile (for example by an unsubscr
 written and the answer is `409 newsletter_changed`.
 
 Errors: `400 invalid_name | invalid_color | invalid_newsletter | invalid_body`, `401 not_signed_in` (also when the
-account was deleted meanwhile), `403`, `409 newsletter_changed`, `429`.
+account was deleted meanwhile), `403`, `409 account_changed | newsletter_changed`, `429`.
+
+The settings page sends only the fields the reader changed, so a page left open does not undo a change made
+elsewhere.
 
 ### `DELETE /api/me`
 
@@ -230,7 +242,8 @@ site and visits by a signed-in owner are ignored. No cookie. Errors: `400`, `403
 ### `GET /api/owner/stats?days=7|30|90`
 
 Daily visitors and page views, top pages, sources (`search:`, `ai:`, `social:` prefixes, `newsletter`, else the host), countries
-and devices. Days are Asia/Bangkok days. Only for accounts listed with `kuzop-api owner-add --email <address>`:
+and devices. `groups` (`{"search": n, "ai": n, "social": n}`) are the visitors of each prefix over all
+sources of the period; `sources` lists only the top 25. Days are Asia/Bangkok days. Only for accounts listed with `kuzop-api owner-add --email <address>`:
 `401` signed out, `404` for other accounts.
 
 ## Pages the static site must provide
@@ -258,6 +271,8 @@ to decide which languages a story exists in. Use the post slug as the id.
 Optional `desc` (string or `{th, en}`), `tags`, `date` (unix seconds), `minutes` and `thumb` (image URLs 160, 320 and 640 px wide) feed
 `/api/recommend`, which also reads the article pages (`url` + `index.html`) from the directory of this file;
 without them it falls back to titles, tags and descriptions.
+Optional `former` (array of ids the story had before its slug changed) keeps the newsletter from treating it
+as a new story: what was baseline, in a sent digest or sent on its own under a former id counts.
 The file is read at startup (the server refuses to start if it is missing or invalid) and reloaded
 every 5 minutes and on `SIGHUP`; a broken file during reload keeps the previous list.
 
@@ -274,6 +289,8 @@ kuzop-api healthcheck                           # container HEALTHCHECK probe
 ```
 
 `send-newsletter` skips (and does not mark as sent) subscribers in a language the story has no version in.
+It also leaves out whoever got the story in a digest (the digest in their language listed its address), under
+its current or a `former` id, and prints how many.
 Each confirmed subscriber gets an issue in their language, with a per-subscriber unsubscribe link and
 `List-Unsubscribe` / `List-Unsubscribe-Post` headers. Sends are recorded per (story, subscriber), so
 re-running only retries the ones that failed. Whoever unsubscribes or deletes the account before their
@@ -291,7 +308,7 @@ only these manual commands.
   5 minutes). The very first sync marks all existing stories as the baseline; they are never
   treated as new. Stories that appear later are "new".
 - `newsletter-draft` collects the new stories that are not in any sent digest and that nobody received
-  through `send-newsletter` (plus any `--include` ids), renders one digest per language (TH subscribers: stories with a Thai version;
+  through `send-newsletter`, under their current or a `former` id (plus any `--include` ids), renders one digest per language (TH subscribers: stories with a Thai version;
   EN subscribers: stories with an English version; a language with no stories is skipped), stores
   it in `newsletter_drafts`, marks older unsent drafts `superseded`, and writes
   `draft-<id>-th.html` / `draft-<id>-en.html` previews (dummy unsubscribe link). If nothing is new

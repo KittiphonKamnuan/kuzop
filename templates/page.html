@@ -131,18 +131,22 @@
 {%- for im in ex.images | default(value=[]) -%}
 {%- set ipath = page.colocated_path ~ im.src -%}
 {%- set_global ss = [] -%}
+{#- A GIF keeps its own file (a resized one would be a single still frame). WebP cannot be taller
+    than 16383 px, so widths that would be are left out; with none left the original is used. -#}
+{%- set still = not (im.src is ending_with(pat=".gif")) -%}
 {%- for w in config.extra.image_widths -%}
-{%- if w < im.width -%}
+{%- if still and w < im.width and im.height * w / im.width <= 16383 -%}
 {%- set r = resize_image(path=ipath, width=w, op="fit_width", format="webp", quality=config.extra.image_quality) -%}
 {%- set_global ss = [...ss, (r.url | replace(from=config.base_url, to="")) ~ " " ~ w ~ "w"] -%}
 {%- endif -%}
 {%- endfor -%}
-{%- if im.width <= maxw -%}
+{%- if still and im.width <= maxw and im.height <= 16383 -%}
 {%- set r = resize_image(path=ipath, width=im.width, op="fit_width", format="webp", quality=config.extra.image_quality) -%}
 {%- set_global ss = [...ss, (r.url | replace(from=config.base_url, to="")) ~ " " ~ im.width ~ "w"] -%}
 {%- endif -%}
 {%- set hero = im.src == cover -%}
-{%- set attrs = ' srcset="' ~ (ss | join(sep=", ")) ~ '" sizes="(min-width: 728px) 680px, 100vw" ' ~ ('fetchpriority="high" decoding="async"' if hero else 'loading="lazy" decoding="async"') -%}
+{%- set sources = ' srcset="' ~ (ss | join(sep=", ")) ~ '" sizes="(min-width: 728px) 680px, 100vw"' if ss | length > 0 else "" -%}
+{%- set attrs = sources ~ ' ' ~ ('fetchpriority="high" decoding="async"' if hero else 'loading="lazy" decoding="async"') -%}
 {%- set_global body = body | replace(from='<img src="' ~ im.src ~ '"', to='<img src="' ~ im.src ~ '"' ~ attrs) -%}
 {%- endfor -%}
 {%- set copy_label = trans(key="copy", lang=lang) -%}

@@ -236,11 +236,22 @@
   w.kzUser = {
     initial: function (u) { var n = u.display_name || u.email; return (n.match(/[\u0E01-\u0E2Ea-z0-9]/i) || Array.from(n))[0].toUpperCase(); },
     paint: function (el, u) { el.textContent = this.initial(u); el.setAttribute("data-c", u.avatar_color); },
-    set: function (u) { store.set("kz-user", JSON.stringify({ i: this.initial(u), c: u.avatar_color })); if (u.personalize === false) { store.set("kz-rec", "off"); try { localStorage.removeItem("kz-hist"); } catch (e) {} } header(); },
+    set: function (u) {
+      store.set("kz-user", JSON.stringify({ i: this.initial(u), c: u.avatar_color }));
+      /* "kz-rec-by" tells an "off" that came from the account from one chosen for this browser: only the first goes when the account turns it on again. */
+      if (u.personalize === false) {
+        if (store.get("kz-rec") !== "off") { store.set("kz-rec", "off"); store.set("kz-rec-by", "acct"); }
+        try { localStorage.removeItem("kz-hist"); } catch (e) {}
+      } else if (u.personalize && store.get("kz-rec-by") === "acct") try { localStorage.removeItem("kz-rec"); localStorage.removeItem("kz-rec-by"); } catch (e) {}
+      header();
+    },
     /* The account or its history changed, which "kz-user" and "kz-hist" may not show: rec.js in another tab looks at this. */
     mark: function () { store.set("kz-at", String(Date.now())); },
     /* Signing out also forgets this browser's reading history, so the next account here does not inherit it. */
-    clear: function () { try { if (store.get("kz-user")) localStorage.removeItem("kz-hist"); localStorage.removeItem("kz-user"); } catch (e) {} header(); }
+    clear: function () {
+      if (store.get("kz-user")) { try { localStorage.removeItem("kz-hist"); localStorage.removeItem("kz-progress"); localStorage.removeItem("kz-user"); } catch (e) {} this.mark(); }
+      header();
+    }
   };
   function header() {
     if (!acct) return;
@@ -254,6 +265,9 @@
     acct.title = acct.getAttribute("aria-label");
   }
   header();
+  /* Signed in or out in another tab, or while this page sat in the back/forward cache. */
+  w.addEventListener("storage", function (e) { if (!e.key || e.key === "kz-user") header(); });
+  w.addEventListener("pageshow", function (e) { if (e.persisted) header(); });
 
   var api = d.body.getAttribute("data-api");
   var art = $("article.art[data-story]");
