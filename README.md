@@ -81,6 +81,8 @@ exit code: 0 สำเร็จ, 1 ใช้ไม่ได้ทั้งรอ
 - จับคู่หรือแก้คู่ด้วยมือ: แก้ `source/pairs.json` อย่างเดียว แล้ว push เข้า develop รอบ sync ถัดไปทำที่เหลือในรอบเดียว
   คือรวมสองหน้าไว้โฟลเดอร์เดียว ลบโฟลเดอร์และบรรทัดใน `slugs.json` ที่ไม่ใช้แล้ว และทิ้งหน้า redirect ไว้ที่อยู่เดิม
   (`static/posts/<slug เดิม>/index.html` และ `static/en/...`) ยอดอ่านและยอดปรบมือนับตาม slug จึงไม่ย้ายตาม
+  importer จด slug เดิมไว้ใน `source/moved.json` (`{ "<slug เดิม>": "<slug ตอนนี้>" }`) และ `/stories.json` ใส่ `former`
+  ให้เรื่องนั้น api ของจดหมายข่าวจึงรู้ว่าไม่ใช่เรื่องใหม่
   ถ้ามี slug เดิมใน `data/summaries.toml` หรือ `source/tags.toml` ให้เปลี่ยนชื่อเอง
 - story id = postId ของฉบับอังกฤษ (ถ้ามีแค่ภาษาเดียว = postId ของบทความนั้น)
 - slug อยู่ใน `source/slugs.json` (`{ "<storyId>": "<slug>" }`) ซึ่งเป็นตัวตัดสินเสมอ ค่าที่มีแล้วไม่เปลี่ยน URL จึงคงที่
@@ -126,6 +128,7 @@ source/feed-YYYY-MM-DD.xml                 snapshot ของ RSS ที่ใ�
 source/medium-export-YYYY-MM-DD/posts/     Medium export (เฉพาะบทความที่เผยแพร่แล้ว, draft_* ไม่อยู่ใน git)
 source/pairs.json                          { "<enPostId>": { "en": "<id>", "th": "<id>" } }
 source/slugs.json                          { "<storyId>": "<slug>" }
+source/moved.json                          { "<slug เดิม>": "<slug ตอนนี้>" }
 source/imported.json                       สิ่งที่ importer เขียนล่าสุด (hash ของแต่ละหน้า) ห้ามแก้ ยกเว้นลบบรรทัดตามวิธีด้านบน
 static/{,en/}posts/<slug เดิม>/index.html   redirect ของหน้าที่ย้ายที่อยู่
 content/posts/<slug>/index.md              ฉบับไทย (ภาษาหลักของเว็บ)

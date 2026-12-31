@@ -47,7 +47,7 @@ TARGET_DIR=/cargo/target-sync # inside the cargo volume, shared by every checkou
 PUBLISH_TRIES=3               # failed attempts before a commit is left alone
 RETRY_LATER=75                # publish.sh: not the fault of this commit, does not count
 # everything the importer may write
-ALLOWED='^(content/posts/[^/]+/(index(\.en)?\.md|img/[^/]+)|static/(en/)?posts/[^/]+/index\.html|source/(pairs|slugs|imported)\.json)$'
+ALLOWED='^(content/posts/[^/]+/(index(\.en)?\.md|img/[^/]+)|static/(en/)?posts/[^/]+/index\.html|source/(pairs|slugs|imported|moved)\.json)$'
 export GIT_TERMINAL_PROMPT=0
 
 dry_run=0 push=1 publish=1

@@ -1174,3 +1174,62 @@ fn a_hand_translation_stays_marked_until_somebody_updates_it() {
     assert_eq!(s.import(&[&th]), 0);
     assert!(!s.read("source/imported.json").contains("\"translations\""));
 }
+
+#[test]
+fn moved_slugs_are_listed_under_the_slug_they_have_now() {
+    let mut s = Site::new("moved");
+    let [en, th] = pair(1, 1);
+    let mut th = th;
+    th.title = "ทดสอบ old thai slug words".into();
+    let other = post(
+        "a00000000002",
+        "A story that stays",
+        "a-story-that-stays-here",
+        EN,
+        2,
+    );
+    // a move made before the file existed: only its redirect page tells
+    fs::create_dir_all(s.root.join("static/posts/a-very-old-slug")).unwrap();
+    s.write(
+        "static/posts/a-very-old-slug/index.html",
+        r#"<meta http-equiv="refresh" content="0; url=/posts/old-thai-slug-words/">"#,
+    );
+    s.write("source/pairs.json", "{}\n");
+    // imported apart, then paired by hand
+    let mut apart = th.html.clone();
+    apart.truncate(apart.find("<h3>").unwrap());
+    let alone = Post {
+        html: apart,
+        ..post(&th.id, &th.title, "th", TH, 1)
+    };
+    assert_eq!(s.import(&[&alone, &en, &other]), 0);
+    let moved = |s: &Site| -> BTreeMap<String, String> {
+        serde_json::from_str(&s.read("source/moved.json")).unwrap()
+    };
+    assert_eq!(moved(&s)["a-very-old-slug"], "old-thai-slug-words");
+    assert!(
+        s.has("content/posts/old-thai-slug-words/index.md"),
+        "{:?}",
+        s.files().keys()
+    );
+    s.write(
+        "source/pairs.json",
+        &format!(r#"{{"{0}":{{"en":"{0}","th":"{1}"}}}}"#, en.id, th.id),
+    );
+    assert_eq!(s.import(&[&th, &en, &other]), 0);
+    let now = "english-story-number-1";
+    assert_eq!(moved(&s)["old-thai-slug-words"], now);
+    assert_eq!(moved(&s)["a-very-old-slug"], now);
+    let before = s.files();
+    assert_eq!(s.import(&[&th, &en, &other]), 0);
+    assert_eq!(s.files(), before);
+    // the old slug has a page again: not a former one any more
+    s.write("source/pairs.json", "{}\n");
+    s.write(
+        "source/moved.json",
+        r#"{"a-story-that-stays-here":"english-story-number-1","gone":"a-story-that-stays-here"}"#,
+    );
+    assert_eq!(s.import(&[&th, &en, &other]), 0);
+    assert!(!moved(&s).contains_key("a-story-that-stays-here"));
+    assert_eq!(moved(&s)["gone"], "a-story-that-stays-here");
+}

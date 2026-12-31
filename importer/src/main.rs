@@ -670,6 +670,7 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
     let mut new_imported = imported.clone();
     let moves = plan::apply(root, &plans, &mut new_imported, report)?;
     pages::update_redirects(root, &moves, report)?;
+    pages::update_moved(root, &moves, report)?;
 
     let now_pages = load_pages(root)?.0;
     report.settled = now_pages
