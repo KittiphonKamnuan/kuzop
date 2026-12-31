@@ -264,6 +264,7 @@ pub async fn subscribe(
     let existing = sqlx::query_as::<_, (i64, bool)>(
         "SELECT id,
                 (confirm_sent_at IS NULL
+                 OR status = 'unsubscribed'
                  OR confirm_sent_at < now() - make_interval(mins => $2)) AS may_resend
          FROM subscribers WHERE email_norm = $1 FOR UPDATE",
     )
@@ -391,29 +392,46 @@ pub struct Recipient {
     pub unsubscribe_nonce: Vec<u8>,
 }
 
-/// Confirmed subscribers that have not yet received the given story.
+/// Confirmed subscribers that have not yet received the story, and how many more are left out
+/// because a digest they got had it. `ids` are all ids the story has or had; `urls_th` and
+/// `urls_en` are its addresses as a digest in that language would show them.
 pub async fn pending_recipients(
     pool: &PgPool,
-    story_id: &str,
-) -> Result<Vec<Recipient>, sqlx::Error> {
-    let rows = sqlx::query_as::<_, (i64, String, String, Vec<u8>)>(
-        "SELECT s.id, s.email, s.lang, s.unsubscribe_nonce
+    ids: &[String],
+    urls_th: &[String],
+    urls_en: &[String],
+) -> Result<Vec<(Recipient, bool)>, sqlx::Error> {
+    // A digest can list a story that only the other language has, so the text is checked: the
+    // address is on a line of its own there.
+    let rows = sqlx::query_as::<_, (i64, String, String, Vec<u8>, bool)>(
+        "SELECT s.id, s.email, s.lang, s.unsubscribe_nonce,
+                EXISTS (SELECT 1 FROM newsletter_draft_sends ds
+                          JOIN newsletter_drafts d ON d.id = ds.draft_id,
+                               unnest(CASE WHEN s.lang = 'en' THEN $3::text[] ELSE $2::text[] END) AS u(url)
+                         WHERE ds.subscriber_id = s.id AND d.story_ids && $1::text[]
+                           AND strpos(CASE WHEN s.lang = 'en' THEN d.text_en ELSE d.text_th END,
+                                      chr(10) || '  ' || u.url || chr(10)) > 0) AS in_digest
            FROM subscribers s
           WHERE s.status = 'confirmed'
             AND NOT EXISTS (SELECT 1 FROM newsletter_sends n
-                             WHERE n.story_id = $1 AND n.subscriber_id = s.id)
+                             WHERE n.story_id = ANY($1::text[]) AND n.subscriber_id = s.id)
           ORDER BY s.id",
     )
-    .bind(story_id)
+    .bind(ids)
+    .bind(urls_th)
+    .bind(urls_en)
     .fetch_all(pool)
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(id, email, lang, unsubscribe_nonce)| Recipient {
-            id,
-            email,
-            lang,
-            unsubscribe_nonce,
+        .map(|(id, email, lang, unsubscribe_nonce, in_digest)| {
+            let r = Recipient {
+                id,
+                email,
+                lang,
+                unsubscribe_nonce,
+            };
+            (r, in_digest)
         })
         .collect())
 }
@@ -506,17 +524,31 @@ pub async fn sync_catalog(pool: &PgPool, ids: &[String]) -> Result<u64, sqlx::Er
 }
 
 /// Non-baseline catalog ids not included in any sent digest nor sent on their own with
-/// `send-newsletter`, oldest first.
-pub async fn unsent_new_stories(pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
+/// `send-newsletter`, oldest first. `former` pairs a story id with an id it had before: what
+/// happened under that one counts too.
+pub async fn unsent_new_stories(
+    pool: &PgPool,
+    former: &[(String, String)],
+) -> Result<Vec<String>, sqlx::Error> {
+    let (now, old): (Vec<&str>, Vec<&str>) =
+        former.iter().map(|(a, b)| (a.as_str(), b.as_str())).unzip();
     sqlx::query_scalar(
         "SELECT c.story_id FROM story_catalog c
           WHERE NOT c.baseline
-            AND NOT EXISTS (SELECT 1 FROM newsletter_drafts d
-                             WHERE d.status IN ('sending', 'sent')
-                               AND c.story_id = ANY(d.story_ids))
-            AND NOT EXISTS (SELECT 1 FROM newsletter_sends n WHERE n.story_id = c.story_id)
+            AND NOT EXISTS (
+              SELECT 1 FROM (SELECT c.story_id AS id
+                             UNION ALL
+                             SELECT f.old FROM unnest($1::text[], $2::text[]) AS f(now, old)
+                              WHERE f.now = c.story_id) k
+               WHERE EXISTS (SELECT 1 FROM story_catalog b
+                              WHERE b.story_id = k.id AND b.baseline)
+                  OR EXISTS (SELECT 1 FROM newsletter_drafts d
+                              WHERE d.status IN ('sending', 'sent') AND k.id = ANY(d.story_ids))
+                  OR EXISTS (SELECT 1 FROM newsletter_sends n WHERE n.story_id = k.id))
           ORDER BY c.first_seen_at, c.story_id",
     )
+    .bind(now)
+    .bind(old)
     .fetch_all(pool)
     .await
 }
@@ -617,16 +649,22 @@ pub async fn get_draft(pool: &PgPool, id: i64) -> Result<Option<Draft>, sqlx::Er
     )
 }
 
-/// Stories of an unsent draft that went out on their own after the draft was made.
-pub async fn sent_since_draft(pool: &PgPool, id: i64) -> Result<Vec<String>, sqlx::Error> {
+/// Stories of an unsent draft that went out on their own after the draft was made. `ids` are all
+/// ids those stories have or had.
+pub async fn sent_since_draft(
+    pool: &PgPool,
+    id: i64,
+    ids: &[String],
+) -> Result<Vec<String>, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT DISTINCT n.story_id
            FROM newsletter_drafts d
-           JOIN newsletter_sends n ON n.story_id = ANY(d.story_ids) AND n.sent_at > d.created_at
+           JOIN newsletter_sends n ON n.story_id = ANY($2::text[]) AND n.sent_at > d.created_at
           WHERE d.id = $1 AND d.status = 'draft'
           ORDER BY n.story_id",
     )
     .bind(id)
+    .bind(ids)
     .fetch_all(pool)
     .await
 }

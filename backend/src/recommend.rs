@@ -13,8 +13,9 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::extract::State;
-use axum::extract::rejection::JsonRejection;
+use axum::extract::rejection::{JsonRejection, QueryRejection};
 use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
 use serde::Deserialize;
@@ -468,7 +469,7 @@ async fn recommend(
     headers: HeaderMap,
     v: Visitor,
     body: Result<Json<RecommendBody>, JsonRejection>,
-) -> ApiResult<Json<Value>> {
+) -> ApiResult<Response> {
     require_same_origin(&st, &headers)?;
     limit(&st, &v)?;
     let Json(body) = body.map_err(body_error)?;
@@ -488,7 +489,7 @@ async fn recommend(
     }
     let now = unix_now();
     let mut reads = clean_reads(&st, body.reads, now)?;
-    let user = account::current_user(&st, &headers).await?;
+    let (user, cookie) = account::active_user(&st, &headers).await?;
     let on = user.as_ref().is_none_or(|u| u.personalize);
     if let Some(u) = &user {
         reads = if on {
@@ -537,9 +538,8 @@ async fn recommend(
             Some(j)
         })
         .collect();
-    Ok(Json(
-        json!({ "on": on, "signed_in": user.is_some(), "items": items }),
-    ))
+    let resp = Json(json!({ "on": on, "signed_in": user.is_some(), "items": items }));
+    Ok(account::set_cookie(resp.into_response(), cookie))
 }
 
 fn limit(st: &AppState, v: &Visitor) -> ApiResult<()> {
@@ -562,28 +562,29 @@ async fn post_reads(
     headers: HeaderMap,
     v: Visitor,
     body: Result<Json<ReadsBody>, JsonRejection>,
-) -> ApiResult<StatusCode> {
+) -> ApiResult<Response> {
     require_same_origin(&st, &headers)?;
     limit(&st, &v)?;
-    let user = account::current_user(&st, &headers)
-        .await?
-        .ok_or(ApiError::Unauthorized)?;
+    let (user, cookie) = account::active_user(&st, &headers).await?;
+    let user = user.ok_or(ApiError::Unauthorized)?;
     let Json(body) = body.map_err(body_error)?;
     let reads = clean_reads(&st, body.reads, unix_now())?;
     save_reads(&st.db, user.id, &reads).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(account::set_cookie(
+        StatusCode::NO_CONTENT.into_response(),
+        cookie,
+    ))
 }
 
 async fn delete_reads(
     State(st): State<AppState>,
     headers: HeaderMap,
     v: Visitor,
+    q: Result<axum::extract::Query<account::Shown>, QueryRejection>,
 ) -> ApiResult<StatusCode> {
     require_same_origin(&st, &headers)?;
     limit(&st, &v)?;
-    let user = account::current_user(&st, &headers)
-        .await?
-        .ok_or(ApiError::Unauthorized)?;
+    let user = account::require_account(&st, &headers, q).await?;
     clear_reads(&st.db, user.id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

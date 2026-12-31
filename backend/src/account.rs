@@ -207,8 +207,23 @@ pub struct User {
 }
 
 impl User {
-    fn json(&self) -> serde_json::Value {
+    /// Names the account without its address: a page sends it back to say which account it shows.
+    fn tag(&self, secret: &[u8]) -> String {
+        let mac = crypto::hmac_parts(secret, &[b"account-ref-v1", &self.id.to_be_bytes()]);
+        hex::encode(&mac[..8])
+    }
+
+    /// Refuses a change asked by a page that shows another account than the signed-in one.
+    fn require_shown(&self, secret: &[u8], shown: Option<&str>) -> ApiResult<()> {
+        match shown {
+            Some(t) if t != self.tag(secret) => Err(ApiError::Conflict("account_changed")),
+            _ => Ok(()),
+        }
+    }
+
+    fn json(&self, secret: &[u8]) -> serde_json::Value {
         json!({
+            "ref": self.tag(secret),
             "email": self.email,
             "display_name": self.display_name,
             "avatar_color": self.avatar_color,
@@ -431,6 +446,51 @@ pub(crate) async fn current_user(st: &AppState, headers: &HeaderMap) -> ApiResul
     Ok(user_by_session(&st.db, &crypto::token_hash(&token)).await?)
 }
 
+/// The signed-in user, if any, and the cookie to set again when the session was extended.
+pub(crate) async fn active_user(
+    st: &AppState,
+    headers: &HeaderMap,
+) -> ApiResult<(Option<User>, Option<HeaderValue>)> {
+    let Some(token) = session_token(st, headers) else {
+        return Ok((None, None));
+    };
+    let hash = crypto::token_hash(&token);
+    let user = user_by_session(&st.db, &hash).await?;
+    let cookie = match user {
+        Some(_) if extend_session(&st.db, &hash).await? => Some(new_cookie(st, &token)),
+        _ => None,
+    };
+    Ok((user, cookie))
+}
+
+pub(crate) fn set_cookie(resp: Response, cookie: Option<HeaderValue>) -> Response {
+    match cookie {
+        Some(c) => with_cookie(resp, c),
+        None => resp,
+    }
+}
+
+/// Which account the page shows (`ref` of the user object); left out by older pages.
+#[derive(Deserialize)]
+pub(crate) struct Shown {
+    #[serde(rename = "for")]
+    pub(crate) account: Option<String>,
+}
+
+/// The signed-in user for a change asked by a page showing `shown`, or 401 / 409.
+pub(crate) async fn require_account(
+    st: &AppState,
+    headers: &HeaderMap,
+    shown: Result<Query<Shown>, QueryRejection>,
+) -> ApiResult<User> {
+    let user = current_user(st, headers)
+        .await?
+        .ok_or(ApiError::Unauthorized)?;
+    let Query(shown) = shown.map_err(|_| ApiError::BadRequest("invalid_query"))?;
+    user.require_shown(&st.cfg.hash_secret, shown.account.as_deref())?;
+    Ok(user)
+}
+
 /// The signed-in user, or 401.
 async fn require_user(st: &AppState, headers: &HeaderMap) -> ApiResult<(User, [u8; 32])> {
     let token = session_token(st, headers).ok_or(ApiError::Unauthorized)?;
@@ -602,7 +662,7 @@ async fn verify_code(
         .await?
         .ok_or(ApiError::Internal)?;
     tracing::info!("signed in");
-    let resp = Json(json!({ "user": user.json() })).into_response();
+    let resp = Json(json!({ "user": user.json(&st.cfg.hash_secret) })).into_response();
     Ok(with_cookie(resp, new_cookie(&st, &token)))
 }
 
@@ -617,6 +677,7 @@ async fn logout(
     State(st): State<AppState>,
     headers: HeaderMap,
     v: Visitor,
+    q: Result<Query<Shown>, QueryRejection>,
     body: Result<Json<LogoutBody>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_same_origin(&st, &headers)?;
@@ -627,6 +688,8 @@ async fn logout(
         if body.all
             && let Some(user) = user_by_session(&st.db, &hash).await?
         {
+            let Query(q) = q.map_err(|_| ApiError::BadRequest("invalid_query"))?;
+            user.require_shown(&st.cfg.hash_secret, q.account.as_deref())?;
             sqlx::query("DELETE FROM sessions WHERE user_id = $1")
                 .bind(user.id)
                 .execute(&st.db)
@@ -649,7 +712,7 @@ async fn get_me(State(st): State<AppState>, headers: HeaderMap, v: Visitor) -> A
         let resp = Json(json!({ "user": null })).into_response();
         return Ok(with_cookie(resp, cleared_cookie(&st)));
     };
-    let resp = Json(json!({ "user": user.json() })).into_response();
+    let resp = Json(json!({ "user": user.json(&st.cfg.hash_secret) })).into_response();
     if extend_session(&st.db, &hash).await? {
         return Ok(with_cookie(resp, new_cookie(&st, &token)));
     }
@@ -673,6 +736,8 @@ struct ProfileBody {
 #[derive(Deserialize)]
 struct ProfileQuery {
     newsletter_was: Option<String>,
+    #[serde(rename = "for")]
+    account: Option<String>,
 }
 
 async fn patch_me(
@@ -686,6 +751,7 @@ async fn patch_me(
     allow(&st, &st.limits.account, &v)?;
     let (user, session) = require_user(&st, &headers).await?;
     let Query(q) = q.map_err(|_| ApiError::BadRequest("invalid_query"))?;
+    user.require_shown(&st.cfg.hash_secret, q.account.as_deref())?;
     let Json(body) = body.map_err(body_error)?;
     let name = body
         .display_name
@@ -777,7 +843,7 @@ async fn patch_me(
     let user = user_by_session(&st.db, &session)
         .await?
         .ok_or(ApiError::Unauthorized)?;
-    Ok(Json(json!({ "user": user.json() })))
+    Ok(Json(json!({ "user": user.json(&st.cfg.hash_secret) })))
 }
 
 #[derive(Deserialize)]
