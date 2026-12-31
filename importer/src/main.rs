@@ -265,6 +265,8 @@ struct Report {
     fatal: Option<Problem>,
     /// stories left as they are
     problems: Vec<Problem>,
+    /// slugs of hand translations whose Thai original changed
+    outdated_translations: Vec<String>,
     written: Vec<String>,
     removed: Vec<String>,
     unchanged: usize,
@@ -666,6 +668,16 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
     let moves = plan::apply(root, &plans, &mut new_imported, report)?;
     pages::update_redirects(root, &moves, report)?;
 
+    let now_pages = load_pages(root)?.0;
+    report.outdated_translations =
+        translation::follow(&mut new_imported, &disk, &now_pages, !broken.is_empty());
+    for slug in &report.outdated_translations {
+        report.notes.push(format!(
+            "check the hand translation {}: its Thai original changed",
+            pages::page_rel(slug, Lang::En)
+        ));
+    }
+
     // slugs and pairs: only what belongs to stories that are really there
     let done: HashSet<&String> = plans.iter().map(|(sid, _)| sid).collect();
     let was = old_slugs.clone().unwrap_or_default();
@@ -707,7 +719,9 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
         new_imported.alts = layers.used_alts(&used);
     }
     let same = old_imported.is_some_and(|o| {
-        o.alts == new_imported.alts && o.page_hashes() == new_imported.page_hashes()
+        o.alts == new_imported.alts
+            && o.page_hashes() == new_imported.page_hashes()
+            && o.translations == new_imported.translations
     });
     let worth_saving = !same || !report.written.is_empty();
     if worth_saving && Imported::load(root)?.as_ref() != Some(&new_imported) {

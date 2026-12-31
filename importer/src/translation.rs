@@ -119,6 +119,81 @@ fn link_thai(root: &Path, p: &Pages) -> Res<()> {
     Ok(())
 }
 
+// ---------------- is it still up to date? ----------------
+
+/// What a page says: title, description and body, without alt texts.
+fn text_hash(fm: &FrontMatter, body: &str) -> String {
+    let body = plan::without_alts(body.trim_matches('\n'));
+    pages::content_hash(&format!("{:?}", (&fm.title, &fm.description, body)))
+}
+
+/// Update `imported.translations` after an import and return (slug, Thai post id) of the hand
+/// translations whose Thai page says something else than when the two last matched, while the
+/// English text was not touched by hand. `before` are the pages as the import found them: what the
+/// importer itself changes on the English page neither raises nor clears this.
+pub fn follow(
+    imported: &mut Imported,
+    before: &[pages::DiskPage],
+    now: &[pages::DiskPage],
+    unreadable: bool,
+) -> Vec<String> {
+    let id_of = |p: &pages::DiskPage| p.fm.extra.translation_source_post_id.clone();
+    let mut records = BTreeMap::new();
+    let mut outdated = Vec::new();
+    for en in now.iter().filter(|p| p.translated) {
+        let Some(id) = id_of(en) else { continue };
+        let Some(th) = now
+            .iter()
+            .find(|p| !p.translated && p.slug == en.slug && p.fm.extra.post_id == id)
+        else {
+            continue;
+        };
+        let (th_now, en_now) = (text_hash(&th.fm, &th.body), text_hash(&en.fm, &en.body));
+        let found = before
+            .iter()
+            .find(|p| p.translated && id_of(p).as_ref() == Some(&id))
+            .map(|p| text_hash(&p.fm, &p.body));
+        let matched = match imported
+            .translations
+            .get(&id)
+            .and_then(|r| r.split_once(' '))
+        {
+            Some((th_was, en_was)) if found.as_deref() == Some(en_was) && th_now != th_was => {
+                outdated.push(en.slug.clone());
+                th_was.to_string()
+            }
+            _ => th_now,
+        };
+        records.insert(id, format!("{matched} {en_now}"));
+    }
+    if unreadable {
+        // a page that cannot be read now may be one of these: forget nothing
+        for (id, r) in &imported.translations {
+            records.entry(id.clone()).or_insert_with(|| r.clone());
+        }
+    }
+    imported.translations = records;
+    outdated
+}
+
+/// The translation as it is now matches its Thai page.
+fn record_match(root: &Path, p: &Pages, en: &FrontMatter, en_body: &str) -> Res<()> {
+    if let Some(mut done) = Imported::load(root)? {
+        let thai = fs::read_to_string(p.dir.join("index.md"))?;
+        let (fm, body) = split_page(&thai).ok_or("Thai index.md: no +++ front matter")?;
+        done.translations.insert(
+            p.th_fm.extra.post_id.clone(),
+            format!(
+                "{} {}",
+                text_hash(&toml::from_str(fm)?, body),
+                text_hash(en, en_body)
+            ),
+        );
+        done.save(root)?;
+    }
+    Ok(())
+}
+
 // ---------------- new ----------------
 
 fn new_translation(root: &Path, slug: &str) -> Res<ExitCode> {
@@ -199,7 +274,7 @@ fn finalize(root: &Path, slug: &str) -> Res<ExitCode> {
     }
     let n = normalize(body, en.description.as_deref(), WPM_EN)?;
     link_thai(root, &p)?;
-    let th = p.th_fm;
+    let th = p.th_fm.clone();
     let th_id = th.extra.post_id.clone();
     let mut body = n.body;
     // alt texts: what the translation has, else the Thai page's; ours come in English
@@ -249,6 +324,7 @@ fn finalize(root: &Path, slug: &str) -> Res<ExitCode> {
     let last = Imported::load(root)?.unwrap_or_default().alts;
     layers.fill_alts(&mut out, &mut body, Lang::En, &[&layers.alts, &last])?;
     write_page(&en_path, &out, &body)?;
+    record_match(root, &p, &out, &body)?;
     println!(
         "finalized {}: {} words, {} min, {} headings",
         en_path.display(),

@@ -109,6 +109,10 @@ pub struct Imported {
     /// "<slug>/index.md" -> "<hash of the page> <hash of the Medium source, when known>"
     #[serde(default)]
     pub pages: BTreeMap<String, String>,
+    /// hand translations: Thai post id -> "<hash of the Thai text> <hash of the English text>" as
+    /// they were when the two last matched (translation::follow)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub translations: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

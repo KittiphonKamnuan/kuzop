@@ -1107,3 +1107,66 @@ fn pictures_are_whole_and_usable_by_the_build() {
     assert_eq!(s.import(&[&p]), 0);
     assert_eq!(s.files(), before);
 }
+
+#[test]
+fn a_hand_translation_stays_marked_until_somebody_updates_it() {
+    let mut s = Site::new("outdated");
+    let mut th = post("f0000000000b", "บทความ ทดสอบ คำแปล", "th", TH, 1);
+    th.html += &img("1*pic", "");
+    s.cached_picture("1*pic");
+    assert_eq!(s.import(&[&th]), 0);
+    let slug = "f0000000000b";
+    let en = format!("content/posts/{slug}/index.en.md");
+    assert_eq!(s.cmd(&["new-translation", slug]), 0);
+    let outdated = |s: &Site| s.list("outdated_translations") == [slug];
+    // learned as it is, and worth one commit
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!outdated(&s) && s.list("written") == ["source/imported.json"]);
+    assert!(s.read("source/imported.json").contains("\"translations\""));
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(s.list("written").is_empty());
+
+    // only the Thai title changes
+    th.title = "บทความ ทดสอบ คำแปล แก้แล้ว".into();
+    th.updated_day = 3;
+    for run in 0..3 {
+        assert_eq!(s.import(&[&th]), 0);
+        assert!(outdated(&s), "run {run}");
+        assert!(
+            s.list("notes")
+                .iter()
+                .any(|n| n.contains("Thai original changed"))
+        );
+    }
+    // what the importer itself puts on the English page does not count as an update
+    s.write(
+        "source/alts.toml",
+        "[\"1*pic\"]\nen = \"A picture\"\nth = \"รูป\"\n",
+    );
+    s.write("source/tags.toml", "[alias]\nrust = \"rustlang\"\n");
+    for _ in 0..2 {
+        assert_eq!(s.import(&[&th]), 0);
+        assert!(s.read(&en).contains("A picture") && s.read(&en).contains("rustlang"));
+        assert!(outdated(&s));
+    }
+    // changed by hand
+    s.write(&en, &s.read(&en).replace("Part A", "Part one"));
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!outdated(&s));
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!outdated(&s));
+
+    // or looked at and found good: finalize-translation
+    th.html += "<p>เพิ่มเติม</p>";
+    th.updated_day = 4;
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(outdated(&s));
+    assert_eq!(s.cmd(&["finalize-translation", slug]), 0);
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!outdated(&s));
+
+    // gone with the translation
+    fs::remove_file(s.root.join(&en)).unwrap();
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!s.read("source/imported.json").contains("\"translations\""));
+}

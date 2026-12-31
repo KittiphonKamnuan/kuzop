@@ -221,6 +221,9 @@ if sys.argv[2] == "fatal" and r["fatal"]:
 elif sys.argv[2] == "problems":
     for p in r["problems"]:
         print(p["id"] or "unknown", how(p), one(p["message"]), sep="\t")
+elif sys.argv[2] == "outdated":
+    for slug in r.get("outdated_translations", []):
+        print(one(slug))
 elif sys.argv[2] == "pairs":
     for p in r.get("auto_pairs", []):
         print(one(p))
@@ -370,6 +373,25 @@ story_alerts() { # one alert per story that was left out; clear the others
   [ $n = 0 ] || failed 5 "$n story problem(s), see the alerts"
 }
 
+# Raised on every run until the English page is changed, finalize-translation is run on it, or the
+# translation is gone.
+translation_alerts() {
+  local slug topic open=" "
+  while IFS= read -r slug; do
+    [ -n "$slug" ] || continue
+    topic="translation-$(printf %s "$slug" | tr -c 'A-Za-z0-9._-' _)"
+    topic=${topic:0:100} # as long as the alert library keeps it
+    open+="$topic "
+    alert_raise "$topic" "the Thai original of content/posts/$slug changed, its English translation did not" \
+      "update index.en.md, or run finalize-translation $slug if it is still right; see docs/TRANSLATION.md"
+  done < <(result outdated)
+  for topic in $(alert_topics); do
+    case "$topic" in
+      translation-*) [[ "$open" == *" $topic "* ]] || alert_clear "$topic" ;;
+    esac
+  done
+}
+
 if [ $dry_run = 1 ]; then
   step import_posts
   code=$step_rc
@@ -392,6 +414,7 @@ if [ $can_import = 1 ]; then
   if [ $step_rc = 0 ]; then
     alert_clear sync
     story_alerts
+    translation_alerts
     if [ $push = 1 ]; then
       step forward_all
       if [ $step_rc = 0 ]; then alert_clear checkout; else alert_step checkout; fi

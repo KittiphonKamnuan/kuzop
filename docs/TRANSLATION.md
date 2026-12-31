@@ -49,7 +49,21 @@ alias kimp='docker run --rm -u 1000:1000 -v "$PWD":/site -w /site rust:1.100.1-s
 4. `kimp check-translation <slug>` validates. Exit code 0 means no errors. Fix every `ERROR` and run
    steps 3 and 4 again. Read every `warning`.
 5. Build the site and read the page at `/en/posts/<slug>/`.
-6. Commit `content/posts/<slug>/index.en.md` and `content/posts/<slug>/index.md` together.
+6. Commit `content/posts/<slug>/index.en.md` and `content/posts/<slug>/index.md` together (and
+   `source/imported.json` when step 3 changed it).
+
+## When the Thai original changes later
+
+The translation is not updated by itself. The importer keeps, in `source/imported.json`, what the Thai and
+the English text (title, description, body without picture alt texts) said when they last matched. While the
+Thai text differs from that and the English page has not been changed by hand, every import says "check the
+hand translation" and the sync keeps an alert `translation-<slug>` open. To close it, either
+
+- update `index.en.md` by hand (then steps 3 to 6), or
+- read the Thai change, find that the English page is still right, run `kimp finalize-translation <slug>`
+  and commit `source/imported.json` (it records the present state).
+
+Removing the translation closes it too.
 
 What `check-translation` verifies:
 

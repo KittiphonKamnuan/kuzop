@@ -76,7 +76,8 @@ done
 problems=$(while read -r id transient text; do
   printf '{"id":"%s","kind":"image","transient":%s,"message":"%s"}\n' "$id" "$transient" "$text"
 done < <(cat "$T/broken" 2>/dev/null) | paste -sd,)
-echo "{\"fatal\":null,\"problems\":[$problems],\"written\":[\"content/posts/x/index.md\"],\"removed\":[]}" >"$report"
+outdated=$(sed 's/.*/"&"/' "$T/outdated" 2>/dev/null | paste -sd,)
+echo "{\"fatal\":null,\"problems\":[$problems],\"written\":[\"content/posts/x/index.md\"],\"removed\":[],\"outdated_translations\":[$outdated]}" >"$report"
 [ ! -f "$T/importer-killed.flag" ] || kill -9 -- "-$(cat "$T/pgid")"
 [ -z "$problems" ] || exit 3
 I
@@ -365,6 +366,22 @@ s_bad_story_next_to_a_good_one() {
   rm "$T/broken"
   run
   ok "cleared" eval 'is $rc 0 && no_alert story-ab12'
+}
+
+s_outdated_translation() {
+  echo good >"$T/posts/good"
+  echo some-thai-story >"$T/outdated"
+  run
+  ok "the run succeeds" is $rc 0
+  ok "alert at once" alert translation-some-thai-story
+  run
+  ok "it lasts" alert translation-some-thai-story
+  touch "$T/feed.flag"
+  run
+  ok "also when the next import fails" alert translation-some-thai-story
+  rm "$T/feed.flag" "$T/outdated"
+  run
+  ok "cleared when the translation is up to date" no_alert translation-some-thai-story
 }
 
 s_unexpected_path() {
