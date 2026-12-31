@@ -166,11 +166,10 @@ impl Site {
     }
 
     fn cached_picture(&self, id: &str) {
-        // a 1x1 PNG header is all the importer reads
-        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0".to_vec();
-        png.extend([0; 16]);
         let name = format!("cache/{}.png", id.replace('*', "_"));
-        fs::write(self.root.join(name), png).unwrap();
+        image::RgbImage::new(1, 1)
+            .save(self.root.join(name))
+            .unwrap();
     }
 }
 
@@ -920,4 +919,317 @@ note = "404"
     assert_eq!(s.import(&[&other, &p]), 0);
     right(&s);
     assert!(s.read(page).contains("One more line."));
+}
+
+/// The feed item of a member-only story: a description, but no content:encoded.
+fn without_body(xml: &str) -> String {
+    let (head, rest) = xml.split_once("<content:encoded>").unwrap();
+    let (_, tail) = rest.split_once("</content:encoded>").unwrap();
+    format!("{head}<description><![CDATA[<p>The first few words&#8230;</p>]]></description>{tail}")
+}
+
+#[test]
+fn a_feed_item_without_a_body_never_becomes_or_replaces_a_page() {
+    let mut s = Site::new("nobody");
+    let mut free = post(
+        "a00000000001",
+        "A story that was free",
+        "a-story-that-was-free",
+        EN,
+        1,
+    );
+    let new = post(
+        "a00000000002",
+        "A members only story",
+        "a-members-only-story",
+        EN,
+        2,
+    );
+    let other = post(
+        "a00000000003",
+        "Another good story",
+        "another-good-story-here",
+        EN,
+        3,
+    );
+    let rc = s.import_xml(&without_body(&feed(&[&new])));
+    assert_eq!(rc, 3);
+    assert!(!s.has("content/posts/a-members-only-story"));
+    assert_eq!(s.report["problems"][0]["transient"], false);
+    assert_eq!(s.import(&[&free, &other]), 0);
+    let before = s.files();
+    // the same version without its text: the page is all there is to know
+    assert_eq!(s.import_xml(&without_body(&feed(&[&free]))), 0);
+    assert_eq!(s.files(), before);
+    // edited since, and the feed has only the description
+    free.updated_day = 9;
+    assert_eq!(s.import_xml(&without_body(&feed(&[&free]))), 3);
+    assert_eq!(s.report["problems"][0]["id"], "a00000000001");
+    assert_eq!(s.files(), before);
+    // a tracking pixel alone is no body either
+    free.html = r#"<img src="https://medium.com/_/stat?event=post.clientViewed" width="1">"#.into();
+    assert_eq!(s.import(&[&free]), 3);
+    assert_eq!(s.files(), before);
+}
+
+#[test]
+fn a_story_removed_by_hand_stays_removed() {
+    let mut s = Site::new("takedown");
+    let single = post(
+        "a00000000001",
+        "A story to take down",
+        "a-story-to-take-down",
+        EN,
+        1,
+    );
+    let kept = post(
+        "a00000000002",
+        "A story that stays",
+        "a-story-that-stays-here",
+        EN,
+        2,
+    );
+    let [en, th] = pair(1, 3);
+    let all = [&single, &kept, &en, &th];
+    assert_eq!(s.import(&all), 0);
+    let remove = |s: &Site, rel: &str| fs::remove_file(s.root.join(rel)).unwrap();
+    let single_page = "content/posts/a-story-to-take-down/index.en.md";
+    let en_page = "content/posts/english-story-number-1/index.en.md";
+    let th_page = "content/posts/english-story-number-1/index.md";
+
+    fs::remove_dir_all(s.root.join("content/posts/a-story-to-take-down")).unwrap();
+    for run in 0..2 {
+        assert_eq!(s.import(&all), 0, "run {run}");
+        assert!(!s.has(single_page));
+        assert!(
+            s.list("notes")
+                .iter()
+                .any(|n| n.contains("a00000000001: taken down"))
+        );
+        assert!(
+            s.read("source/imported.json")
+                .contains("a-story-to-take-down/index.en.md")
+        );
+        assert!(s.read("source/slugs.json").contains("a00000000001"));
+    }
+    // one half of a pair: the other one stays, without a link to it
+    remove(&s, en_page);
+    for _ in 0..2 {
+        assert_eq!(s.import(&all), 0);
+        assert!(!s.has(en_page));
+        assert!(s.read(th_page).contains("twin_slug = \"\""));
+    }
+    // both halves
+    remove(&s, th_page);
+    assert_eq!(s.import(&all), 0);
+    assert!(!s.has(th_page) && !s.has(en_page));
+    assert!(s.read("source/pairs.json").contains(&th.id));
+    let down = s.files();
+    assert_eq!(s.import(&all), 0);
+    assert_eq!(s.files(), down);
+
+    // deleting the record brings it back, and so does --force
+    let records: String = s
+        .read("source/imported.json")
+        .lines()
+        .filter(|l| !l.contains("a-story-to-take-down/"))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .replace(",\n  }", "\n  }");
+    s.write("source/imported.json", &records);
+    assert_eq!(s.import(&all), 0);
+    assert!(s.has(single_page) && !s.has(th_page));
+    // for sync.sh: stories on a page or taken down need no alert
+    for id in [&single.id, &kept.id, &en.id, &th.id] {
+        assert!(s.list("settled").contains(id), "{id}");
+    }
+    assert_eq!(s.cmd(&["--feed", "feed.xml", "--force"]), 0);
+    assert!(s.has(th_page) && s.has(en_page));
+    assert!(
+        s.read(th_page)
+            .contains(&format!("twin_post_id = \"{}\"", en.id))
+    );
+}
+
+#[test]
+fn a_thai_story_removed_with_its_translation_stays_removed() {
+    let mut s = Site::new("takedown-tr");
+    let th = post("f0000000000a", "บทความ ทดสอบ การถอด", "th", TH, 1);
+    assert_eq!(s.import(&[&th]), 0);
+    let slug = "f0000000000a";
+    assert!(s.read("source/slugs.json").contains(slug));
+    assert_eq!(s.cmd(&["new-translation", slug]), 0);
+    assert_eq!(s.import(&[&th]), 0);
+    fs::remove_dir_all(s.root.join("content/posts").join(slug)).unwrap();
+    for _ in 0..2 {
+        assert_eq!(s.import(&[&th]), 0);
+        assert!(!s.has(&format!("content/posts/{slug}/index.md")));
+    }
+}
+
+#[test]
+fn pictures_are_whole_and_usable_by_the_build() {
+    let mut s = Site::new("pictures");
+    let mut p = post(
+        "a00000000001",
+        "A story with two pictures",
+        "a-story-with-two-pictures",
+        EN,
+        1,
+    );
+    p.html += &(img("1*cut", "cut") + &img("1*gray", "gray"));
+    let gray = image::GrayImage::from_fn(40, 30, |x, y| image::Luma([(x * y % 251) as u8]));
+    gray.save(s.root.join("cache/1_gray.png")).unwrap();
+    s.cached_picture("1*cut");
+    let whole = s.root.join("cache/1_cut.png");
+    let bytes = fs::read(&whole).unwrap();
+    fs::write(&whole, &bytes[..bytes.len() / 2]).unwrap();
+    // the broken file is thrown away and downloaded again, which fails here (closed port)
+    assert_eq!(s.import(&[&p]), 3);
+    assert_eq!(s.report["problems"][0]["kind"], "image");
+    assert_eq!(s.report["problems"][0]["transient"], true);
+    assert!(!whole.exists() && !s.has("content/posts/a-story-with-two-pictures"));
+
+    s.cached_picture("1*cut");
+    assert_eq!(s.import(&[&p]), 0);
+    let dir = s.root.join("content/posts/a-story-with-two-pictures/img");
+    let color = |f: &str| image::open(dir.join(f)).unwrap().color();
+    assert_eq!(color("1_gray.png"), image::ColorType::Rgb8);
+    let rgb = fs::read(dir.join("1_cut.png")).unwrap();
+    assert_eq!(rgb, bytes, "a picture that needs nothing keeps its bytes");
+    let before = s.files();
+    assert_eq!(s.import(&[&p]), 0);
+    assert_eq!(s.files(), before);
+
+    // in the story's folder: a picture to convert is converted, a broken one fetched again
+    gray.save(dir.join("1_gray.png")).unwrap();
+    assert_eq!(s.import(&[&p]), 0);
+    assert_eq!(s.files(), before);
+    fs::write(dir.join("1_cut.png"), &bytes[..bytes.len() / 2]).unwrap();
+    assert_eq!(s.import(&[&p]), 3);
+    s.cached_picture("1*cut");
+    assert_eq!(s.import(&[&p]), 0);
+    assert_eq!(s.files(), before);
+}
+
+#[test]
+fn a_hand_translation_stays_marked_until_somebody_updates_it() {
+    let mut s = Site::new("outdated");
+    let mut th = post("f0000000000b", "บทความ ทดสอบ คำแปล", "th", TH, 1);
+    th.html += &img("1*pic", "");
+    s.cached_picture("1*pic");
+    assert_eq!(s.import(&[&th]), 0);
+    let slug = "f0000000000b";
+    let en = format!("content/posts/{slug}/index.en.md");
+    assert_eq!(s.cmd(&["new-translation", slug]), 0);
+    let outdated = |s: &Site| s.list("outdated_translations") == [slug];
+    // learned as it is, and worth one commit
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!outdated(&s) && s.list("written") == ["source/imported.json"]);
+    assert!(s.read("source/imported.json").contains("\"translations\""));
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(s.list("written").is_empty());
+
+    // only the Thai title changes
+    th.title = "บทความ ทดสอบ คำแปล แก้แล้ว".into();
+    th.updated_day = 3;
+    for run in 0..3 {
+        assert_eq!(s.import(&[&th]), 0);
+        assert!(outdated(&s), "run {run}");
+        assert!(
+            s.list("notes")
+                .iter()
+                .any(|n| n.contains("Thai original changed"))
+        );
+    }
+    // what the importer itself puts on the English page does not count as an update
+    s.write(
+        "source/alts.toml",
+        "[\"1*pic\"]\nen = \"A picture\"\nth = \"รูป\"\n",
+    );
+    s.write("source/tags.toml", "[alias]\nrust = \"rustlang\"\n");
+    for _ in 0..2 {
+        assert_eq!(s.import(&[&th]), 0);
+        assert!(s.read(&en).contains("A picture") && s.read(&en).contains("rustlang"));
+        assert!(outdated(&s));
+    }
+    // changed by hand
+    s.write(&en, &s.read(&en).replace("Part A", "Part one"));
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!outdated(&s));
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!outdated(&s));
+
+    // or looked at and found good: finalize-translation
+    th.html += "<p>เพิ่มเติม</p>";
+    th.updated_day = 4;
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(outdated(&s));
+    assert_eq!(s.cmd(&["finalize-translation", slug]), 0);
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!outdated(&s));
+
+    // gone with the translation
+    fs::remove_file(s.root.join(&en)).unwrap();
+    assert_eq!(s.import(&[&th]), 0);
+    assert!(!s.read("source/imported.json").contains("\"translations\""));
+}
+
+#[test]
+fn moved_slugs_are_listed_under_the_slug_they_have_now() {
+    let mut s = Site::new("moved");
+    let [en, th] = pair(1, 1);
+    let mut th = th;
+    th.title = "ทดสอบ old thai slug words".into();
+    let other = post(
+        "a00000000002",
+        "A story that stays",
+        "a-story-that-stays-here",
+        EN,
+        2,
+    );
+    // a move made before the file existed: only its redirect page tells
+    fs::create_dir_all(s.root.join("static/posts/a-very-old-slug")).unwrap();
+    s.write(
+        "static/posts/a-very-old-slug/index.html",
+        r#"<meta http-equiv="refresh" content="0; url=/posts/old-thai-slug-words/">"#,
+    );
+    s.write("source/pairs.json", "{}\n");
+    // imported apart, then paired by hand
+    let mut apart = th.html.clone();
+    apart.truncate(apart.find("<h3>").unwrap());
+    let alone = Post {
+        html: apart,
+        ..post(&th.id, &th.title, "th", TH, 1)
+    };
+    assert_eq!(s.import(&[&alone, &en, &other]), 0);
+    let moved = |s: &Site| -> BTreeMap<String, String> {
+        serde_json::from_str(&s.read("source/moved.json")).unwrap()
+    };
+    assert_eq!(moved(&s)["a-very-old-slug"], "old-thai-slug-words");
+    assert!(
+        s.has("content/posts/old-thai-slug-words/index.md"),
+        "{:?}",
+        s.files().keys()
+    );
+    s.write(
+        "source/pairs.json",
+        &format!(r#"{{"{0}":{{"en":"{0}","th":"{1}"}}}}"#, en.id, th.id),
+    );
+    assert_eq!(s.import(&[&th, &en, &other]), 0);
+    let now = "english-story-number-1";
+    assert_eq!(moved(&s)["old-thai-slug-words"], now);
+    assert_eq!(moved(&s)["a-very-old-slug"], now);
+    let before = s.files();
+    assert_eq!(s.import(&[&th, &en, &other]), 0);
+    assert_eq!(s.files(), before);
+    // the old slug has a page again: not a former one any more
+    s.write("source/pairs.json", "{}\n");
+    s.write(
+        "source/moved.json",
+        r#"{"a-story-that-stays-here":"english-story-number-1","gone":"a-story-that-stays-here"}"#,
+    );
+    assert_eq!(s.import(&[&th, &en, &other]), 0);
+    assert!(!moved(&s).contains_key("a-story-that-stays-here"));
+    assert_eq!(moved(&s)["gone"], "a-story-that-stays-here");
 }

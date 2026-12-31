@@ -76,7 +76,9 @@ done
 problems=$(while read -r id transient text; do
   printf '{"id":"%s","kind":"image","transient":%s,"message":"%s"}\n' "$id" "$transient" "$text"
 done < <(cat "$T/broken" 2>/dev/null) | paste -sd,)
-echo "{\"fatal\":null,\"problems\":[$problems],\"written\":[\"content/posts/x/index.md\"],\"removed\":[]}" >"$report"
+outdated=$(sed 's/.*/"&"/' "$T/outdated" 2>/dev/null | paste -sd,)
+settled=$(for f in "$T"/posts/* "$T"/settled/*; do [ ! -f "$f" ] || printf '"%s"\n' "$(basename "$f")"; done | paste -sd,)
+echo "{\"settled\":[$settled],\"fatal\":null,\"problems\":[$problems],\"written\":[\"content/posts/x/index.md\"],\"removed\":[],\"outdated_translations\":[$outdated]}" >"$report"
 [ ! -f "$T/importer-killed.flag" ] || kill -9 -- "-$(cat "$T/pgid")"
 [ -z "$problems" ] || exit 3
 I
@@ -169,6 +171,7 @@ s_image_download_fails_then_works() {
   ok "alert the second time" alert story-b1
   rm "$T/broken"
   echo late >"$T/posts/late"
+  echo now >"$T/posts/b1"
   run
   ok "works by itself afterwards" is $rc 0
   ok "story is there" on_main late
@@ -363,8 +366,56 @@ s_bad_story_next_to_a_good_one() {
   ok "the good story is served" eval 'on_main good && served'
   ok "alert at once" alert story-ab12
   rm "$T/broken"
+  echo now-imported >"$T/posts/ab12"
   run
   ok "cleared" eval 'is $rc 0 && no_alert story-ab12'
+}
+
+s_story_leaves_the_feed_unimported() {
+  # one alert that is open, one that has only failed once
+  echo 'ab12 false unsafe slug' >"$T/broken"
+  echo 'cd34 true image download failed' >>"$T/broken"
+  run
+  rm "$T/broken"
+  run
+  ok "no story problem in this run" is $rc 0
+  ok "the alert stays" alert story-ab12
+  ok "the waiting one is raised" alert story-cd34
+  [ ! -f "$LIB" ] || ok "and says why" grep -q 'left the feed without being imported' "$D/state/alerts/story-cd34"
+  run
+  ok "and lasts" alert story-ab12
+  # dismissed by the owner, as README.md says
+  rm -f "$D/state/alerts/story-ab12" "$D/state/alerts/.waiting/story-ab12"
+  run
+  ok "stays dismissed" no_alert story-ab12
+  mkdir -p "$T/settled"
+  touch "$T/settled/cd34" # held, on a page or taken down
+  run
+  ok "cleared when the importer has it" no_alert story-cd34
+}
+
+s_problem_of_a_file_goes_with_it() {
+  echo 'content/posts/x/index.md false no front matter' >"$T/broken"
+  run
+  rm "$T/broken"
+  run
+  ok "cleared" no_alert story-content_posts_x_index.md
+}
+
+s_outdated_translation() {
+  echo good >"$T/posts/good"
+  echo some-thai-story >"$T/outdated"
+  run
+  ok "the run succeeds" is $rc 0
+  ok "alert at once" alert translation-some-thai-story
+  run
+  ok "it lasts" alert translation-some-thai-story
+  touch "$T/feed.flag"
+  run
+  ok "also when the next import fails" alert translation-some-thai-story
+  rm "$T/feed.flag" "$T/outdated"
+  run
+  ok "cleared when the translation is up to date" no_alert translation-some-thai-story
 }
 
 s_unexpected_path() {
