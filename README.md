@@ -183,6 +183,10 @@ scripts/sync.sh --no-push --no-publish   # ทดสอบบน clone ทิ้
   บทความใหม่ก็รอด้วย จนกว่าจะมี commit ที่แก้ไฟล์อื่นนอกจากบทความ หรือมีคนรัน `publish.sh` เอง
 - แจ้งเตือนเป็นไฟล์ใน `/mnt/nvme_data/kuzop-deploy/state/alerts/` ดูด้วย `scripts/status.sh` ของโฟลเดอร์นั้น
   เรื่องที่อาจหายเองจะเตือนเมื่อเกิดสองรอบติดกัน และเตือนหายไปเองเมื่อกลับมาทำงานได้
+- แจ้งเตือน `story-<postId>` หายเมื่อเรื่องนั้นมีหน้าบนเว็บ อยู่ใน feed หรือ export โดยไม่มีปัญหา หรือถูกถอด
+  ถ้าเรื่องหลุดจาก feed ทั้งที่ไม่เคยถูกนำเข้า แจ้งเตือนค้างไว้ว่า "left the feed without being imported" เพราะจะไม่ถูกลองอีก
+  ให้เพิ่ม Medium export ที่มีเรื่องนั้นใน `source/` หรือถ้าไม่ต้องการเรื่องนั้น ปิดแจ้งเตือนเองด้วย
+  `rm -f state/alerts/story-<postId> state/alerts/.waiting/story-<postId>` (ในโฟลเดอร์ deploy)
 - บทความที่แก้ไขบน Medium ภายหลังจะอัปเดตหน้าเว็บตามเอง ตราบใดที่ยังอยู่ใน RSS (10 เรื่องล่าสุด) และ atom:updated ใหม่กว่า
   หน้าเดิม ถ้าเรื่องนั้นมีฉบับอังกฤษที่แปลเอง จะมีแจ้งเตือน `translation-<slug>` ค้างไว้จนกว่าจะแก้หน้าอังกฤษ
   หรือรัน `finalize-translation` (ดู [docs/TRANSLATION.md](docs/TRANSLATION.md))

@@ -265,6 +265,9 @@ struct Report {
     fatal: Option<Problem>,
     /// stories left as they are
     problems: Vec<Problem>,
+    /// post and story ids that need no alert any more: on a page, in the feed or the export (also
+    /// when held back), or taken down. sync.sh keeps the alert of any other story it had one for.
+    settled: std::collections::BTreeSet<String>,
     /// slugs of hand translations whose Thai original changed
     outdated_translations: Vec<String>,
     written: Vec<String>,
@@ -669,6 +672,13 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
     pages::update_redirects(root, &moves, report)?;
 
     let now_pages = load_pages(root)?.0;
+    report.settled = now_pages
+        .iter()
+        .flat_map(|p| [&p.fm.extra.post_id, &p.fm.extra.story_id])
+        .chain(items.iter().map(|i| &i.post_id))
+        .chain(taken.keys())
+        .cloned()
+        .collect();
     report.outdated_translations =
         translation::follow(&mut new_imported, &disk, &now_pages, !broken.is_empty());
     for slug in &report.outdated_translations {

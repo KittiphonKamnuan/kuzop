@@ -221,6 +221,9 @@ if sys.argv[2] == "fatal" and r["fatal"]:
 elif sys.argv[2] == "problems":
     for p in r["problems"]:
         print(p["id"] or "unknown", how(p), one(p["message"]), sep="\t")
+elif sys.argv[2] == "settled":
+    for i in r.get("settled", []):
+        print(one(i))
 elif sys.argv[2] == "outdated":
     for slug in r.get("outdated_translations", []):
         print(one(slug))
@@ -352,8 +355,11 @@ commit_and_push() {
   fi
 }
 
-story_alerts() { # one alert per story that was left out; clear the others
-  local id how reason topic open=" " n=0
+# one alert per story that was left out. It is cleared when the story is on the site, is in the
+# feed or the export without a problem, or was taken down. A story that was never imported and is
+# no longer in either keeps an alert until the owner removes it (README.md).
+story_alerts() {
+  local id how reason topic settled open=" " n=0
   while IFS=$'\t' read -r id how reason; do
     [ -n "$id" ] || continue
     n=$((n + 1))
@@ -365,10 +371,21 @@ story_alerts() { # one alert per story that was left out; clear the others
       alert_retry "$topic" "$reason" "the story is imported when this works again; see $LOG"
     fi
   done < <(result problems)
+  settled=" $(result settled | tr '\n' ' ')"
   for topic in $(alert_topics); do
     case "$topic" in
-      story-*) [[ "$open" == *" $topic "* ]] || alert_clear "$topic" ;;
+      story-*) ;;
+      *) continue ;;
     esac
+    [[ "$open" == *" $topic "* ]] && continue
+    id=${topic#story-}
+    # not a post id: a problem of a file, which is gone with the file
+    if [[ "$settled" == *" $id "* || ! "$id" =~ ^[0-9a-f]+$ ]]; then
+      alert_clear "$topic"
+    else
+      alert_raise "$topic" "story $id left the feed without being imported (https://medium.com/p/$id)" \
+        "add a Medium export that has it under source/, or dismiss: rm -f $STATE/alerts/$topic $STATE/alerts/.waiting/$topic"
+    fi
   done
   [ $n = 0 ] || failed 5 "$n story problem(s), see the alerts"
 }

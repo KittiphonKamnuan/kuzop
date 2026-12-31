@@ -1039,6 +1039,10 @@ fn a_story_removed_by_hand_stays_removed() {
     s.write("source/imported.json", &records);
     assert_eq!(s.import(&all), 0);
     assert!(s.has(single_page) && !s.has(th_page));
+    // for sync.sh: stories on a page or taken down need no alert
+    for id in [&single.id, &kept.id, &en.id, &th.id] {
+        assert!(s.list("settled").contains(id), "{id}");
+    }
     assert_eq!(s.cmd(&["--feed", "feed.xml", "--force"]), 0);
     assert!(s.has(th_page) && s.has(en_page));
     assert!(
