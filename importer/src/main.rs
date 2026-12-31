@@ -34,6 +34,7 @@ mod layers;
 mod markup;
 mod pages;
 mod pairing;
+mod pictures;
 mod plan;
 mod translation;
 
@@ -2088,6 +2089,16 @@ struct Image {
     bytes: Option<Vec<u8>>,
 }
 
+/// Width and height of a picture that is whole, and its new bytes when it had to be converted.
+fn check_image(bytes: &[u8]) -> Res<(u32, u32, Option<Vec<u8>>)> {
+    let size = imagesize::blob_size(bytes)?;
+    Ok((
+        size.width as u32,
+        size.height as u32,
+        pictures::check(bytes)?,
+    ))
+}
+
 /// An image of a story: from its folder (`dirs[0]`), another folder of the same story, the
 /// download cache, or Medium.
 fn find_image(
@@ -2116,13 +2127,22 @@ fn find_image(
                 continue;
             };
             let bytes = fs::read(dir.join(&file))?;
-            let sz = imagesize::blob_size(&bytes).map_err(|e| format!("{file}: {e}"))?;
+            let (width, height, converted) = match check_image(&bytes) {
+                Ok(ok) => ok,
+                Err(e) => {
+                    println!("downloading again: {}: {e}", dir.join(&file).display());
+                    if Some(dir) == cache {
+                        fs::remove_file(dir.join(&file))?;
+                    }
+                    continue;
+                }
+            };
             return Ok(Image {
                 file,
-                width: sz.width as u32,
-                height: sz.height as u32,
+                width,
+                height,
                 origin: Origin::Kept,
-                bytes: (i > 0).then_some(bytes),
+                bytes: converted.or_else(|| (i > 0).then_some(bytes)),
             });
         }
     }
@@ -2139,15 +2159,23 @@ fn find_image(
         sleep(IMAGE_DELAY);
         match fetch_image(agent, u) {
             Ok((bytes, ct)) => {
-                let sz = imagesize::blob_size(&bytes).map_err(|e| format!("{u}: {e}"))?;
+                // a broken download does not get into the cache
+                let (width, height, converted) = match check_image(&bytes) {
+                    Ok(ok) => ok,
+                    Err(e) => {
+                        errors.push(format!("{u}: {e}"));
+                        continue;
+                    }
+                };
+                let bytes = converted.unwrap_or(bytes);
                 let file = format!("{stem}.{}", ext_for(r, &ct));
                 if let Some(dir) = cache {
                     write_file(&dir.join(&file), &bytes)?;
                 }
                 return Ok(Image {
                     file,
-                    width: sz.width as u32,
-                    height: sz.height as u32,
+                    width,
+                    height,
                     origin: Origin::Downloaded,
                     bytes: Some(bytes),
                 });

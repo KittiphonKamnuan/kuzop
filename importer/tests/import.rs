@@ -166,11 +166,10 @@ impl Site {
     }
 
     fn cached_picture(&self, id: &str) {
-        // a 1x1 PNG header is all the importer reads
-        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0".to_vec();
-        png.extend([0; 16]);
         let name = format!("cache/{}.png", id.replace('*', "_"));
-        fs::write(self.root.join(name), png).unwrap();
+        image::RgbImage::new(1, 1)
+            .save(self.root.join(name))
+            .unwrap();
     }
 }
 
@@ -1062,4 +1061,49 @@ fn a_thai_story_removed_with_its_translation_stays_removed() {
         assert_eq!(s.import(&[&th]), 0);
         assert!(!s.has(&format!("content/posts/{slug}/index.md")));
     }
+}
+
+#[test]
+fn pictures_are_whole_and_usable_by_the_build() {
+    let mut s = Site::new("pictures");
+    let mut p = post(
+        "a00000000001",
+        "A story with two pictures",
+        "a-story-with-two-pictures",
+        EN,
+        1,
+    );
+    p.html += &(img("1*cut", "cut") + &img("1*gray", "gray"));
+    let gray = image::GrayImage::from_fn(40, 30, |x, y| image::Luma([(x * y % 251) as u8]));
+    gray.save(s.root.join("cache/1_gray.png")).unwrap();
+    s.cached_picture("1*cut");
+    let whole = s.root.join("cache/1_cut.png");
+    let bytes = fs::read(&whole).unwrap();
+    fs::write(&whole, &bytes[..bytes.len() / 2]).unwrap();
+    // the broken file is thrown away and downloaded again, which fails here (closed port)
+    assert_eq!(s.import(&[&p]), 3);
+    assert_eq!(s.report["problems"][0]["kind"], "image");
+    assert_eq!(s.report["problems"][0]["transient"], true);
+    assert!(!whole.exists() && !s.has("content/posts/a-story-with-two-pictures"));
+
+    s.cached_picture("1*cut");
+    assert_eq!(s.import(&[&p]), 0);
+    let dir = s.root.join("content/posts/a-story-with-two-pictures/img");
+    let color = |f: &str| image::open(dir.join(f)).unwrap().color();
+    assert_eq!(color("1_gray.png"), image::ColorType::Rgb8);
+    let rgb = fs::read(dir.join("1_cut.png")).unwrap();
+    assert_eq!(rgb, bytes, "a picture that needs nothing keeps its bytes");
+    let before = s.files();
+    assert_eq!(s.import(&[&p]), 0);
+    assert_eq!(s.files(), before);
+
+    // in the story's folder: a picture to convert is converted, a broken one fetched again
+    gray.save(dir.join("1_gray.png")).unwrap();
+    assert_eq!(s.import(&[&p]), 0);
+    assert_eq!(s.files(), before);
+    fs::write(dir.join("1_cut.png"), &bytes[..bytes.len() / 2]).unwrap();
+    assert_eq!(s.import(&[&p]), 3);
+    s.cached_picture("1*cut");
+    assert_eq!(s.import(&[&p]), 0);
+    assert_eq!(s.files(), before);
 }
