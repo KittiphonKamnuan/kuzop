@@ -972,3 +972,94 @@ fn a_feed_item_without_a_body_never_becomes_or_replaces_a_page() {
     assert_eq!(s.import(&[&free]), 3);
     assert_eq!(s.files(), before);
 }
+
+#[test]
+fn a_story_removed_by_hand_stays_removed() {
+    let mut s = Site::new("takedown");
+    let single = post(
+        "a00000000001",
+        "A story to take down",
+        "a-story-to-take-down",
+        EN,
+        1,
+    );
+    let kept = post(
+        "a00000000002",
+        "A story that stays",
+        "a-story-that-stays-here",
+        EN,
+        2,
+    );
+    let [en, th] = pair(1, 3);
+    let all = [&single, &kept, &en, &th];
+    assert_eq!(s.import(&all), 0);
+    let remove = |s: &Site, rel: &str| fs::remove_file(s.root.join(rel)).unwrap();
+    let single_page = "content/posts/a-story-to-take-down/index.en.md";
+    let en_page = "content/posts/english-story-number-1/index.en.md";
+    let th_page = "content/posts/english-story-number-1/index.md";
+
+    fs::remove_dir_all(s.root.join("content/posts/a-story-to-take-down")).unwrap();
+    for run in 0..2 {
+        assert_eq!(s.import(&all), 0, "run {run}");
+        assert!(!s.has(single_page));
+        assert!(
+            s.list("notes")
+                .iter()
+                .any(|n| n.contains("a00000000001: taken down"))
+        );
+        assert!(
+            s.read("source/imported.json")
+                .contains("a-story-to-take-down/index.en.md")
+        );
+        assert!(s.read("source/slugs.json").contains("a00000000001"));
+    }
+    // one half of a pair: the other one stays, without a link to it
+    remove(&s, en_page);
+    for _ in 0..2 {
+        assert_eq!(s.import(&all), 0);
+        assert!(!s.has(en_page));
+        assert!(s.read(th_page).contains("twin_slug = \"\""));
+    }
+    // both halves
+    remove(&s, th_page);
+    assert_eq!(s.import(&all), 0);
+    assert!(!s.has(th_page) && !s.has(en_page));
+    assert!(s.read("source/pairs.json").contains(&th.id));
+    let down = s.files();
+    assert_eq!(s.import(&all), 0);
+    assert_eq!(s.files(), down);
+
+    // deleting the record brings it back, and so does --force
+    let records: String = s
+        .read("source/imported.json")
+        .lines()
+        .filter(|l| !l.contains("a-story-to-take-down/"))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .replace(",\n  }", "\n  }");
+    s.write("source/imported.json", &records);
+    assert_eq!(s.import(&all), 0);
+    assert!(s.has(single_page) && !s.has(th_page));
+    assert_eq!(s.cmd(&["--feed", "feed.xml", "--force"]), 0);
+    assert!(s.has(th_page) && s.has(en_page));
+    assert!(
+        s.read(th_page)
+            .contains(&format!("twin_post_id = \"{}\"", en.id))
+    );
+}
+
+#[test]
+fn a_thai_story_removed_with_its_translation_stays_removed() {
+    let mut s = Site::new("takedown-tr");
+    let th = post("f0000000000a", "บทความ ทดสอบ การถอด", "th", TH, 1);
+    assert_eq!(s.import(&[&th]), 0);
+    let slug = "f0000000000a";
+    assert!(s.read("source/slugs.json").contains(slug));
+    assert_eq!(s.cmd(&["new-translation", slug]), 0);
+    assert_eq!(s.import(&[&th]), 0);
+    fs::remove_dir_all(s.root.join("content/posts").join(slug)).unwrap();
+    for _ in 0..2 {
+        assert_eq!(s.import(&[&th]), 0);
+        assert!(!s.has(&format!("content/posts/{slug}/index.md")));
+    }
+}

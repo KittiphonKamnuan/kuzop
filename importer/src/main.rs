@@ -518,6 +518,27 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
         .chain(on_disk.keys().map(|k| k.to_string()))
         .collect();
 
+    // ---- stories taken down by hand: they stay down until --force or the record is deleted
+    let taken = if args.force {
+        BTreeMap::new()
+    } else {
+        taken_down(
+            root,
+            &imported,
+            old_slugs.as_ref(),
+            old_pairs.as_ref(),
+            &on_disk,
+        )
+    };
+    items.retain(|i| !taken.contains_key(&i.post_id));
+    no_body.retain(|i| !taken.contains_key(&i.post_id));
+    for (id, key) in &taken {
+        report.notes.push(format!(
+            "{id}: taken down (content/posts/{key} was removed), not imported; to bring it back, \
+             delete its line in source/imported.json or run with --force"
+        ));
+    }
+
     // ---- feed items without a body: nothing to do when the story is already here in full
     for r in no_body {
         let changed = r.updated.unwrap_or(r.published);
@@ -546,7 +567,7 @@ fn run(args: &Args, report: &mut Report) -> Res<()> {
 
     // ---- stories
     if let Some(old) = &old_pairs {
-        check_pairs(old, &items, &on_disk)?;
+        check_pairs(old, &items, &on_disk, &taken)?;
     }
     let pairs = resolve_pairs(old_pairs.as_ref(), &items, &known);
     for p in pairs.values() {
@@ -1112,11 +1133,44 @@ fn toml_dt(d: &DateTime<Utc>) -> Res<toml::value::Datetime> {
 
 // ---------------- stories ----------------
 
+/// Posts whose page the importer wrote (it is in source/imported.json) but which is gone, and which
+/// are on no other page: somebody removed them. post id -> the removed file under content/posts/.
+/// The record only has the path, so slugs.json and pairs.json say which post it was.
+fn taken_down(
+    root: &Path,
+    imported: &Imported,
+    slugs: Option<&BTreeMap<String, String>>,
+    pairs: Option<&BTreeMap<String, Pair>>,
+    on_disk: &HashMap<&str, &pages::DiskPage>,
+) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for key in imported.pages.keys() {
+        let Some((slug, file)) = key.split_once('/') else {
+            continue;
+        };
+        if root.join("content/posts").join(key).exists() {
+            continue;
+        }
+        for (sid, _) in slugs.into_iter().flatten().filter(|(_, s)| *s == slug) {
+            let id = match pairs.and_then(|p| p.get(sid)) {
+                Some(p) if file == "index.md" => &p.th,
+                Some(p) => &p.en,
+                None => sid,
+            };
+            if !on_disk.contains_key(id.as_str()) {
+                out.insert(id.clone(), key.clone());
+            }
+        }
+    }
+    out
+}
+
 /// source/pairs.json is written by hand too: say what is wrong with it before using it.
 fn check_pairs(
     pairs: &BTreeMap<String, Pair>,
     items: &[Item],
     on_disk: &HashMap<&str, &pages::DiskPage>,
+    taken: &BTreeMap<String, String>,
 ) -> Res<()> {
     let fail = |m: String| Err(Problem::new("", "pairs", format!("source/pairs.json: {m}")).into());
     let mut seen = HashSet::new();
@@ -1134,7 +1188,7 @@ fn check_pairs(
             return fail(format!("en {} and th {} are swapped", p.en, p.th));
         }
         for id in [&p.en, &p.th] {
-            if lang(id).is_none() {
+            if lang(id).is_none() && !taken.contains_key(id) {
                 println!("WARNING: source/pairs.json: post {id} is not known (a typing error?)");
             }
         }
