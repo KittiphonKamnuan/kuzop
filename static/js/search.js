@@ -6,16 +6,17 @@
     ? { ph: "ค้นหาบทความ", label: "ค้นหา", none: "ไม่พบผลลัพธ์สำหรับ", other: "ค้นในฉบับภาษาอังกฤษ", err: "ค้นหาไม่ได้ในขณะนี้", found: function (n) { return "พบ " + n + " บทความ"; }, more: "แสดงเพิ่ม", close: "ปิด", latest: "บทความล่าสุด" }
     : { ph: "Search stories", label: "Search", none: "No results for", other: "Search the Thai edition", err: "Search is unavailable right now", found: function (n) { return n + (n === 1 ? " story found" : " stories found"); }, more: "Show more", close: "Close", latest: "Latest stories" };
   var pf = null, idx = "", ver = "";
-  /* Pagefind keeps quiet about a part of the index it could not load and just finds nothing, so its
-     requests are counted. It searches on this thread (noWorker) to make them visible here. */
-  var lost = 0, real = w.fetch;
+  /* Pagefind keeps quiet about a part of the index it could not load and just finds nothing. It searches
+     in a worker; only when that finds nothing, a second instance on this thread, whose requests can be
+     counted here, looks again. */
+  var chk = null, lost = 0, real = w.fetch;
   w.fetch = function (u) {
     var p = real.apply(w, arguments);
     if (String((u && u.url) || u).indexOf("/pagefind/") >= 0) p.then(function (r) { if (!r.ok) lost++; }, function () { lost++; });
     return p;
   };
   /* A fresh instance for the next search. */
-  function drop() { pf = null; ver = "?r=" + Date.now(); }
+  function drop() { pf = chk = null; ver = "?r=" + Date.now(); }
   /* Thai and Latin written together ("ใช้Docker") are two words to Pagefind only with a space between them. */
   var SEAM = /[\u0E01-\u0E3A\u0E40-\u0E4E](?=[A-Za-z])|[A-Za-z](?=[\u0E01-\u0E3A\u0E40-\u0E4E])/g;
   function entry() { return fetch("/pagefind/pagefind-entry.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }); }
@@ -27,12 +28,24 @@
       return true;
     });
   }
+  function load(v, opt) {
+    return import("/pagefind/pagefind.js" + v).then(function (m) {
+      return Promise.resolve(m.options ? m.options(opt) : 0).then(function () { m.init && m.init(); return m; });
+    });
+  }
+  /* Really nothing? Gives the results of the second look, or null when a file did not come. */
+  function recheck(text) {
+    var before = lost;
+    if (!chk) chk = load((ver || "?") + "&c", { excerptLength: 24, noWorker: true });
+    return chk.then(function (m) { return m.search(text); }).then(function (s) {
+      if (s.results.length || lost === before) return s;
+      return null;
+    }, function () { return null; });
+  }
   function getPf() {
     if (!pf) {
       entry().then(function (t) { if (t) idx = t; });
-      pf = import("/pagefind/pagefind.js" + ver).then(function (m) {
-        return Promise.resolve(m.options ? m.options({ excerptLength: 24, noWorker: true }) : 0).then(function () { m.init && m.init(); return m; });
-      });
+      pf = load(ver, { excerptLength: 24 });
       pf.catch(drop);
     }
     return pf;
@@ -131,14 +144,19 @@
         input.setAttribute("aria-expanded", "false");
         return;
       }
-      var before = lost;
+      var text = q.replace(SEAM, "$& ");
       getPf().then(function (m) {
-        return m.debouncedSearch(q.replace(SEAM, "$& "), {}, 150).then(function (s) {
+        return m.debouncedSearch(text, {}, 150).then(function (s) {
           if (s === null || my !== seq) return;
           if (s.results.length) return show(s);
           /* Nothing found, or a file did not come? */
-          var missed = lost > before;
-          var none = function () { if (missed) { drop(); fail(); } else show(s); };
+          var none = function () {
+            return recheck(text).then(function (c) {
+              if (!c || c.results.length) drop();
+              if (my !== seq) return;
+              return c ? show(c) : fail();
+            });
+          };
           if (again === true) return none();
           return renew().then(function (y) { if (my !== seq) return; if (y) run(true); else none(); });
         });
